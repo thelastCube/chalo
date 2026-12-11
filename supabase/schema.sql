@@ -7,6 +7,12 @@ create table if not exists public.plans (
   saved_at timestamptz not null default now()
 );
 
+-- Signed-in people may use the table at all (newer projects don't grant this
+-- by default); which rows they can touch is up to the policies below. The
+-- anon role gets nothing.
+grant select, insert, update on public.plans to authenticated;
+revoke all on public.plans from anon;
+
 -- Row-level security: the public (anon) key the site ships with can do
 -- nothing here on its own. A signed-in person can read and write only
 -- their own row.

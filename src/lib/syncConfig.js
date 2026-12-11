@@ -13,8 +13,8 @@
 // password on its server and limits sign-in attempts, so it can't be
 // cracked offline from this code.
 
-export const SUPABASE_URL = ''; // e.g. 'https://abcdefghijkl.supabase.co'
-export const SUPABASE_ANON_KEY = ''; // Project Settings -> API -> anon public
-export const SYNC_EMAIL = ''; // your one account; leave empty to type it at sign-in
+export const SUPABASE_URL = 'https://lmcphurpcaatlrsfzplx.supabase.co';
+export const SUPABASE_ANON_KEY = 'sb_publishable_bn9ZnHCaAfoYuY6T-9USLw_rrT1t5qv';
+export const SYNC_EMAIL = 'chalo@chai.app';
 
 export const syncConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
