@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { weekendOf, weekendDays, upcomingWeekends, fmtTime, fmtDur, fmtRange } from './dates.js';
+import { weekendOf, weekendDays, upcomingWeekends, fmtTime, fmtDur, fmtRange, parseTime } from './dates.js';
+import { capDigits } from '../components/WhenPickers.jsx';
 import { planDay, availableOn, inWhich } from './timeline.js';
 import { parseCoords, travel, gmapsRoute } from './geo.js';
 
@@ -102,5 +103,31 @@ describe('geo', () => {
     expect(url).toContain('origin=28.55%2C77.25');
     expect(url).toContain('destination=28.5245%2C77.1855');
     expect(url).toContain('waypoints=');
+  });
+});
+
+describe('typing a time', () => {
+  it('reads the ways people type times', () => {
+    expect(parseTime('19:30')).toBe('19:30');
+    expect(parseTime('1930')).toBe('19:30');
+    expect(parseTime('7:30pm')).toBe('19:30');
+    expect(parseTime('7.30 PM')).toBe('19:30');
+    expect(parseTime('730p')).toBe('19:30');
+    expect(parseTime('9')).toBe('09:00');
+    expect(parseTime('12am')).toBe('00:00');
+    expect(parseTime('12pm')).toBe('12:00');
+    expect(parseTime('noon')).toBe('12:00');
+  });
+  it('turns down what is not a time', () => {
+    for (const s of ['', '25:00', '7:75', '13pm', 'soon', '193']) expect(parseTime(s)).toBe(null);
+  });
+});
+
+describe('the time field', () => {
+  it('takes four digits at most', () => {
+    expect(capDigits('193045')).toBe('1930');
+    expect(capDigits('19:305')).toBe('19:30');
+    expect(capDigits('7.30pm')).toBe('7.30pm');
+    expect(capDigits('7x3')).toBe('73');
   });
 });

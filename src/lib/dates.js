@@ -74,6 +74,30 @@ export function toMin(t) {
 }
 export const toHHMM = (m) => `${pad(Math.floor((((m % 1440) + 1440) % 1440) / 60))}:${pad(((m % 60) + 60) % 60)}`;
 
+/**
+ * A time as you'd type it, to "HH:MM" (or null): "7:30pm", "7.30 pm", "730p",
+ * "1930", "19:30", "9", "noon", "midnight".
+ */
+export function parseTime(s) {
+  const t = String(s || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/\./g, ':');
+  if (t === 'noon') return '12:00';
+  if (t === 'midnight') return '00:00';
+  const m = t.match(/^(\d{1,2})(?::?(\d{2}))?(am|pm|a|p)?$/);
+  if (!m) return null;
+  let h = +m[1];
+  const min = m[2] ? +m[2] : 0;
+  if (min > 59) return null;
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (m[3][0] === 'p' ? 12 : 0);
+  }
+  return h > 23 ? null : `${pad(h)}:${pad(min)}`;
+}
+
 export function fmtTime(m) {
   if (m == null) return '';
   const mm = ((Math.round(m) % 1440) + 1440) % 1440;

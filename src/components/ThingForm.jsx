@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { saveThing, deleteThing, board, sheet, picking, view, say, placement, lineOf, lineStyle, settings, weekendDates, today, weekends, boardableDays } from '../state.js';
+import { saveThing, deleteThing, board, sheet, picking, view, say, placement, lineOf, lineStyle, settings, weekendDates, today, weekends, boardableDays, extraDays, addDay } from '../state.js';
 import { KINDS } from '../lib/kinds.js';
 import { hasLoc, parseCoords, searchPlaces } from '../lib/geo.js';
-import { fmtDay, weekendOf, weekendLabel } from '../lib/dates.js';
+import { fmtDay, weekendOf, weekendDays, weekendLabel, toMin, toHHMM } from '../lib/dates.js';
 import { KindIcon } from './bits.jsx';
 import { Ico } from './icons.jsx';
+import { DateField, TimeField, StayField } from './WhenPickers.jsx';
 
 const STAYS = [30, 45, 60, 90, 120, 150, 180, 240];
+const fmtStay = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
 
 /** A made-up QR code for the slip, the same every time for a serial. */
 function QR({ seed, n = 21 }) {
@@ -94,15 +96,42 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
   const [ride, setRide] = useState(() => (boardTo ? [boardTo] : []));
   const [more, setMore] = useState([]); // days picked from "any other day"
   const [others, setOthers] = useState(false);
-  const offered = [...new Set([...weekendDates.value.filter((x) => x >= today.value), ...(boardTo ? [boardTo] : []), ...more])].sort();
+  // a date you set yourself narrows the tickets to that one day, whatever day it is
+  const [pinned, setPinned] = useState(null);
+  const offered = pinned ? [pinned] : [...new Set([...weekendDates.value.filter((x) => x >= today.value), ...(boardTo ? [boardTo] : []), ...more])].sort();
   const toggle = (x) => setRide((r) => (r.includes(x) ? r.filter((y) => y !== x) : [...r, x].sort()));
-  const later = boardableDays.value.filter((x) => !offered.includes(x));
+  const later = pinned ? [] : boardableDays.value.filter((x) => !offered.includes(x));
   const pickOther = (x) => {
     setMore((m) => [...m, x]);
     setRide((r) => [...r, x].sort());
     setOthers(false);
   };
   const first = ride[0];
+  // punching a day fills in the date (one day: On; several: from the first to the last),
+  // and keeps doing so until you set the date yourself
+  const autoDate = useRef(null);
+  useEffect(() => {
+    if (!isNew) return;
+    setD((x) => {
+      const a = autoDate.current;
+      const ours = (x.from == null && x.to == null) || (a && x.from === a.from && x.to === a.to);
+      if (!ours) return x;
+      const next = { from: ride[0], to: ride.length > 1 ? ride.at(-1) : undefined };
+      autoDate.current = next;
+      return { ...x, ...next };
+    });
+  }, [ride.join(',')]);
+  // and the other way: a date you pick leaves just that day's ticket, punched (a weekday
+  // too: saving adds it as a day, to the weekend it leads into). "Any day" brings them all back.
+  const pickDate = (v) => {
+    set({ from: v, to: undefined });
+    if (!isNew) return;
+    autoDate.current = null; // your date now: punching no longer moves it
+    if (!v && pinned && ride.includes(pinned)) setMore((m) => [...new Set([...m, pinned])]); // keep its card in sight
+    setPinned(v || null);
+    setOthers(false);
+    if (v) setRide([v]);
+  };
 
   const save = (e) => {
     e.preventDefault();
@@ -111,7 +140,10 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
     if (clean.to && clean.from && clean.to < clean.from) [clean.from, clean.to] = [clean.to, clean.from];
     const id = saveThing(clean);
     if (ride.length) {
-      for (const x of ride) board(id, x, { branch: x === boardTo && branch });
+      for (const x of ride) {
+        if (!weekendDays(weekendOf(x), extraDays.value).includes(x)) addDay(x);
+        board(id, x, { branch: x === boardTo && branch });
+      }
       say(`All aboard for ${ride.map(fmtDay).join(' and ')}`);
     } else if (isNew) say('On the wishlist. Put it on a day when you’re ready.');
     sheet.value = null;
@@ -123,10 +155,19 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
     view.value = 'map';
   };
 
+  // no end unless you give one: how long you stay says when you leave
+  const [showEnd, setShowEnd] = useState(false);
+  const stay = d.mins || (k.fixed && d.start && d.end ? Math.max(15, toMin(d.end) - toMin(d.start)) : k.mins || 60);
+  const whenHint = !d.start
+    ? `${d.from ? '' : 'No date: any day works. '}${k.fixed ? 'No start time: it fits wherever you put it.' : 'No hours: open whenever you get there.'}`
+    : k.fixed
+      ? `You’d leave around ${toHHMM(toMin(d.start) + stay)}${d.end && !d.mins ? ', when it ends' : `, after ${fmtStay(stay)}`}.`
+      : `Open from ${d.start}${d.end ? ` till ${d.end}` : ''}. You stay ${fmtStay(stay)} once you’re there.`;
+  const look = first ? lineStyle(first) : { '--c': 'var(--ink)', '--on': 'var(--bg)' };
   const home = settings.value.home;
   const type = isNew ? (ride.length > 1 ? `Return journey · ${ride.length} days` : ride.length ? `Single journey${branch && first === boardTo ? ' · Plan B' : ''}` : 'Wishlist pass') : 'Amended ticket';
   return (
-    <form class="ticket-form slip" onSubmit={save} style={first ? lineStyle(first) : { '--c': 'var(--ink)', '--on': 'var(--bg)' }}>
+    <form class="ticket-form slip" onSubmit={save} style={look}>
       <div class="tf-main">
         <header class="sl-head">
           <span class="tf-brand">
@@ -159,7 +200,7 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
 
         {isNew && offered.length > 0 && (
           <div class="field">
-            <span>Ride on · punch a day, or none for the wishlist</span>
+            <span>{pinned ? 'Ride on · the day you picked' : 'Ride on · punch a day, or none for the wishlist'}</span>
             <div class="punch-days">
               {offered.map((x) => {
                 const on = ride.includes(x);
@@ -226,47 +267,65 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
         <fieldset class="field when">
           <legend>When</legend>
           <div class="pair">
-            <label>
-              <span>{d.to ? 'From' : 'On'}</span>
-              <input type="date" value={d.from || ''} onInput={(e) => set({ from: e.currentTarget.value || undefined })} />
-            </label>
-            <label>
-              <span>Till</span>
-              <input type="date" value={d.to || ''} min={d.from || undefined} onInput={(e) => set({ to: e.currentTarget.value || undefined })} />
-            </label>
-          </div>
-          <div class="pair">
-            <label>
+            <div class="wf">
+              <span>On</span>
+              <DateField look={look} value={d.from} onChange={pickDate} />
+            </div>
+            <div class="wf">
               <span>{k.fixed ? 'Starts' : 'Opens'}</span>
-              <input type="time" value={d.start || ''} onInput={(e) => set({ start: e.currentTarget.value || undefined })} />
-            </label>
-            <label>
-              <span>{k.fixed ? 'Ends' : 'Closes'}</span>
-              <input type="time" value={d.end || ''} onInput={(e) => set({ end: e.currentTarget.value || undefined })} />
-            </label>
+              <TimeField look={look} value={d.start} onChange={(v) => set({ start: v })} guess={k.fixed ? 18 * 60 : 10 * 60} label={k.fixed ? 'Starts at' : 'Opens at'} />
+            </div>
           </div>
-          <p class="hint">
-            {k.fixed ? 'An event starts at its time.' : 'A space is open between these times.'} Leave dates empty if it’s any day; a single date if it’s on one day.
-          </p>
+          {d.to && d.to !== d.from && (
+            <p class="hint">
+              Runs till {fmtDay(d.to)}.{' '}
+              <button type="button" class="link" onClick={() => set({ to: undefined })}>
+                Just the one day
+              </button>
+            </p>
+          )}
+          <div class="pair">
+            <div class="wf">
+              <span>Stay about</span>
+              <StayField
+                look={look}
+                value={d.mins}
+                onChange={(m) => set({ mins: m })}
+                options={STAYS}
+                fmt={fmtStay}
+                usual={k.fixed && d.start && d.end ? 'As long as it runs' : `${fmtStay(k.mins || 60)} · usual`}
+              />
+            </div>
+            {d.end || showEnd ? (
+              <div class="wf">
+                <span>{k.fixed ? 'Ends' : 'Closes'}</span>
+                <TimeField
+                  look={look}
+                  value={d.end}
+                  onChange={(v) => {
+                    set({ end: v });
+                    if (!v) setShowEnd(false);
+                  }}
+                  guess={(toMin(d.start) ?? (k.fixed ? 18 * 60 : 10 * 60)) + (k.fixed ? 120 : 8 * 60)}
+                  label={k.fixed ? 'Ends at' : 'Closes at'}
+                />
+              </div>
+            ) : (
+              <div class="wf">
+                <span>&nbsp;</span>
+                <button type="button" class="add-end" onClick={() => setShowEnd(true)}>
+                  <Ico name="plus" /> {k.fixed ? 'Ends at' : 'Closes at'}
+                </button>
+              </div>
+            )}
+          </div>
+          <p class="hint">{whenHint}</p>
         </fieldset>
 
-        <div class="pair">
-          <label class="field">
-            <span>Stay about</span>
-            <select value={d.mins || ''} onChange={(e) => set({ mins: e.currentTarget.value ? +e.currentTarget.value : undefined })}>
-              <option value="">{k.fixed && d.start && d.end ? 'as long as it runs' : `${KINDS[d.kind]?.mins || 60} min (usual)`}</option>
-              {STAYS.map((m) => (
-                <option key={m} value={m}>
-                  {m < 60 ? `${m} min` : `${m / 60}h`.replace('.5h', 'h 30m')}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label class="field">
-            <span>Link</span>
-            <input type="url" value={d.url || ''} onInput={(e) => set({ url: e.currentTarget.value || undefined })} placeholder="Instagram, Insider, Luma…" />
-          </label>
-        </div>
+        <label class="field">
+          <span>Link</span>
+          <input type="url" value={d.url || ''} onInput={(e) => set({ url: e.currentTarget.value || undefined })} placeholder="Instagram, Insider, Luma…" />
+        </label>
 
         <label class="field">
           <span>Notes</span>

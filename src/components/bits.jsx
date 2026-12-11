@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createPortal } from 'preact/compat';
 import { kindOf } from '../lib/kinds.js';
 import { lineOf, lineStyle } from '../state.js';
 import { Ico } from './icons.jsx';
@@ -9,14 +10,16 @@ export { lineOf, lineStyle };
  * A small panel pinned under the button that opened it (put both in a
  * .pop-anchor), kept inside the window. Closes on Escape or a tap anywhere else.
  */
-export function Popover({ open, onClose, align = 'left', label, class: cls = '', children }) {
+export function Popover({ open, onClose, align = 'left', label, class: cls = '', portal = false, children }) {
   const ref = useRef(null);
+  const mark = useRef(null); // stands in the anchor when the panel is portalled out
+  const anchorOf = () => (portal ? mark.current?.parentElement : ref.current?.parentElement);
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
       const el = ref.current;
-      const box = el?.parentElement;
-      if (!box) return;
+      const box = anchorOf();
+      if (!el || !box) return;
       const a = box.getBoundingClientRect();
       const M = 10;
       const vw = document.documentElement.clientWidth || window.innerWidth;
@@ -50,10 +53,14 @@ export function Popover({ open, onClose, align = 'left', label, class: cls = '',
   useEffect(() => {
     if (!open) return;
     const down = (e) => {
-      const box = ref.current?.parentElement;
-      if (box && !box.contains(e.target)) onClose();
+      const box = anchorOf();
+      if (box && !box.contains(e.target) && !ref.current?.contains(e.target)) onClose();
     };
-    const key = (e) => e.key === 'Escape' && onClose();
+    const key = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation(); // close just this, not the dialog it sits in
+      onClose();
+    };
     document.addEventListener('pointerdown', down);
     document.addEventListener('keydown', key);
     return () => {
@@ -62,11 +69,20 @@ export function Popover({ open, onClose, align = 'left', label, class: cls = '',
     };
   }, [open]);
   if (!open) return null;
-  return (
+  const panel = (
     <div ref={ref} class={`pop pop-${align} ${cls}`} role="dialog" aria-label={label}>
       {children}
     </div>
   );
+  // inside a masked or filtered box (the add dialog) a fixed panel gets clipped: lift it out to the page
+  if (portal && typeof document !== 'undefined')
+    return (
+      <>
+        <i ref={mark} hidden />
+        {createPortal(panel, document.body)}
+      </>
+    );
+  return panel;
 }
 
 export const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
