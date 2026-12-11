@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chalo · Alignment drawing</title>
+<script>
+  (function () {
+    try { var t = localStorage.getItem('chalo-r4-drawing-theme'); if (t === 'day' || t === 'night' || t === 'crt') document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612+Mono:ital,wght@0,400;0,700;1,400&family=Barlow+Semi+Condensed:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Khand:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   Chalo, round 4: "Alignment drawing"
+   The app is a set of metro engineering drawings. Lettering is Barlow Semi
+   Condensed (rounded monoline, the look of stencil and technical-pen
+   lettering); every figure is B612 Mono (built by Airbus so figures can't be
+   misread on a cockpit display). Khand sets the Devanagari.
+   ========================================================================= */
+:root{
+  --f-let:'Barlow Semi Condensed','Arial Narrow',sans-serif;
+  --f-fig:'B612 Mono',ui-monospace,Menlo,Consolas,monospace;
+  --f-deva:'Khand','Barlow Semi Condensed',sans-serif;
+  --ease:cubic-bezier(.6,0,.2,1);
+  --frame:28px;
+  --tb-h:90px;
+}
+/* Day: drafting film, graphite and coloured pencil */
+:root,:root[data-theme="day"]{
+  color-scheme:light;
+  --desk:#D9DED9; --paper:#F5F7F4; --paper-2:#ECEFEB; --ink:#22252A; --ink-2:#4F555D; --ink-3:#848A92;
+  --rule:#A9B0B6; --rule-2:#DADFDC; --np:#5E9AD6; --red:#C23A2C; --hl:rgba(94,154,214,.16);
+  --l-yellow:#D69A00; --l-blue:#2B5DB5; --l-red:#C9362B; --l-green:#1F8447;
+  --tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .45 0 0 0 0 .45 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --glow:none;
+}
+/* Night: a cyanotype, white lines on Prussian blue */
+:root[data-theme="night"]{
+  color-scheme:dark;
+  --desk:#071F3B; --paper:#103F71; --paper-2:#0D3662; --ink:#F1F6FC; --ink-2:#C3D5EB; --ink-3:#88A7CB;
+  --rule:rgba(226,237,250,.42); --rule-2:rgba(226,237,250,.13); --np:#A6D8FF; --red:#FFB7A3; --hl:rgba(166,216,255,.14);
+  --l-yellow:#F7D774; --l-blue:#BCD8FF; --l-red:#FFA08F; --l-green:#A6E8BB;
+  --tex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .1 0 0 0 0 .25 0 0 0 .32 0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E");
+  --glow:none;
+}
+/* CRT: a 1980s vector CAD terminal, green chrome, layer colours on black */
+:root[data-theme="crt"]{
+  color-scheme:dark;
+  --f-let:'B612 Mono',ui-monospace,Menlo,monospace;
+  --desk:#000; --paper:#020A05; --paper-2:#04140A; --ink:#7DFFAE; --ink-2:#55D98B; --ink-3:#33985C;
+  --rule:rgba(125,255,174,.42); --rule-2:rgba(125,255,174,.12); --np:#7DFFAE; --red:#FF6B57; --hl:rgba(125,255,174,.12);
+  --l-yellow:#FFE45E; --l-blue:#5EC8FF; --l-red:#FF6B57; --l-green:#C6FF66;
+  --tex:none;
+  --glow:0 0 1px rgba(125,255,174,.8),0 0 7px rgba(125,255,174,.4);
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--ink);font:500 15px/1.35 var(--f-let);overflow:hidden;-webkit-font-smoothing:antialiased;text-shadow:var(--glow)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--np);outline-offset:2px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mono{font-family:var(--f-fig)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
+#icons .c{stroke-width:.75;opacity:.55}
+#icons .f{fill:currentColor;stroke:none}
+
+/* ---------- the sheet: border, grid references, centring marks ---------- */
+#frame{position:fixed;inset:10px;border:1.5px solid var(--ink);background:var(--paper) var(--tex);pointer-events:none;z-index:0}
+.zt,.zb{position:absolute;left:17px;right:17px;height:17px;display:flex}
+.zt{top:0}.zb{bottom:0}
+.zl,.zr{position:absolute;top:17px;bottom:17px;width:17px;display:flex;flex-direction:column}
+.zl{left:0}.zr{right:0}
+.zt span,.zb span,.zl span,.zr span{flex:1;display:grid;place-items:center;font:400 9.5px/1 var(--f-fig);color:var(--ink-3)}
+.zt span+span,.zb span+span{border-left:1px solid var(--rule)}
+.zl span+span,.zr span+span{border-top:1px solid var(--rule)}
+.cm{position:absolute;width:0;height:0;border:6px solid transparent}
+.cm.t{top:-1px;left:50%;margin-left:-6px;border-top-color:var(--ink)}
+.cm.b{bottom:-1px;left:50%;margin-left:-6px;border-bottom-color:var(--ink)}
+.cm.l{left:-1px;top:50%;margin-top:-6px;border-left-color:var(--ink)}
+.cm.r{right:-1px;top:50%;margin-top:-6px;border-right-color:var(--ink)}
+#sheet{position:fixed;inset:var(--frame);border:1px solid var(--ink);background:var(--paper) var(--tex);display:grid;grid-template-rows:var(--tb-h) minmax(0,1fr);z-index:1}
+
+/* ---------- title block (the header) ---------- */
+#tb{display:grid;grid-template-columns:240px minmax(260px,1fr) 318px 84px 176px 232px;grid-template-rows:1fr 1fr;
+  grid-template-areas:"logo dwg sheets add clock med" "logo next sheets add clock rev";border-bottom:1.5px solid var(--ink);min-width:0}
+.cell{position:relative;border-right:1px solid var(--ink);padding:15px 12px 5px;min-width:0;display:flex;align-items:center;gap:8px}
+.cell:last-child,.c-med,.c-rev{border-right:0}
+.c-dwg,.c-med{border-bottom:1px solid var(--rule)}
+.lab{position:absolute;left:7px;top:4px;font:600 9px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);text-shadow:none}
+:root[data-theme="crt"] .lab{font-family:var(--f-fig);letter-spacing:.06em}
+.c-logo{grid-area:logo;padding:6px 14px;view-transition-name:tb-logo}
+.c-dwg{grid-area:dwg;view-transition-name:tb-dwg}
+.c-next{grid-area:next;view-transition-name:tb-next}
+.c-sheets{grid-area:sheets;padding:0;align-items:stretch;gap:0;view-transition-name:tb-sheets}
+.c-add{grid-area:add;padding:0;view-transition-name:tb-add}
+.c-clock{grid-area:clock;padding:6px 10px;view-transition-name:tb-clock}
+.c-med{grid-area:med;view-transition-name:tb-med}
+.c-rev{grid-area:rev;view-transition-name:tb-rev}
+
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:66px;height:44px;flex:none;overflow:visible}
+.mark .cl{fill:none;stroke:var(--np);stroke-width:.6}
+.mark .cl.dd{stroke-dasharray:6 2 1 2}
+.mark .cl.dsh{stroke-dasharray:2 2}
+.mark .ct{font:400 4.2px var(--f-fig);fill:var(--np);text-shadow:none}
+.mark .ink{fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.mark .ring{fill:var(--paper);stroke:var(--ink);stroke-width:2.6}
+.mark .yl{stroke:var(--l-yellow)}.mark .bl{stroke:var(--l-blue)}.mark .kk{stroke:var(--ink)}
+.mark .bar{stroke:var(--ink);stroke-width:4.2;stroke-linecap:butt}
+.mark.drawn .ink,.mark.drawn .cl{stroke-dasharray:1;stroke-dashoffset:1;animation:pen .55s var(--ease) forwards}
+.mark.drawn .cl{animation-duration:.4s}
+.mark.drawn .yl{animation-delay:.3s}.mark.drawn .bl{animation-delay:.42s}.mark.drawn .ring{animation-delay:.58s}.mark.drawn .kk{animation-delay:.72s}.mark.drawn .bar{animation-delay:.84s}
+@keyframes pen{to{stroke-dashoffset:0}}
+.word{display:flex;flex-direction:column;gap:1px;min-width:0}
+.word b{display:flex;align-items:baseline;gap:8px;font:700 25px/1 var(--f-let);letter-spacing:.16em}
+.word b span{font:600 21px/1 var(--f-deva);letter-spacing:0}
+.word small{font:500 9.5px/1.2 var(--f-let);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+:root[data-theme="crt"] .word b{font-size:21px;letter-spacing:.1em}
+
+.wk{display:flex;align-items:center;gap:6px;width:100%;min-width:0}
+.wk .nm{display:flex;align-items:baseline;gap:8px;min-width:0;flex:1;white-space:nowrap;overflow:hidden}
+.wk .nm b{font:600 17px/1 var(--f-let)}
+.wk .nm span{font:400 12px/1 var(--f-fig);color:var(--ink-2)}
+.wk .sw{display:flex;gap:3px;margin-left:auto}
+.wk .sw i{width:14px;height:4px;background:var(--c);border-radius:2px}
+.wk .sw i.e{background:none;box-shadow:inset 0 0 0 1px var(--c)}
+.arr{width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--rule);flex:none}
+.arr:hover:not(:disabled){border-color:var(--ink)}
+.arr:disabled{opacity:.3;cursor:default}
+.nxt{font:500 14px/1.2 var(--f-let);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nxt .mono{font-size:12.5px}
+.nxt b{font-weight:700}
+
+.tabs{display:flex;width:100%}
+.tab{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:6px 12px;border-right:1px solid var(--rule);position:relative}
+.tab:last-child{border-right:0}
+.tab .n{font:400 10px/1 var(--f-fig);color:var(--ink-3)}
+.tab .t{display:flex;align-items:center;gap:7px;font:600 15px/1 var(--f-let);letter-spacing:.08em;text-transform:uppercase}
+.tab .t svg.i{width:20px;height:20px}
+.tab .ct{position:absolute;right:8px;top:7px;font:700 10px/1 var(--f-fig);padding:2px 4px;border:1px solid currentColor}
+.tab:hover{background:var(--hl)}
+.tab[aria-current="page"]{background:var(--ink);color:var(--paper);text-shadow:none}
+.tab[aria-current="page"] .n{color:inherit;opacity:.7}
+.addb{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 11px/1 var(--f-let);letter-spacing:.16em}
+.addb svg.i{width:34px;height:34px;stroke-width:1.6}
+.addb:hover{background:var(--ink);color:var(--paper)}
+
+.clk{display:flex;align-items:center;gap:10px;width:100%;height:100%}
+.clk svg{width:62px;height:62px;flex:none;overflow:visible}
+.clk .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.clk small{font:600 9px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.clk .d{font:600 13px/1 var(--f-let);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.clk b{font:700 17px/1 var(--f-fig);letter-spacing:.02em}
+.clk[aria-pressed="true"] small{color:var(--red)}
+.dial .face{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}
+.dial .rim{fill:none;stroke:var(--ink);stroke-width:.5}
+.dial .cl{stroke:var(--np);stroke-width:.5;stroke-dasharray:4 1.5 1 1.5}
+.dial .tk{stroke:var(--ink-2);stroke-width:.6}
+.dial .tk.h{stroke:var(--ink);stroke-width:1.5}
+.dial .num{font:700 6.5px var(--f-fig);fill:var(--ink);text-anchor:middle;text-shadow:none}
+.dial .hh{stroke:var(--ink);stroke-width:2.6;stroke-linecap:round}
+.dial .mh{stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+.dial .sh{stroke:var(--red);stroke-width:.8;stroke-linecap:round}
+.dial .hub{fill:var(--red)}
+.dial .ghost{display:none}
+:root[data-theme="crt"] .dial .face{fill:#000;stroke:var(--ink)}
+:root[data-theme="crt"] .dial .ghost{display:inline;stroke:var(--ink);stroke-linecap:round}
+:root[data-theme="crt"] .dial .sh{stroke:var(--ink);stroke-width:1.1}
+:root[data-theme="crt"] .dial .hub{fill:var(--ink)}
+:root[data-theme="crt"] .dial .num{fill:var(--ink)}
+:root[data-theme="crt"] .clk svg{filter:drop-shadow(0 0 2.5px rgba(125,255,174,.75))}
+
+.med{display:flex;gap:0;width:100%;border:1px solid var(--ink)}
+.med button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:26px;font:600 12px/1 var(--f-let);letter-spacing:.1em;text-transform:uppercase}
+.med button+button{border-left:1px solid var(--ink)}
+.med button svg.i{width:16px;height:16px}
+.med button[aria-checked="true"]{background:var(--ink);color:var(--paper);text-shadow:none}
+.revc{display:flex;align-items:center;gap:8px;width:100%;font:500 13px/1.1 var(--f-let);min-width:0}
+.revc .when{font:400 11px var(--f-fig);color:var(--ink-2);white-space:nowrap}
+.revc .more{margin-left:auto;font:600 11px/1 var(--f-let);letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:3px;color:var(--ink-2)}
+.revc:hover .more{color:var(--ink)}
+.delta{display:inline-grid;place-items:center;flex:none;width:26px;height:23px;position:relative;font:700 11px/1 var(--f-fig);padding-top:6px}
+.delta::before{content:"";position:absolute;inset:0;background:currentColor;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.delta::after{content:"";position:absolute;inset:1.4px 1.4px .9px;background:var(--paper);clip-path:polygon(50% 3%,97% 98%,3% 98%)}
+.delta i{position:relative;z-index:1;font-style:normal}
+.delta.big{width:34px;height:30px;font-size:14px;padding-top:9px}
+.delta.red{color:var(--red)}
+
+/* ---------- shared bits ---------- */
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border:1px solid var(--ink);background:var(--paper);font:600 12.5px/1 var(--f-let);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--ink);color:var(--paper);text-shadow:none}
+.btn.pri{background:var(--ink);color:var(--paper);text-shadow:none}
+.btn.pri:hover{background:var(--paper);color:var(--ink)}
+.btn.sm{height:26px;padding:0 8px;font-size:11.5px}
+.btn.ghost{border-style:dashed;border-color:var(--ink-3)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn svg.i{width:16px;height:16px}
+.link{font:500 13.5px/1.2 var(--f-let);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;color:var(--ink-2)}
+.link:hover{color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--rule);background:var(--paper);font:600 12.5px/1 var(--f-let);letter-spacing:.06em;white-space:nowrap}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);text-shadow:none}
+.chip .sw{width:14px;height:4px;border-radius:2px;background:var(--c)}
+.chip .sw.e{background:none;box-shadow:inset 0 0 0 1px var(--c)}
+.chip small{font:400 11px var(--f-fig);opacity:.8}
+.caps{font:600 11px/1.2 var(--f-let);letter-spacing:.14em;text-transform:uppercase}
+.muted{color:var(--ink-2)}
+.warn-t{color:var(--red);font-style:italic}
+.badge{display:inline-flex;align-items:center;gap:7px;font:700 11px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase}
+.badge .pen{width:28px;height:5px;background:var(--c);border-radius:3px;position:relative}
+.badge .pen::after{content:"";position:absolute;right:-6px;top:0;border:2.5px solid transparent;border-left:6px solid var(--c);border-right:0}
+.balloon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--ink);font:700 10.5px/1 var(--f-fig);flex:none}
+
+#views{position:relative;min-height:0;overflow:hidden}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+
+/* ---------- Sheet 01: Lines ---------- */
+.v-lines.on{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,22vw,380px)}
+.ln-main{overflow:auto;min-width:0;scrollbar-width:thin}
+.ln-head{display:flex;align-items:flex-end;gap:24px;padding:16px 22px 14px;border-bottom:1px solid var(--ink)}
+.ln-head h1{margin:0;font:600 13px/1 var(--f-let);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.ln-head h1 b{display:block;margin-top:6px;font:600 28px/1 var(--f-let);letter-spacing:.02em;text-transform:none;color:var(--ink)}
+:root[data-theme="crt"] .ln-head h1 b{font-size:22px}
+.summary{margin:0;font:400 17px/1.35 var(--f-let);max-width:72ch}
+.summary .chip{height:24px;padding:0 7px;vertical-align:1px;font-size:12px}
+.summary mark{background:none;color:inherit;font:700 15px var(--f-fig);border-bottom:1.5px solid var(--ink-3)}
+.summary .warnx{color:var(--red);font-style:italic}
+.cols{display:grid;min-width:0}
+.col{position:relative;min-width:0;border-right:1px solid var(--rule)}
+.col:last-child{border-right:0}
+.col-head{padding:14px 18px 12px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:start}
+.col-head .badge{grid-column:1/-1}
+.col-head h2{margin:0;font:600 27px/1 var(--f-let);letter-spacing:.01em;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.col-head h2 span{font:400 14px/1 var(--f-fig);color:var(--ink-2)}
+:root[data-theme="crt"] .col-head h2{font-size:21px}
+.col-head .acts{display:flex;gap:6px}
+.dname{grid-column:1/-1;width:100%;border:0;border-bottom:1px dashed var(--rule);background:transparent;font:italic 500 17px/1.3 var(--f-let);padding:2px 0 3px}
+.dname:focus{outline:none;border-bottom-color:var(--ink)}
+.dname::placeholder{color:var(--ink-3)}
+.stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font:400 11.5px/1.3 var(--f-fig);color:var(--ink-2)}
+.stats b{color:var(--ink);font-weight:700}
+.stats .w{color:var(--red)}
+.col-body{position:relative}
+.col-body svg.trk{position:absolute;left:0;top:0;overflow:visible}
+.col-foot{padding:10px 18px 22px;display:flex;gap:8px;flex-wrap:wrap}
+.col.prop{background:repeating-linear-gradient(90deg,transparent 0 9px,var(--rule-2) 9px 10px)}
+:root[data-theme="crt"] .col.prop{background:none}
+.prop-in{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 6px}
+.prop-in .vt{writing-mode:vertical-rl;transform:rotate(180deg);font:600 12px/1 var(--f-let);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
+.prop-in .vt b{color:var(--ink)}
+.prop-in .track{width:0;height:120px;border-left:2.5px dashed var(--c)}
+.prop-in .addday{width:40px;height:40px;display:grid;place-items:center;border:1.5px dashed var(--c)}
+.prop-in .addday:hover{background:var(--hl);border-style:solid}
+.prop-in .addday svg.i{width:22px;height:22px}
+
+/* the track schematic */
+.trk .ruler{stroke:var(--rule);stroke-width:.8}
+.trk .tick{stroke:var(--rule);stroke-width:.8}
+.trk .tick.h{stroke:var(--ink-3);stroke-width:1}
+.trk .rt{font:400 9.5px var(--f-fig);fill:var(--ink-3);text-shadow:none}
+.trk .tl{fill:none;stroke:var(--lc);stroke-linecap:butt}
+.trk .tl.road{stroke-width:4.2}
+.trk .tl.walk{stroke-width:3.2;stroke-dasharray:6 4}
+.trk .tl.metro{stroke-width:2}
+.trk .tl.unknown{stroke-width:2;stroke-dasharray:1 5;stroke-linecap:round}
+.trk .tl.wait{stroke-width:1.3;opacity:.6}
+.trk .tie{stroke:var(--lc);stroke-width:1.2}
+.trk .buf{stroke:var(--ink);stroke-width:3;fill:none}
+.trk .sbox{fill:var(--paper);stroke:var(--lc);stroke-width:2.4}
+.trk .sbox.b{stroke-dasharray:5 3}
+.trk .sbox.punched{fill:var(--lc)}
+.trk .bal{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.trk .baln{font:700 10px var(--f-fig);fill:var(--ink);text-anchor:middle;text-shadow:none}
+.trk .dim{stroke:var(--ink-2);stroke-width:.75;fill:none}
+.trk .ext{stroke:var(--ink-3);stroke-width:.6}
+.trk .ah{fill:var(--ink-2)}
+.trk .dt{font:400 10.5px var(--f-fig);fill:var(--ink-2);text-anchor:middle;text-shadow:none}
+.trk .tm{font:700 12.5px var(--f-fig);fill:var(--ink);text-anchor:end;text-shadow:none}
+.trk .tm2{font:400 10.5px var(--f-fig);fill:var(--ink-3);text-anchor:end;text-shadow:none}
+.trk .datum{fill:var(--ink)}
+.trk .hz{fill:url(#hatch)}
+.trk .hzb{fill:none;stroke:var(--rule);stroke-width:.6}
+.trk .brk{fill:none;stroke:var(--ink-2);stroke-width:1}
+.trk .brkbg{fill:var(--paper)}
+.trk .cloud{fill:none;stroke:var(--red);stroke-width:1.3}
+.trk .ldr{stroke:var(--ink-2);stroke-width:.75;fill:none}
+.trk .ldrd{fill:var(--ink-2)}
+.trk .blane{fill:none;stroke:var(--lc);stroke-width:2.6;stroke-dasharray:9 5}
+.trk .bcase{fill:none;stroke:var(--paper);stroke-width:7}
+.trk .pts{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+.trk .now{stroke:var(--red);stroke-width:1.3}
+.trk .nowt{font:700 10px var(--f-fig);fill:var(--red);text-shadow:none}
+.trk .ghostt{fill:none;stroke:var(--lc);stroke-width:2.5;stroke-dasharray:7 6;opacity:.7}
+
+.st,.lgn,.clr,.term,.bh,.bst,.bnote{position:absolute}
+.st{display:flex;flex-direction:column;gap:2px;padding:1px 4px 4px 2px;text-align:left;min-width:0}
+.st .t{display:flex;align-items:flex-start;gap:6px;font:600 16.5px/1.15 var(--f-let)}
+.st .t svg.i{width:17px;height:17px;margin-top:1px;color:var(--ink-2)}
+.st .p{font:italic 400 13.5px/1.2 var(--f-let);color:var(--ink-2);padding-left:23px}
+.st .m{font:400 11px/1.3 var(--f-fig);color:var(--ink-3);padding-left:23px}
+.st .nt{font:italic 400 13px/1.25 var(--f-let);color:var(--ink-2);padding-left:23px}
+.st .w{display:flex;gap:5px;align-items:flex-start;font:italic 500 13.5px/1.2 var(--f-let);color:var(--red);padding-left:23px}
+.st .w svg.i{width:14px;height:14px;margin-top:1px}
+.st:hover .t span,.bst:hover .t span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.st.sel,.bst.sel{background:var(--hl);outline:1px dashed var(--np);outline-offset:1px}
+:root[data-theme="crt"] .st .t,:root[data-theme="crt"] .bst .t{font-size:14px}
+.lgn{display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:left;padding:0 4px;min-width:0}
+.lgn .k{display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;font:600 11.5px/1.15 var(--f-let);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.lgn .k>*{white-space:nowrap}
+.lgn .k svg.i{width:15px;height:15px}
+.lgn .k .mono{letter-spacing:0;color:var(--ink)}
+.lgn .k em{font:italic 500 11.5px var(--f-let);letter-spacing:.02em;text-transform:none;color:var(--ink-3)}
+.lgn .r{font:italic 400 12.5px/1.15 var(--f-let);color:var(--ink-2);padding-left:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lgn:hover .k{color:var(--ink)}
+.lgn:hover .k .chg{text-decoration:underline}
+.clr{display:flex;align-items:center;justify-content:center;pointer-events:none}
+.clr span{background:var(--paper);padding:2px 7px;border:1px solid var(--rule);font:400 11px/1.2 var(--f-fig);letter-spacing:.04em;color:var(--ink-2)}
+.term{display:flex;flex-direction:column;gap:3px}
+.term .k{font:600 11px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+.term .v{display:flex;align-items:center;gap:6px;font:400 13px/1.2 var(--f-let)}
+.term .v b{font:700 15px/1 var(--f-fig)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--ink)}
+.stepper button{width:26px;height:26px;display:grid;place-items:center}
+.stepper button:hover{background:var(--ink);color:var(--paper)}
+.stepper button svg.i{width:14px;height:14px}
+.stepper b{min-width:58px;text-align:center;font:700 13.5px/26px var(--f-fig);border-left:1px solid var(--ink);border-right:1px solid var(--ink);padding:0 6px}
+.bh{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.bh .tag{display:inline-flex;align-items:center;gap:5px;font:700 10.5px/1 var(--f-let);letter-spacing:.14em;text-transform:uppercase;padding:4px 6px;border:1px dashed var(--lc);background:var(--paper);white-space:nowrap}
+.bh .tag svg.i{width:13px;height:13px}
+.bst{display:flex;flex-direction:column;gap:1px;text-align:left;padding:1px 2px 2px}
+.bst .t{display:flex;gap:5px;align-items:flex-start;font:600 14px/1.12 var(--f-let)}
+.bst .t svg.i{width:15px;height:15px;color:var(--ink-2)}
+.bst .p{font:italic 400 12px/1.15 var(--f-let);color:var(--ink-2)}
+.bst .m{font:400 10.5px/1.25 var(--f-fig);color:var(--ink-3)}
+.bnote{font:italic 400 12px/1.2 var(--f-let);color:var(--ink-2)}
+.bnote b{font:700 11px var(--f-fig);font-style:normal;color:var(--ink)}
+.empty{padding:26px 18px 6px 18px;display:flex;gap:16px;align-items:flex-start}
+.empty .ghost{width:0;height:150px;border-left:3px dashed var(--c);margin-left:62px;opacity:.7}
+.empty p{margin:0;font:italic 400 16px/1.35 var(--f-let);color:var(--ink-2);max-width:26ch}
+.nowtag{position:absolute;right:6px;font:700 10px/1 var(--f-fig);color:var(--red);background:var(--paper);padding:2px 4px;border:1px solid var(--red)}
+
+/* rail: revisions (git), notes, key */
+.ln-rail{border-left:1.5px solid var(--ink);overflow:auto;min-width:0;scrollbar-width:thin}
+.blk{border-bottom:1px solid var(--ink)}
+.blk h3{margin:0;display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid var(--rule);font:700 12px/1 var(--f-let);letter-spacing:.18em;text-transform:uppercase}
+.blk h3 small{margin-left:auto;font:400 10.5px var(--f-fig);letter-spacing:0;text-transform:none;color:var(--ink-3)}
+.revt{width:100%;border-collapse:collapse;font:400 13px/1.3 var(--f-let)}
+.revt th{font:600 9px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)}
+.revt td{padding:7px 8px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+.revt td.r{width:42px;padding-right:0}
+.revt td.d{width:62px;font:400 10.5px/1.35 var(--f-fig);color:var(--ink-2);white-space:nowrap}
+.revt td.x{width:36px;text-align:right}
+.revt tr.head td{background:var(--hl)}
+.revt .hd{display:inline-block;margin-top:3px;font:700 9px/1 var(--f-let);letter-spacing:.14em;padding:2px 4px;border:1px solid var(--ink);text-transform:uppercase}
+.revt .rs{width:28px;height:28px;display:grid;place-items:center;border:1px solid transparent;color:var(--ink-2)}
+.revt .rs:hover{border-color:var(--ink);color:var(--ink)}
+.revt .rs svg.i{width:15px;height:15px}
+.notes{margin:0;padding:10px 14px 14px 32px;font:400 13.5px/1.4 var(--f-let);color:var(--ink-2)}
+.notes li{margin:0 0 6px;padding-left:2px}
+.notes li::marker{font:400 11px var(--f-fig);color:var(--ink)}
+.notes b{color:var(--ink);font-weight:600}
+.key{display:grid;grid-template-columns:62px 1fr;gap:6px 10px;padding:12px 14px 16px;align-items:center;font:400 13px/1.2 var(--f-let);color:var(--ink-2)}
+.key svg{width:62px;height:22px;overflow:visible}
+
+/* ---------- Sheet 02: Map (schematic ↔ survey) + plan and profile ---------- */
+.v-map.on{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.mapbox{position:relative;overflow:hidden;min-height:0;cursor:default}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.m-ctl{position:absolute;left:14px;top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;z-index:2;max-width:calc(100% - 150px)}
+.mbox{position:relative;background:var(--paper);border:1px solid var(--ink);padding:15px 6px 6px;display:flex;gap:5px;flex-wrap:wrap}
+.mbox .lab{left:6px}
+.seg{display:flex;border:1px solid var(--ink)}
+.seg button{display:flex;align-items:center;gap:7px;height:32px;padding:0 12px;font:600 12.5px/1 var(--f-let);letter-spacing:.1em;text-transform:uppercase;position:relative}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);text-shadow:none}
+.m-tag{position:absolute;right:14px;bottom:12px;z-index:2;background:var(--paper);border:1px solid var(--ink);display:grid;grid-template-columns:auto auto;font:400 10.5px/1 var(--f-fig)}
+.m-tag span{padding:5px 8px;border-right:1px solid var(--rule)}
+.m-tag span:last-child{border-right:0}
+.m-tag b{font:700 10.5px var(--f-fig)}
+.mbg{fill:transparent}
+.gcell{stroke:var(--rule-2);stroke-width:.7}
+.gcell.b{stroke:var(--rule);stroke-width:.7}
+.grat{stroke:var(--rule);stroke-width:.6;stroke-dasharray:1 4}
+.gratt{font:400 9.5px var(--f-fig);fill:var(--ink-3);text-shadow:none}
+.river{fill:none;stroke:var(--np);stroke-linecap:round;stroke-linejoin:round}
+.river.o{stroke-opacity:.18}.river.i{stroke-opacity:.6}
+.rivt{font:italic 500 13px var(--f-let);letter-spacing:.3em;fill:var(--np);text-transform:uppercase}
+.road-o{fill:none;stroke:var(--rule);stroke-linecap:round;stroke-linejoin:round}
+.road-i{fill:none;stroke:var(--paper);stroke-linecap:round;stroke-linejoin:round}
+.park{fill:var(--np);fill-opacity:.06;stroke:var(--np);stroke-opacity:.55;stroke-width:.8;stroke-dasharray:3 2}
+.area{font:italic 500 11.5px var(--f-let);letter-spacing:.22em;text-transform:uppercase;fill:var(--ink-3);text-anchor:middle;text-shadow:none}
+.mnet{fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.42}
+.mst{fill:var(--paper);stroke:var(--ink-3);stroke-width:.8}
+.leg-c{fill:none;stroke:var(--paper);stroke-linecap:round;stroke-linejoin:round}
+.leg{fill:none;stroke:var(--lc);stroke-linecap:round;stroke-linejoin:round}
+.leg.road{stroke-width:5}
+.leg.walk{stroke-width:4;stroke-dasharray:7 5;stroke-linecap:butt}
+.leg.metro{stroke-width:8}
+.leg.unknown{stroke-width:2;stroke-dasharray:1 5}
+.leg-in{fill:none;stroke:var(--paper);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.leg.pb{stroke-width:3.6;stroke-dasharray:10 6;stroke-linecap:butt}
+.leg-hit{fill:none;stroke:transparent;stroke-width:18;cursor:pointer}
+.lchip{cursor:pointer}
+.lchip rect{fill:var(--paper);stroke:var(--lc);stroke-width:1.4}
+.lchip text{font:700 10.5px var(--f-fig);fill:var(--ink);text-shadow:none}
+.lchip:hover rect{fill:var(--hl)}
+.stn{cursor:pointer}
+.stn .o{fill:var(--paper);stroke:var(--lc);stroke-width:3}
+.stn .n{font:700 10px var(--f-fig);fill:var(--ink);text-anchor:middle;text-shadow:none}
+.stn.b .o{stroke-dasharray:4 2.5;stroke-width:2.4}
+.stn.prop .o{stroke:var(--ink-2);stroke-width:1.3;stroke-dasharray:3 2.5}
+.stn.missed .o{stroke:var(--ink-3);stroke-width:1.2}
+.stn.missed .x{stroke:var(--ink-3);stroke-width:1.2}
+.stn.punched .o{fill:var(--ink);stroke:var(--ink);stroke-width:1.2}
+.stn.punched .x{stroke:var(--paper);stroke-width:1.4;fill:none}
+.stn.other .o{stroke-width:2;opacity:.55}
+.stn.home .o{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}
+.stn.home .x{fill:var(--ink)}
+.stn.sel .o{stroke-width:4}
+.stn .halo{fill:var(--hl);stroke:var(--np);stroke-width:1;stroke-dasharray:3 2}
+.lab1{font:600 13.5px var(--f-let);fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.lab2{font:400 10.5px var(--f-fig);fill:var(--ink-2);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.lab2.w{fill:var(--red)}
+.lab1.prop{font-style:italic;font-weight:500;fill:var(--ink-2)}
+.labl{stroke:var(--ink-3);stroke-width:.6}
+.ride{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+.ridet{font:italic 500 11.5px var(--f-let);fill:var(--ink-2);paint-order:stroke;stroke:var(--paper);stroke-width:3.5px}
+.north .ring{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.north .a1{fill:var(--ink)}.north .a2{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.north text{font:700 13px var(--f-let);fill:var(--ink);text-anchor:middle}
+.north .cl{stroke:var(--np);stroke-width:.6;stroke-dasharray:4 2 1 2}
+.sbar rect{stroke:var(--ink);stroke-width:1}
+.sbar .k{fill:var(--ink)}.sbar .w{fill:var(--paper)}
+.sbar text{font:400 10px var(--f-fig);fill:var(--ink);text-anchor:middle;text-shadow:none}
+.nts{font:700 11px var(--f-let);letter-spacing:.2em;fill:var(--ink-2)}
+.film{fill:var(--paper);pointer-events:none}
+.mapnote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:italic 400 16px var(--f-let);color:var(--ink-2);text-align:center;pointer-events:none}
+
+.strip{border-top:1.5px solid var(--ink);position:relative;min-width:0}
+.strip-h{display:flex;align-items:center;gap:14px;padding:7px 14px;border-bottom:1px solid var(--rule);min-height:44px;flex-wrap:wrap}
+.strip-h h2{margin:0;font:600 17px/1 var(--f-let);display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.strip-h h2 small{font:400 12px var(--f-fig);color:var(--ink-2)}
+.strip-h .stats{grid-column:auto}
+.strip-h .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+#prof{display:block;width:100%}
+.pp .band{font:600 9.5px var(--f-let);letter-spacing:.16em;text-transform:uppercase;fill:var(--ink-3);text-shadow:none}
+.pp .band2{font:italic 400 11px var(--f-let);fill:var(--ink-2)}
+.pp .sep{stroke:var(--rule);stroke-width:.7}
+.pp .hr{stroke:var(--rule-2);stroke-width:.8}
+.pp .hrt{font:400 10px var(--f-fig);fill:var(--ink-3);text-anchor:middle;text-shadow:none}
+.pp .tl{fill:none;stroke:var(--lc)}
+.pp .tl.road{stroke-width:4}
+.pp .tl.walk{stroke-width:3;stroke-dasharray:6 4}
+.pp .tl.metro{stroke-width:2}
+.pp .tl.unknown{stroke-width:2;stroke-dasharray:1 4}
+.pp .tl.pb{stroke-width:2.6;stroke-dasharray:9 5}
+.pp .box{fill:var(--paper);stroke:var(--lc);stroke-width:2}
+.pp .box.b{stroke-dasharray:5 3}
+.pp .bt{font:600 12.5px var(--f-let);fill:var(--ink)}
+.pp .bt2{font:400 10px var(--f-fig);fill:var(--ink-2);text-shadow:none}
+.pp .lt{font:700 10px var(--f-fig);fill:var(--ink-2);text-anchor:middle;text-shadow:none}
+.pp .hz{fill:url(#hatch)}
+.pp .cl{font:400 10px var(--f-fig);fill:var(--ink-2);text-anchor:middle;text-shadow:none}
+.pp .buf{stroke:var(--ink);stroke-width:3}
+.pp .gl{stroke:var(--ink);stroke-width:1.2}
+.pp .gh{stroke:var(--ink-3);stroke-width:.6}
+.pp .tun{fill:none;stroke:var(--lc);stroke-width:1.4;stroke-dasharray:5 3}
+.pp .bld{fill:var(--paper);stroke:var(--ink-2);stroke-width:1}
+.pp .ft{stroke:var(--lc);stroke-width:1}
+.pp .rd{stroke:var(--lc);stroke-width:3}
+.pp .tick{stroke:var(--ink-2);stroke-width:.8}
+.pp .stopg{cursor:pointer}
+.pp .stopg:hover .box{fill:var(--hl)}
+.pp .sel .box{stroke-width:3.4}
+.pp .legg{cursor:pointer}
+.pp .legg:hover .tl{filter:drop-shadow(0 0 2px var(--np))}
+.pp .pbb rect{fill:var(--paper);stroke:var(--ink);stroke-width:1}
+.pp .pbb text{font:600 11px var(--f-let);letter-spacing:.1em;fill:var(--ink);text-anchor:middle}
+.pp .pbb{cursor:pointer}
+.pp .pbb:hover rect{fill:var(--ink)}.pp .pbb:hover text{fill:var(--paper)}
+.pp .rowh{cursor:pointer}
+.pp .rowh:hover text{text-decoration:underline}
+.pp .now{stroke:var(--red);stroke-width:1.3}
+.pp .nowt{font:700 10px var(--f-fig);fill:var(--red)}
+.pp .bal{fill:var(--paper);stroke:var(--ink);stroke-width:.9}
+.pp .baln{font:700 9.5px var(--f-fig);fill:var(--ink);text-anchor:middle;text-shadow:none}
+
+/* ---------- Sheet 03: Platform, a schedule of parts ---------- */
+.v-platform.on{overflow:auto;scrollbar-width:thin}
+.pf-head{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;padding:16px 22px 14px;border-bottom:1px solid var(--ink)}
+.pf-head h1{margin:0;font:600 13px/1 var(--f-let);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+.pf-head h1 b{display:block;margin-top:6px;font:600 28px/1 var(--f-let);letter-spacing:.02em;text-transform:none;color:var(--ink)}
+.pf-head p{margin:0;font:italic 400 16px/1.3 var(--f-let);color:var(--ink-2)}
+.quick{display:flex;gap:0;margin-left:auto;min-width:min(520px,100%);flex:1;max-width:680px}
+.quick input{flex:1;min-width:0;height:38px;border:1px solid var(--ink);border-right:0;background:var(--paper);padding:0 12px;font:400 15px var(--f-let)}
+.quick input::placeholder{color:var(--ink-3);font-style:italic}
+.quick .btn{height:38px}
+.kinds{display:flex;gap:6px;flex-wrap:wrap;padding:10px 22px;border-bottom:1px solid var(--rule)}
+.sched{width:100%;border-collapse:collapse;font:400 14px/1.3 var(--f-let)}
+.sched th{position:sticky;top:0;z-index:1;background:var(--paper);font:600 9.5px/1 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1.5px solid var(--ink)}
+.sched td{padding:9px 12px;border-bottom:1px solid var(--rule-2);vertical-align:top}
+.sched tr.grp td{padding:16px 12px 7px 22px;border-bottom:1px solid var(--ink);font:700 12px/1 var(--f-let);letter-spacing:.18em;text-transform:uppercase}
+.sched tr.grp td span{font:400 11px var(--f-fig);letter-spacing:0;color:var(--ink-3);margin-left:8px}
+.sched td.mk{width:70px;padding-left:22px}
+.sched td.it{min-width:240px}
+.sched .ti{display:flex;align-items:flex-start;gap:8px;font:600 16px/1.2 var(--f-let)}
+.sched .ti svg.i{color:var(--ink-2);margin-top:1px}
+.sched .ti button:hover{text-decoration:underline;text-underline-offset:3px}
+.sched .nt{font:italic 400 13px/1.25 var(--f-let);color:var(--ink-2);padding-left:26px;margin-top:2px}
+.sched td.kd{width:110px;font:600 11px/1.3 var(--f-let);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.sched td.loc{font:italic 400 14px/1.3 var(--f-let);color:var(--ink-2)}
+.sched td.wh{font:400 12px/1.4 var(--f-fig);color:var(--ink-2)}
+.sched td.sy{width:84px;font:400 12px/1.4 var(--f-fig)}
+.sched td.ac{width:170px;text-align:right;padding-right:22px}
+.sched td.ac .tagb{display:inline-block;margin:0 0 6px;font:700 10px/1 var(--f-let);letter-spacing:.14em;padding:3px 5px;border:1px dashed var(--c,var(--ink-3));text-transform:uppercase;white-space:nowrap}
+.sched tr.gone td{color:var(--ink-3)}
+.sched tr.gone .ti span{text-decoration:line-through;text-decoration-thickness:1px}
+.sched tr.punched .ti span::after{content:"";display:inline-block;width:12px;height:12px;margin-left:6px;border-radius:50%;background:var(--ink);vertical-align:-1px}
+.sched tr.it-row:hover td{background:var(--hl)}
+.pf-foot{padding:14px 22px 40px;font:italic 400 14px var(--f-let);color:var(--ink-3)}
+details.pg summary{list-style:none;cursor:pointer}
+details.pg summary::-webkit-details-marker{display:none}
+
+/* ---------- detail callout (panel), popovers, toast ---------- */
+#scrim{position:fixed;inset:0;z-index:28;display:none}
+#panel{position:fixed;top:calc(var(--frame) + var(--tb-h) + 1px);right:calc(var(--frame) + 1px);bottom:calc(var(--frame) + 1px);width:min(452px,100vw);background:var(--paper) var(--tex);border-left:1.5px solid var(--ink);z-index:30;overflow:auto;transform:translateX(104%);transition:transform .32s var(--ease),visibility 0s .32s;visibility:hidden;scrollbar-width:thin}
+#panel.open{transform:none;visibility:visible;transition:transform .32s var(--ease)}
+.dt-h{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--ink);position:sticky;top:0;background:var(--paper);z-index:2}
+.bubble{width:50px;height:50px;border-radius:50%;border:1.5px solid var(--ink);display:grid;grid-template-rows:1fr 1fr;place-items:center;flex:none;position:relative;font:700 15px/1 var(--f-fig)}
+.bubble::after{content:"";position:absolute;left:3px;right:3px;top:50%;border-top:1px solid var(--ink)}
+.bubble small{font:600 9px/1 var(--f-let);letter-spacing:.12em}
+.dt-h .ttl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.dt-h .ttl .caps{color:var(--ink-2)}
+.dt-h .x{margin-left:auto;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--rule)}
+.dt-h .x:hover{border-color:var(--ink)}
+.dt-b{padding:14px 16px 26px}
+.dt-b h2{margin:0 0 4px;font:600 26px/1.08 var(--f-let);display:flex;gap:9px;align-items:flex-start}
+.dt-b h2 svg.i{width:24px;height:24px;margin-top:2px;color:var(--ink-2)}
+:root[data-theme="crt"] .dt-b h2{font-size:20px}
+.dt-b .sub{margin:0 0 12px;font:italic 400 15px/1.3 var(--f-let);color:var(--ink-2)}
+.gsl{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);margin:0 0 14px}
+.gsl div{padding:16px 10px 8px;position:relative;min-width:0}
+.gsl div+div{border-left:1px solid var(--ink)}
+.gsl b{display:block;font:700 26px/1 var(--f-fig);letter-spacing:-.01em}
+.gsl small{display:block;margin-top:5px;font:italic 400 12.5px/1.2 var(--f-let);color:var(--ink-2)}
+.gsl .late b{color:var(--red)}
+.ddraw{display:block;width:100%;height:96px;margin:0 0 12px;border:1px solid var(--rule)}
+.wbox{position:relative;margin:0 0 12px;padding:9px 12px 9px 40px;border:1.3px solid var(--red);border-radius:14px;color:var(--red);font:italic 500 14.5px/1.3 var(--f-let)}
+.wbox .delta{position:absolute;left:8px;top:8px}
+.note{margin:0 0 14px;padding:8px 0 8px 12px;border-left:2px solid var(--ink);font:400 15px/1.35 var(--f-let)}
+.note b{font:700 10px/1 var(--f-let);letter-spacing:.16em;display:block;margin-bottom:4px;color:var(--ink-3)}
+.spec{border-top:1px solid var(--ink);margin:0 0 14px}
+.spec .row{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule-2);align-items:center}
+.spec .row>span:first-child{font:600 10px/1.2 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.spec .ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.spec .hint{font:italic 400 13px/1.25 var(--f-let);color:var(--ink-2)}
+.spec input[type="time"],.spec input[type="text"],.spec input[type="date"],.spec input[type="number"],.spec input[type="url"],.spec textarea,.spec select{height:32px;border:1px solid var(--ink);background:var(--paper);padding:0 8px;font:400 14px var(--f-let);min-width:0}
+.spec input[type="time"],.spec input[type="number"]{font-family:var(--f-fig);font-size:13px}
+.spec textarea{height:64px;padding:6px 8px;width:100%;resize:vertical}
+.spec .full{width:100%}
+.mroute{flex-basis:100%;font:italic 400 13px/1.3 var(--f-let);color:var(--ink-2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.boardl{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--ink);margin:0 0 14px}
+.boardl button{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--rule-2);text-align:left}
+.boardl button:hover{background:var(--hl)}
+.boardl b{font:600 15px/1.2 var(--f-let)}
+.boardl small{display:block;font:italic 400 12.5px/1.2 var(--f-let);color:var(--ink-2)}
+.boardl .nf small{color:var(--red)}
+.kindpick{display:flex;flex-wrap:wrap;gap:6px}
+
+#pop{position:fixed;z-index:40;min-width:240px;max-width:min(380px,calc(100vw - 20px));background:var(--paper);border:1.5px solid var(--ink);outline:1px solid var(--rule);outline-offset:3px;display:none;padding:0}
+#pop.on{display:block}
+#pop h4{margin:0;padding:9px 12px 7px;border-bottom:1px solid var(--rule);font:700 10.5px/1.2 var(--f-let);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
+#pop .opt{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;width:100%;padding:9px 12px;border-bottom:1px solid var(--rule-2);text-align:left}
+#pop .opt:last-child{border-bottom:0}
+#pop .opt:hover{background:var(--hl)}
+#pop .opt[aria-checked="true"]{background:var(--ink);color:var(--paper);text-shadow:none}
+#pop .opt[aria-checked="true"] small{color:inherit;opacity:.8}
+#pop .opt b{font:600 14.5px/1.15 var(--f-let)}
+#pop .opt small{display:block;font:italic 400 12.5px/1.2 var(--f-let);color:var(--ink-2)}
+#pop .opt .mono{font-size:12.5px;font-weight:700}
+#pop .opt:disabled{opacity:.4;cursor:default}
+#pop .revt{font-size:12.5px}
+
+#toast{position:fixed;left:50%;bottom:44px;transform:translate(-50%,24px);opacity:0;z-index:60;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 10px;background:var(--paper);border:1.5px solid var(--ink);outline:1px solid var(--rule);outline-offset:3px;max-width:min(640px,calc(100vw - 40px));transition:transform .3s var(--ease),opacity .3s;pointer-events:none;font:400 14.5px/1.3 var(--f-let)}
+#toast.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#toast .btn{margin-left:6px}
+
+/* ---------- theme transitions: expose & develop / bleach / CAD screen ---------- */
+#lamp{position:fixed;top:0;bottom:0;left:0;width:220px;margin-left:-110px;z-index:100;pointer-events:none;display:none;view-transition-name:lamp;
+  background:linear-gradient(90deg,transparent,rgba(120,80,255,.10) 30%,rgba(170,140,255,.55) 47%,rgba(245,240,255,.95) 50%,rgba(170,140,255,.55) 53%,rgba(120,80,255,.10) 70%,transparent)}
+html[data-vt="bleach"] #lamp{background:linear-gradient(90deg,transparent,rgba(255,250,235,.12) 30%,rgba(255,250,235,.7) 48%,#fff 50%,rgba(255,250,235,.7) 52%,rgba(255,250,235,.12) 70%,transparent)}
+html[data-vt="expose"] #lamp,html[data-vt="bleach"] #lamp{display:block}
+::view-transition-old(lamp){display:none}
+::view-transition-new(lamp){animation:none}
+html[data-vt="expose"]::view-transition-group(lamp){animation:lampR 1.3s cubic-bezier(.55,.05,.35,1) both}
+html[data-vt="bleach"]::view-transition-group(lamp){animation:lampL 1.1s cubic-bezier(.55,.05,.35,1) both}
+@keyframes lampR{from{transform:translateX(-120px)}to{transform:translateX(calc(100vw + 120px))}}
+@keyframes lampL{from{transform:translateX(calc(100vw + 120px))}to{transform:translateX(-120px)}}
+#lamp.run{display:block;animation:lampR 1.1s cubic-bezier(.55,.05,.35,1) both}
+#lamp.run.l{animation-name:lampL}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html[data-vt="expose"]::view-transition-new(root){animation:wipeR 1.3s cubic-bezier(.55,.05,.35,1) both,develop 2.1s ease-out both}
+html[data-vt="bleach"]::view-transition-new(root){animation:wipeL 1.1s cubic-bezier(.55,.05,.35,1) both}
+@keyframes wipeR{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes wipeL{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0 0 0 0)}}
+@keyframes develop{0%{filter:sepia(.85) hue-rotate(40deg) saturate(.7) brightness(1.15)}55%{filter:sepia(.35) hue-rotate(10deg) saturate(.9) brightness(1.05)}100%{filter:none}}
+html[data-vt="crton"]::view-transition-old(root){animation:flashOut .6s ease-in both}
+html[data-vt="crton"]::view-transition-new(root){animation:crtIn .55s .38s ease-out both}
+@keyframes flashOut{0%{filter:none}30%{filter:brightness(1.6) sepia(1) hue-rotate(70deg) saturate(4)}60%{filter:brightness(3) sepia(1) hue-rotate(70deg) saturate(5);opacity:1}100%{filter:brightness(4) sepia(1) hue-rotate(70deg) saturate(5);opacity:0}}
+@keyframes crtIn{from{opacity:0;filter:brightness(2.2)}to{opacity:1;filter:none}}
+html[data-vt="crtoff"]::view-transition-old(root){animation:afterglow .9s ease-out both}
+html[data-vt="crtoff"]::view-transition-new(root){animation:paperIn .6s .15s ease-out both}
+@keyframes afterglow{from{opacity:1;filter:none}to{opacity:0;filter:blur(3px) brightness(1.4)}}
+@keyframes paperIn{from{opacity:0}to{opacity:1}}
+@keyframes inkOut{from{opacity:1;filter:none}to{opacity:0;filter:blur(1.5px)}}
+@keyframes inkIn{from{clip-path:inset(0 100% 0 0);filter:blur(1.2px) contrast(.5)}60%{filter:blur(.4px) contrast(.8)}to{clip-path:inset(0 0 0 0);filter:none}}
+@keyframes typeIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+#views.plot svg.trk,#views.plot #map,#views.plot #prof{animation:beam 1.1s steps(22) both}
+@keyframes beam{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* CRT: phosphor glass over everything */
+#crt{position:fixed;inset:0;pointer-events:none;z-index:90;display:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(ellipse 80% 75% at 50% 50%,transparent 62%,rgba(0,0,0,.6) 100%)}
+:root[data-theme="crt"] #crt{display:block}
+:root[data-theme="crt"] #frame{border-color:var(--ink-2)}
+:root[data-theme="crt"] svg.trk,:root[data-theme="crt"] #map,:root[data-theme="crt"] #prof{filter:drop-shadow(0 0 2px rgba(125,255,174,.35))}
+:root[data-theme="crt"] .btn:hover:not(:disabled),:root[data-theme="crt"] .tab[aria-current="page"],:root[data-theme="crt"] .med button[aria-checked="true"]{box-shadow:0 0 12px rgba(125,255,174,.45)}
+:root[data-theme="crt"] .col-head h2,:root[data-theme="crt"] .dt-b h2,:root[data-theme="crt"] .ln-head h1 b,:root[data-theme="crt"] .pf-head h1 b{text-transform:uppercase;letter-spacing:.04em}
+:root[data-theme="crt"] .st .p,:root[data-theme="crt"] .st .nt,:root[data-theme="crt"] .summary,:root[data-theme="crt"] .notes,:root[data-theme="crt"] .dname{font-style:normal}
+:root[data-theme="crt"] .tab .t,:root[data-theme="crt"] .btn,:root[data-theme="crt"] .seg button,:root[data-theme="crt"] .med button,:root[data-theme="crt"] .chip{letter-spacing:.02em}
+:root[data-theme="crt"] .summary{font-size:14.5px}
+:root[data-theme="crt"] .st .t{font-weight:400}
+:root[data-theme="crt"] ::selection{background:var(--ink);color:#000}
+:root[data-theme="night"] .delta::after{background:var(--paper)}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* ---------- widths ---------- */
+@media (max-width:1360px){
+  #tb{grid-template-columns:206px minmax(220px,1fr) 282px 70px 150px 200px}
+  .word b{font-size:21px}.word b span{font-size:18px}.mark{width:56px}
+  .tab{padding:6px 9px}.tab .t{font-size:13.5px}
+  .clk svg{width:54px;height:54px}
+}
+@media (max-width:1240px){
+  #tb{grid-template-columns:190px minmax(180px,1fr) 250px 64px 74px 190px}
+  .clk .txt{display:none}
+  .word small{display:none}
+}
+@media (max-width:1100px){
+  .v-lines.on{display:block;overflow:auto}
+  .ln-main{overflow:visible}
+  .ln-rail{border-left:0;border-top:1.5px solid var(--ink);display:grid;grid-template-columns:1fr 1fr}
+  .ln-rail .blk:first-child{grid-row:span 2;border-right:1px solid var(--ink)}
+  .c-next{display:none}
+  #tb{grid-template-areas:"logo dwg sheets add clock med" "logo dwg sheets add clock rev"}
+}
+@media (max-width:960px) and (min-width:721px){
+  #tb{grid-template-columns:150px minmax(150px,1fr) 216px 56px 64px 140px}
+  .word b span{display:none}
+  .tab .n{display:none}
+  .tab .t{font-size:12px;gap:5px}
+  .med button span{display:none}
+  .revc .when{display:none}
+}
+@media (max-width:720px){
+  :root{--frame:0px;--tb-h:96px}
+  body{font-size:14.5px}
+  #frame{display:none}
+  #sheet{border:0;bottom:calc(62px + env(safe-area-inset-bottom))}
+  #tb{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:54px 42px;grid-template-areas:"logo clock med" "dwg dwg rev"}
+  .cell{padding:13px 8px 4px}
+  .c-logo{padding:4px 10px;border-bottom:1px solid var(--rule)}
+  .c-clock{padding:4px 8px;border-bottom:1px solid var(--rule)}
+  .c-med{border-right:0}
+  .c-dwg{border-bottom:0}
+  .c-rev{border-left:1px solid var(--ink)}
+  .mark{width:46px;height:31px}
+  .word b{font-size:19px;gap:6px}.word b span{font-size:16px}.word small{display:none}
+  .clk svg{width:42px;height:42px}.clk .txt small,.clk .d{display:none}.clk b{font-size:14px}
+  .med{border:0;gap:4px}
+  .med button{width:34px;height:34px;flex:none;border:1px solid var(--ink)}
+  .med button+button{border-left:1px solid var(--ink)}
+  .med button span{display:none}
+  .c-med .lab,.c-clock .lab{display:none}
+  .c-med{padding:4px 8px}
+  .revc .when,.revc .more span{display:none}
+  .c-sheets{position:fixed;left:0;right:68px;bottom:0;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1.5px solid var(--ink);border-right:1px solid var(--ink);z-index:20}
+  .c-sheets .lab{display:none}
+  .tab{align-items:center;padding:6px 4px}
+  .tab .t{flex-direction:column;gap:3px;font-size:11px;letter-spacing:.08em}
+  .tab .n{display:none}
+  .tab .ct{right:4px;top:5px}
+  .c-add{position:fixed;right:0;bottom:0;width:68px;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--paper);border-top:1.5px solid var(--ink);z-index:20}
+  .addb svg.i{width:28px;height:28px}
+  .ln-head,.pf-head{padding:14px 14px 12px;flex-direction:column;align-items:flex-start;gap:10px}
+  .ln-head h1 b,.pf-head h1 b{font-size:23px}
+  .summary{font-size:15.5px}
+  .ln-rail{display:block}
+  .ln-rail .blk:first-child{border-right:0}
+  .cols{display:block!important}
+  .col{border-right:0;border-bottom:1.5px solid var(--ink)}
+  .col-head{padding:12px 14px 10px}
+  .col.prop{background:none;border-bottom:1px dashed var(--rule)}
+  .prop-in{position:static;flex-direction:row;padding:10px 14px;justify-content:flex-start}
+  .prop-in .vt{writing-mode:horizontal-tb;transform:none}
+  .prop-in .track{width:44px;height:0;border-left:0;border-top:2.5px dashed var(--c)}
+  .prop-in .addday{width:34px;height:34px;margin-left:auto}
+  .v-map.on{display:block;overflow:auto}
+  .mapbox{height:58vh;min-height:340px}
+  .m-ctl{left:8px;top:8px;right:8px;max-width:none;gap:6px}
+  .mbox{padding:13px 4px 4px;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .seg button{height:30px;padding:0 9px;font-size:11.5px}
+  .m-tag{display:none}
+  .strip-h{padding:8px 10px}
+  .quick{min-width:0;width:100%}
+  .kinds{padding:10px 14px;flex-wrap:nowrap;overflow-x:auto}
+  .sched thead{display:none}
+  .sched,.sched tbody{display:block}
+  .sched tr{display:grid;grid-template-columns:54px 1fr auto;grid-template-areas:"mk it ac" "mk kd ac" "mk loc loc" "mk wh wh";border-bottom:1px solid var(--rule);padding:8px 0}
+  .sched td{border:0;padding:2px 8px}
+  .sched tr.grp{display:block;padding:0}
+  .sched tr.grp td{display:block;padding:16px 14px 7px}
+  .sched td.mk{grid-area:mk;padding-left:14px;width:auto}
+  .sched td.it{grid-area:it;min-width:0}
+  .sched td.kd{grid-area:kd;width:auto}
+  .sched td.loc{grid-area:loc}
+  .sched td.wh{grid-area:wh}
+  .sched td.sy{display:none}
+  .sched td.ac{grid-area:ac;width:auto;padding-right:14px}
+  #panel{top:auto;left:0;right:0;bottom:0;width:auto;max-height:88dvh;border-left:0;border-top:1.5px solid var(--ink);transform:translateY(104%)}
+  #scrim{background:rgba(0,0,0,.28)}
+  #scrim.on{display:block}
+  #toast{bottom:76px}
+}
+</style>
+</head>
+<body>
+<!-- Icon set: drafted on a 24px sheet, 1.5 technical-pen line, with faint
+     construction strokes (class c) left in like pencil under ink -->
+<svg id="icons" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--rule);stroke-width:1"/></pattern>
+    <pattern id="hatch2" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--ink-3);stroke-width:.8"/></pattern>
+  </defs>
+  <symbol id="i-lines" viewBox="0 0 24 24"><path d="M14 2v20"/><rect x="11" y="4" width="6" height="5"/><rect x="11" y="13" width="6" height="7"/><path class="c" d="M4 4h5M4 20h5M6 4v16"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M3 16c4-1 5-6 9-7s5 3 9 2"/><circle cx="15.5" cy="7.5" r="1.6"/><path class="c" d="M9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
+  <symbol id="i-platform" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 8.5h18M3 13h18M3 16.5h18M8 4v16"/><path class="c" d="M5.5 10.5v0M5.5 14.8v0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/><circle class="c" cx="12" cy="12" r="8.5"/><path class="c" d="M12 1.5v2.5M12 20v2.5M1.5 12h2.5M20 12h2.5"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/><circle class="c" cx="12" cy="12" r="7"/></symbol>
+  <symbol id="i-night" viewBox="0 0 24 24"><path d="M19.5 15.5A8 8 0 1 1 8.5 4.5a6.5 6.5 0 0 0 11 11z"/><circle class="c" cx="14.5" cy="9.5" r="6.5"/><path class="c" d="M13.5 9.5h2M14.5 8.5v2"/></symbol>
+  <symbol id="i-crt" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13"/><path d="M9 21h6M12 17v4"/><path d="M6.5 13.5l3-5 3 3 3.5-5"/><path class="c" d="M5 6.5h14"/></symbol>
+  <symbol id="i-schem" viewBox="0 0 24 24"><path d="M3 18h5l8-8h5"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="10" r="2"/><path class="c" d="M3 10h6M16 18V12M8 10v6"/></symbol>
+  <symbol id="i-survey" viewBox="0 0 24 24"><path d="M3 19c3.5 0 4-7 8.5-7S15 18 21 15"/><circle cx="11.5" cy="12" r="1.9"/><path d="M18 3v6M18 3l-1.8 2.6M18 3l1.8 2.6"/><path class="c" d="M3 8h9M7 4v8"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.5" cy="4.5" r="1.8"/><path d="M10.5 21l2.2-6.2-2.7-3 1.2-4.6 3.6 3.1 3 1M9.6 12.6L7 15.3M12.7 14.8l3 6.2"/><path class="c" d="M3 21.5h18"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><path d="M3.5 21V11a8.5 8.5 0 0 1 17 0v10"/><rect x="8" y="9.5" width="8" height="8" rx="1"/><path d="M8 13.5h8M10 17.5l-1.5 3.5M14 17.5l1.5 3.5"/><path class="c" d="M2 21h20M12 2v1"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M8 3L3.5 21M16 3l4.5 18"/><path d="M12 4v3M12 10.5v3M12 17v4"/><path class="c" d="M2 21h20"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M8.5 16l3.5-8.5 3.5 8.5M9.8 13h4.4"/><path d="M20 12a8 8 0 0 1-14.2 5M4 12a8 8 0 0 1 14.2-5"/><path d="M18.4 3.6V7h-3.4M5.6 20.4V17h3.4"/></symbol>
+  <symbol id="i-event" viewBox="0 0 24 24"><path d="M6 21.5V2.5"/><path d="M6 3.5h12l-3 4 3 4H6"/><path class="c" d="M3 21.5h6"/></symbol>
+  <symbol id="i-space" viewBox="0 0 24 24"><path d="M3 20.5h18M5 20.5V9l7-5 7 5v11.5M9.5 20.5v-6h5v6"/><path class="c" d="M12 4v16.5M5 9h14"/></symbol>
+  <symbol id="i-workshop" viewBox="0 0 24 24"><path d="M4 20.5V3.5l17 17z"/><path d="M8 16.5V12l4.5 4.5z"/><path class="c" d="M4 7h2M4 10h1.5M4 13h2M4 16h1.5"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M3 12.5h18a9 9 0 0 1-18 0z"/><path d="M9 9c-1-1.6 1-2.6 0-4.5M14.5 9c-1-1.6 1-2.6 0-4.5"/><path class="c" d="M12 12.5v9"/></symbol>
+  <symbol id="i-other" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/><path class="c" d="M12 1v22M1 12h22"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle class="f" cx="12" cy="18" r="1.1"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><path d="M7 2.5v19"/><path d="M7 7c0 4 10 4 10 8.5v6"/><path class="c" d="M7 7l10 8.5"/><circle class="f" cx="7" cy="7" r="1.6"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M6.5 14.5a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.4 1.4 3.4 3.4 0 0 1-.3 6.6z"/><path d="M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="M3 12h11M10 8l4 4-4 4"/><path d="M18.5 3v18"/><rect x="16.5" y="9" width="4" height="6"/></symbol>
+  <symbol id="i-punch" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12"/><circle cx="15.5" cy="12" r="2.5"/><path d="M6.5 10h5M6.5 14h3.5"/><path class="c" d="M15.5 4v16"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16 4.8l3.2 3.2L8.4 18.8z"/><path d="M14 6.8l3.2 3.2"/><path class="c" d="M2 22h8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 4l8.5 15h-17z"/><circle cx="12" cy="13.5" r="2.2"/><path class="c" d="M12 2v20M2 19h20"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14l4-4"/><path d="M8.5 11.5L6 14a3 3 0 0 0 4.2 4.2l2.4-2.5M15.5 12.5L18 10a3 3 0 0 0-4.2-4.2l-2.4 2.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12v8.5h14V12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-rev" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path class="c" d="M12 1.5v3M12 9v7"/></symbol>
+  <symbol id="i-letgo" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/><path class="c" d="M10.5 10v7M13.5 10v7"/></symbol>
+</svg>
+
+<div id="frame" aria-hidden="true">
+  <div class="zt" id="zt"></div><div class="zb" id="zb"></div><div class="zl" id="zl"></div><div class="zr" id="zr"></div>
+  <i class="cm t"></i><i class="cm b"></i><i class="cm l"></i><i class="cm r"></i>
+</div>
+
+<div id="sheet">
+  <header id="tb" aria-label="Title block">
+    <div class="cell c-logo">
+      <button class="logo" data-act="view" data-v="lines" aria-label="Chalo, back to the lines">
+        <svg class="mark drawn" id="mark" viewBox="0 0 72 48" aria-hidden="true">
+          <!-- construction: centre lines, compass circle, 45 degree set-out, radius note -->
+          <path class="cl dd" pathLength="1" d="M0 24H72"/>
+          <path class="cl dd" pathLength="1" d="M41 1V47"/>
+          <circle class="cl dsh" pathLength="1" cx="41" cy="24" r="13"/>
+          <path class="cl" pathLength="1" d="M29.5 6A6.5 6.5 0 0 1 27.6 10.6M29.5 42A6.5 6.5 0 0 0 27.6 37.4"/>
+          <text class="ct" x="30.5" y="11">45°</text>
+          <text class="ct" x="49.5" y="12.5">R7</text>
+          <!-- ink -->
+          <path class="ink yl" pathLength="1" d="M2 6H23L36.05 19.05"/>
+          <path class="ink bl" pathLength="1" d="M2 42H23L36.05 28.95"/>
+          <path class="ink kk" pathLength="1" d="M48 24H64"/>
+          <path class="ink bar" pathLength="1" d="M66 13V35"/>
+          <circle class="ink ring" pathLength="1" cx="41" cy="24" r="7"/>
+        </svg>
+        <span class="word"><b>CHALO <span lang="hi">चलो</span></b><small>Weekend alignments · Delhi</small></span>
+      </button>
+    </div>
+    <div class="cell c-dwg"><span class="lab">Drawing</span><div class="wk" id="wk"></div></div>
+    <div class="cell c-next"><span class="lab">Next stop</span><div class="nxt" id="nxt"></div></div>
+    <nav class="cell c-sheets" aria-label="Sheets"><div class="tabs" id="tabs"></div></nav>
+    <div class="cell c-add"><button class="addb" data-act="add" aria-label="Add something to visit"><svg class="i"><use href="#i-plus"/></svg>ADD</button></div>
+    <div class="cell c-clock"><span class="lab">Station clock</span>
+      <button class="clk" id="clk" data-act="clock" aria-pressed="false" title="Mockup: preview Saturday morning, mid-plan">
+        <svg viewBox="0 0 64 64" class="dial" aria-hidden="true">
+          <path class="cl" d="M32 -2V66M-2 32H66"/>
+          <circle class="face" cx="32" cy="32" r="27"/>
+          <circle class="rim" cx="32" cy="32" r="24.5"/>
+          <g id="clk-ticks"></g>
+          <text class="num" x="32" y="14.6">12</text><text class="num" x="51" y="34.3">3</text><text class="num" x="32" y="53.6">6</text><text class="num" x="13" y="34.3">9</text>
+          <g id="clk-ghost"></g>
+          <path class="hh" id="clk-h" d="M32 32V19"/>
+          <path class="mh" id="clk-m" d="M32 32V12"/>
+          <path class="sh" id="clk-s" d="M32 37V9"/>
+          <circle class="hub" cx="32" cy="32" r="1.8"/>
+        </svg>
+        <span class="txt"><small id="clk-k">Now</small><span class="d" id="clk-d">Thu 10 Dec</span><b id="clk-t">--:--</b></span>
+      </button>
+    </div>
+    <div class="cell c-med"><span class="lab">Medium</span>
+      <div class="med" role="radiogroup" aria-label="Theme" id="med">
+        <button role="radio" data-act="theme" data-t="day" aria-checked="false" title="Day: graphite on drafting film"><svg class="i"><use href="#i-sun"/></svg><span>Day</span></button>
+        <button role="radio" data-act="theme" data-t="night" aria-checked="false" title="Night: the sheet exposed as a cyanotype"><svg class="i"><use href="#i-night"/></svg><span>Night</span></button>
+        <button role="radio" data-act="theme" data-t="crt" aria-checked="false" title="CRT: a 1980s vector CAD screen"><svg class="i"><use href="#i-crt"/></svg><span>CRT</span></button>
+      </div>
+    </div>
+    <div class="cell c-rev"><span class="lab">Revision</span><button class="revc" id="revc" data-act="revs"></button></div>
+  </header>
+
+  <main id="views">
+    <section class="view v-lines" id="v-lines" aria-label="Lines"></section>
+    <section class="view v-map" id="v-map" aria-label="Map">
+      <div class="mapbox" id="mapbox">
+        <svg id="map" aria-label="Plan of the weekend"></svg>
+        <div class="m-ctl" id="mctl"></div>
+        <div class="m-tag" id="mtag"></div>
+        <div class="mapnote" id="mapnote" hidden></div>
+      </div>
+      <div class="strip" id="strip"></div>
+    </section>
+    <section class="view v-platform" id="v-platform" aria-label="Platform"></section>
+  </main>
+</div>
+
+<div id="scrim" data-act="close"></div>
+<aside id="panel" aria-label="Detail" role="dialog"></aside>
+<div id="pop" role="dialog"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="lamp" aria-hidden="true"></div>
+<div id="crt" aria-hidden="true"></div>
+<script>
+'use strict';
+/* =========================================================================
+   Helpers
+   ========================================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mq = (q) => (window.matchMedia ? window.matchMedia(q) : { matches: false, addEventListener() {} });
+const RM = mq('(prefers-reduced-motion: reduce)');
+const MOB = mq('(max-width: 720px)');
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const f1 = (n) => Math.round(n * 10) / 10;
+const ease = (e) => (e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2);
+const pad = (n) => String(n).padStart(2, '0');
+const toMin = (s) => (s ? +s.slice(0, 2) * 60 + +s.slice(3, 5) : null);
+const hm = (m) => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+const dur = (m) => { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${pad(r)}m` : `${h}h`; };
+const TODAY = '2026-12-10';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dow = (iso) => new Date(iso + 'T12:00:00Z').getUTCDay();
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const fmtD = (iso) => `${+iso.slice(8)} ${MON[+iso.slice(5, 7) - 1]}`;
+const fmtDay = (iso) => `${DOW[dow(iso)]} ${fmtD(iso)}`;
+const ic = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const delta = (L, cls = '') => `<span class="delta ${cls}" aria-label="Revision ${L}"><i>${L}</i></span>`;
+
+/* =========================================================================
+   Vocabulary
+   ========================================================================= */
+const LINES = { 6: { k: 'yellow', name: 'Yellow' }, 0: { k: 'blue', name: 'Blue' }, 5: { k: 'red', name: 'Red' }, 1: { k: 'green', name: 'Green' }, 2: { k: 'blue', name: 'Violet' }, 3: { k: 'red', name: 'Pink' }, 4: { k: 'green', name: 'Aqua' } };
+const lineOf = (iso) => LINES[dow(iso)];
+const lc = (iso) => `var(--l-${lineOf(iso).k})`;
+const KINDS = {
+  event: { label: 'Event', fixed: true, mins: 120 },
+  workshop: { label: 'Workshop', fixed: true, mins: 150 },
+  space: { label: 'Space', fixed: false, mins: 90 },
+  food: { label: 'Food', fixed: false, mins: 60 },
+  other: { label: 'Other', fixed: false, mins: 60 },
+};
+const kindOf = (T) => KINDS[T && T.kind] || KINDS.other;
+const kindIc = (T) => (KINDS[T && T.kind] ? T.kind : 'other');
+const MODE = { walk: 'Walk', road: 'Road', metro: 'Metro', unknown: 'Travel', same: 'Next door', auto: 'Auto' };
+const MODE_IC = { walk: 'walk', road: 'road', metro: 'metro', unknown: 'other', same: 'walk', auto: 'auto' };
+
+/* =========================================================================
+   Demo: the fortnight from src/lib/demo.js, plus a Plan B on Saturday.
+   g = cell on the schematic grid (Beck-style), lat/lng = the survey.
+   ========================================================================= */
+const HOME = { id: 'home', title: 'Home', place: 'Jor Bagh', lat: 28.5873, lng: 77.2122, g: [9, 7] };
+let THINGS = {
+  lodhi: { title: 'Morning walk, Lodhi Garden', kind: 'space', place: 'Lodhi Garden', lat: 28.5931, lng: 77.2197, start: '06:00', end: '19:30', mins: 75, notes: 'Bring the film camera.', g: [11, 7] },
+  coffee: { title: 'Breakfast at Khan Market', kind: 'food', place: 'Khan Market', lat: 28.6002, lng: 77.227, start: '08:30', end: '23:00', mins: 60, g: [13, 6] },
+  photo: { title: 'Street photography show', kind: 'space', place: 'Bikaner House', lat: 28.6105, lng: 77.2295, to: '2026-12-27', start: '11:00', end: '19:00', mins: 90, url: 'https://example.com/photo-show', g: [16, 6] },
+  film: { title: 'Restored classics: film night', kind: 'event', place: 'India Habitat Centre', label: 'Habitat Centre', lat: 28.5893, lng: 77.2252, from: '2026-12-12', start: '19:00', end: '21:15', notes: 'Free, first come. Get there by 6:40.', g: [14, 8] },
+  walk: { title: 'Mehrauli heritage walk', kind: 'event', place: 'Mehrauli Archaeological Park', label: 'Mehrauli', lat: 28.5195, lng: 77.1869, from: '2026-12-13', start: '08:00', end: '10:30', url: 'https://example.com/heritage-walk', g: [2, 11] },
+  hkv: { title: 'Lake and ruins, Hauz Khas', kind: 'space', place: 'Hauz Khas Deer Park', label: 'Hauz Khas', lat: 28.5535, lng: 77.194, start: '05:00', end: '19:00', mins: 60, g: [6, 9] },
+  knma: { title: 'New show at KNMA', kind: 'space', place: 'Kiran Nadar Museum of Art, Saket', label: 'KNMA, Saket', lat: 28.5286, lng: 77.2195, start: '10:30', end: '18:30', mins: 90, g: [8, 11] },
+  mic: { title: 'Poetry open mic', kind: 'event', place: 'Shahpur Jat', lat: 28.5495, lng: 77.217, from: '2026-12-18', start: '19:30', end: '22:00', g: [12, 10] },
+  pottery: { title: 'Wheel pottery for beginners', kind: 'workshop', place: 'Studio in Shahpur Jat', label: 'Pottery studio', lat: 28.5489, lng: 77.2162, from: '2026-12-19', start: '11:00', end: '14:00', notes: 'Pay on the day. Wear old clothes.', g: [13, 10] },
+  haat: { title: 'Dilli Haat crafts', kind: 'space', place: 'Dilli Haat, INA', label: 'Dilli Haat', lat: 28.5733, lng: 77.2088, start: '10:30', end: '22:00', mins: 120, g: [8, 9] },
+  sunder: { title: 'Sunder Nursery picnic', kind: 'space', place: 'Sunder Nursery', lat: 28.5933, lng: 77.244, start: '07:00', end: '18:00', mins: 150, g: [19, 7] },
+  triveni: { title: 'Group show at Triveni', kind: 'space', place: 'Triveni Kala Sangam', label: 'Triveni', lat: 28.6247, lng: 77.234, to: '2027-01-03', start: '10:00', end: '20:00', g: [16, 3] },
+  zine: { title: 'Zine-making workshop', kind: 'workshop', from: '2026-12-20', start: '15:00', end: '18:00', notes: 'Venue sent after RSVP.' },
+  paranthe: { title: 'Paranthe in Chandni Chowk', kind: 'food', place: 'Paranthe Wali Gali', lat: 28.6562, lng: 77.23, mins: 60, g: [13, 0] },
+  jazz: { title: 'Someone said: a rooftop jazz night', kind: 'other' },
+  missed: { title: 'Textile fair (closed)', kind: 'space', place: 'Pragati Maidan', lat: 28.6185, lng: 77.2433, from: '2026-11-20', to: '2026-12-07', g: [21, 3] },
+  baoli: { title: 'Agrasen ki Baoli', kind: 'space', place: 'Hailey Road', label: 'Agrasen ki Baoli', lat: 28.6264, lng: 77.2246, visited: '2026-12-03', g: [11, 2] },
+};
+Object.entries(THINGS).forEach(([id, T]) => (T.id = id));
+const S_ = (...ids) => ids.map((t) => ({ t }));
+let DAYS = {
+  '2026-12-12': { name: 'gardens & a film', leave: '07:30', stops: S_('lodhi', 'coffee', 'photo', 'sunder', 'film'),
+    branch: { from: 'photo', to: 'film', stops: S_('triveni'), cond: 'if it rains', alt: 'if it’s dry', taken: false } },
+  '2026-12-13': { name: 'south side', leave: '07:30', stops: S_('walk', 'hkv', 'knma') },
+  '2026-12-18': { name: 'poetry night', leave: null, stops: S_('mic') },
+  '2026-12-19': { name: '', leave: null, stops: S_('pottery', 'haat') },
+};
+const WKS = [
+  { sat: '2026-12-12', label: 'This weekend' },
+  { sat: '2026-12-19', label: 'Next weekend' },
+  { sat: '2026-12-26', label: 'In 2 weeks' },
+];
+const newDay = () => ({ name: '', leave: null, stops: [] });
+WKS.forEach((w) => { [w.sat, addDays(w.sat, 1)].forEach((d) => { if (!DAYS[d]) DAYS[d] = newDay(); }); });
+const wkCand = (w) => [addDays(w.sat, -1), w.sat, addDays(w.sat, 1), addDays(w.sat, 2)];
+const wkDays = (w) => wkCand(w).filter((iso) => DAYS[iso]);
+const wkProps = (w) => [wkCand(w)[0], wkCand(w)[3]].filter((iso) => !DAYS[iso]);
+const isExtra = (iso) => dow(iso) === 5 || dow(iso) === 1;
+function wkRange(w) {
+  const ds = wkDays(w), a = ds[0], b = ds[ds.length - 1];
+  return a.slice(5, 7) === b.slice(5, 7) ? `${+a.slice(8)}–${fmtD(b)}` : `${fmtD(a)} – ${fmtD(b)}`;
+}
+const hasLoc = (T) => T && T.lat != null;
+const lbl = (T) => (T ? T.label || T.place || T.title : '');
+const gone = (T) => { const e = T.to || T.from; return !!e && e < TODAY; };
+function availableOn(T, iso) {
+  if (T.from && T.to) return iso >= T.from && iso <= T.to;
+  if (T.from) return iso === T.from;
+  if (T.to) return iso <= T.to;
+  return true;
+}
+function whenText(T) {
+  const k = kindOf(T);
+  const time = T.start ? (k.fixed ? `, ${T.start}` : `, ${T.start}–${T.end || '23:59'}`) : '';
+  if (T.from && T.to) return `${fmtDay(T.from)} – ${fmtDay(T.to)}${time}`;
+  if (T.from) return `${fmtDay(T.from)}${time}`;
+  if (T.to) return `Until ${fmtDay(T.to)}${time}`;
+  return `Any day${time}`;
+}
+function metaOf(T) {
+  const k = kindOf(T);
+  if (!T.start) return k.label;
+  return k.fixed ? `${k.label} · ${T.start}–${T.end}` : `${k.label} · open ${T.start}–${T.end}`;
+}
+
+/* =========================================================================
+   Delhi Metro: the real network (approximate station positions), and a
+   shortest-time route over it. Nothing leaves the page.
+   ========================================================================= */
+const MLINE = {
+  yellow: { n: 'Yellow', c: '#D9A400' }, blue: { n: 'Blue', c: '#2F6FD6' }, violet: { n: 'Violet', c: '#8B5CC7' },
+  magenta: { n: 'Magenta', c: '#C0307F' }, pink: { n: 'Pink', c: '#E08AB0' }, orange: { n: 'Airport', c: '#E2802A' }, red: { n: 'Red', c: '#D63A2A' },
+};
+const MET_RAW = {
+  yellow: 'Samaypur Badli,28.7445,77.1383;Jahangirpuri,28.7259,77.1626;Azadpur,28.7073,77.1802;Model Town,28.7029,77.1939;GTB Nagar,28.6976,77.2069;Vishwavidyalaya,28.6950,77.2149;Civil Lines,28.6769,77.2250;Kashmere Gate,28.6675,77.2280;Chandni Chowk,28.6580,77.2301;Chawri Bazar,28.6493,77.2263;New Delhi,28.6430,77.2221;Rajiv Chowk,28.6328,77.2197;Patel Chowk,28.6229,77.2140;Central Secretariat,28.6150,77.2118;Udyog Bhawan,28.6113,77.2113;Lok Kalyan Marg,28.5975,77.2106;Jor Bagh,28.5873,77.2122;INA,28.5753,77.2095;AIIMS,28.5683,77.2079;Green Park,28.5590,77.2066;Hauz Khas,28.5434,77.2066;Malviya Nagar,28.5285,77.2056;Saket,28.5206,77.2014;Qutub Minar,28.5130,77.1862;Chhatarpur,28.5068,77.1748;Sultanpur,28.4993,77.1612;Ghitorni,28.4940,77.1490;Arjan Garh,28.4807,77.1257;Guru Dronacharya,28.4822,77.1023;Sikanderpur,28.4813,77.0930;MG Road,28.4795,77.0800;IFFCO Chowk,28.4722,77.0723',
+  blue: 'Dwarka Sector 21,28.5523,77.0583;Dwarka Sector 10,28.5810,77.0570;Dwarka,28.6155,77.0225;Dwarka Mor,28.6193,77.0329;Uttam Nagar East,28.6250,77.0650;Janakpuri West,28.6296,77.0779;Tilak Nagar,28.6366,77.0966;Rajouri Garden,28.6490,77.1227;Ramesh Nagar,28.6527,77.1315;Moti Nagar,28.6578,77.1426;Kirti Nagar,28.6555,77.1506;Shadipur,28.6516,77.1582;Patel Nagar,28.6448,77.1690;Rajendra Place,28.6425,77.1781;Karol Bagh,28.6440,77.1888;Jhandewalan,28.6442,77.1999;RK Ashram Marg,28.6390,77.2085;Rajiv Chowk,28.6328,77.2197;Barakhamba Road,28.6298,77.2244;Mandi House,28.6259,77.2341;Supreme Court,28.6234,77.2420;Indraprastha,28.6205,77.2497;Yamuna Bank,28.6234,77.2680;Akshardham,28.6185,77.2792;Mayur Vihar 1,28.6045,77.2894;Mayur Vihar Ext,28.5944,77.2944;New Ashok Nagar,28.5893,77.3016;Noida Sector 15,28.5848,77.3115;Noida Sector 16,28.5784,77.3176;Botanical Garden,28.5641,77.3343',
+  violet: 'Kashmere Gate,28.6675,77.2280;Lal Qila,28.6566,77.2366;Jama Masjid,28.6505,77.2378;Delhi Gate,28.6392,77.2405;ITO,28.6276,77.2410;Mandi House,28.6259,77.2341;Janpath,28.6250,77.2190;Central Secretariat,28.6150,77.2118;Khan Market,28.6029,77.2283;JLN Stadium,28.5904,77.2337;Jangpura,28.5841,77.2381;Lajpat Nagar,28.5704,77.2368;Moolchand,28.5642,77.2342;Kailash Colony,28.5550,77.2420;Nehru Place,28.5512,77.2519;Kalkaji Mandir,28.5490,77.2590;Govind Puri,28.5440,77.2645;Okhla,28.5430,77.2750;Jasola Apollo,28.5385,77.2830;Sarita Vihar,28.5287,77.2885;Mohan Estate,28.5200,77.2990;Badarpur,28.4930,77.3030',
+  magenta: 'Janakpuri West,28.6296,77.0779;Dabri Mor,28.6150,77.0850;Dashrath Puri,28.6040,77.0890;Palam,28.5900,77.0860;Terminal 1,28.5650,77.1130;Shankar Vihar,28.5600,77.1400;Vasant Vihar,28.5579,77.1620;Munirka,28.5576,77.1740;RK Puram,28.5490,77.1840;IIT,28.5456,77.1950;Hauz Khas,28.5434,77.2066;Panchsheel Park,28.5420,77.2190;Chirag Delhi,28.5380,77.2250;Greater Kailash,28.5430,77.2390;Nehru Enclave,28.5450,77.2510;Kalkaji Mandir,28.5490,77.2590;Okhla NSIC,28.5550,77.2800;Sukhdev Vihar,28.5580,77.2900;Jamia,28.5620,77.2960;Okhla Vihar,28.5650,77.3050;Jasola Vihar,28.5530,77.3110;Kalindi Kunj,28.5450,77.3200;Botanical Garden,28.5641,77.3343',
+  pink: 'Netaji Subhash Place,28.6955,77.1525;Shakurpur,28.6860,77.1500;Punjabi Bagh West,28.6730,77.1330;ESI,28.6600,77.1280;Rajouri Garden,28.6490,77.1227;Mayapuri,28.6370,77.1290;Naraina Vihar,28.6260,77.1370;Delhi Cantt,28.6030,77.1440;South Campus,28.5890,77.1650;Moti Bagh,28.5790,77.1800;Bhikaji Cama Place,28.5700,77.1870;Sarojini Nagar,28.5720,77.1990;INA,28.5753,77.2095;South Extension,28.5690,77.2200;Lajpat Nagar,28.5704,77.2368;Vinobapuri,28.5760,77.2470;Ashram,28.5800,77.2560;Sarai Kale Khan,28.5890,77.2580;Mayur Vihar 1,28.6045,77.2894;Trilokpuri,28.6150,77.3050;East Vinod Nagar,28.6290,77.3020;Anand Vihar,28.6460,77.3160',
+  orange: 'New Delhi,28.6430,77.2221;Shivaji Stadium,28.6290,77.2120;Dhaula Kuan,28.5918,77.1615;Aerocity,28.5487,77.1210;Airport,28.5562,77.0870;Dwarka Sector 21,28.5523,77.0583',
+  red: 'Rithala,28.7208,77.1071;Rohini West,28.7151,77.1153;Pitampura,28.7031,77.1324;Netaji Subhash Place,28.6955,77.1525;Inderlok,28.6735,77.1700;Shastri Nagar,28.6700,77.1820;Pratap Nagar,28.6667,77.1990;Pul Bangash,28.6660,77.2090;Tis Hazari,28.6672,77.2160;Kashmere Gate,28.6675,77.2280;Shastri Park,28.6680,77.2500;Seelampur,28.6700,77.2670;Welcome,28.6720,77.2780;Shahdara,28.6730,77.2890;Dilshad Garden,28.6760,77.3210',
+};
+function hav(a, b) {
+  const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+const MET = {}, MN = [], MBY = new Map(), MSTN = new Map();
+const M = { walkKmh: 4.5, detour: 1.3, maxWalk: 1.6, entry: 5, wait: 4, exit: 2, change: 6, ride: 34, airport: 60 };
+const walkM = (km) => (km * M.detour * 60) / M.walkKmh;
+for (const [k, s] of Object.entries(MET_RAW)) {
+  const st = s.split(';').map((x) => { const [n, a, b] = x.split(','); return { n, lat: +a, lng: +b }; });
+  MET[k] = { st, ids: [] };
+  st.forEach((P, i) => {
+    const id = MN.length;
+    MN.push({ line: k, n: P.n, lat: P.lat, lng: P.lng, adj: [] });
+    MET[k].ids.push(id);
+    if (!MBY.has(P.n)) MBY.set(P.n, []);
+    MBY.get(P.n).push(id);
+    if (!MSTN.has(P.n)) MSTN.set(P.n, P);
+  });
+  MET[k].ids.forEach((id, i, a) => {
+    if (!i) return;
+    const km = hav(MN[a[i - 1]], MN[id]), w = Math.max(1.5, (km / (k === 'orange' ? M.airport : M.ride)) * 60);
+    MN[id].adj.push([a[i - 1], w, km]); MN[a[i - 1]].adj.push([id, w, km]);
+  });
+}
+for (const ids of MBY.values()) for (const a of ids) for (const b of ids) if (a !== b) MN[a].adj.push([b, M.change, 0]);
+const MCACHE = new Map();
+function metroRoute(A, B) {
+  const key = `${A.lat},${A.lng}>${B.lat},${B.lng}`;
+  if (MCACHE.has(key)) return MCACHE.get(key);
+  const near = (P) => [...MSTN.values()].map((s) => ({ s, km: hav(P, s) })).filter((o) => o.km <= M.maxWalk).sort((a, b) => a.km - b.km).slice(0, 4);
+  const na = near(A), nb = near(B);
+  let res = null;
+  if (na.length && nb.length) {
+    const N = MN.length, D = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    na.forEach((o) => MBY.get(o.s.n).forEach((id) => { D[id] = Math.min(D[id], walkM(o.km) + M.entry + M.wait); }));
+    for (;;) {
+      let u = -1, best = Infinity;
+      for (let i = 0; i < N; i++) if (!done[i] && D[i] < best) { best = D[i]; u = i; }
+      if (u < 0) break;
+      done[u] = 1;
+      for (const [v, w] of MN[u].adj) if (D[u] + w < D[v]) { D[v] = D[u] + w; prev[v] = u; }
+    }
+    let bestT = Infinity, end = -1, eg = null;
+    nb.forEach((o) => MBY.get(o.s.n).forEach((id) => { const t = D[id] + walkM(o.km) + M.exit; if (t < bestT) { bestT = t; end = id; eg = o; } }));
+    if (end >= 0) {
+      const path = [];
+      for (let u = end; u >= 0; u = prev[u]) path.unshift(u);
+      const segs = [];
+      let rideKm = 0;
+      path.forEach((id, i) => {
+        const nd = MN[id], last = segs[segs.length - 1];
+        if (i) { const e = MN[path[i - 1]].adj.find((x) => x[0] === id); if (e) rideKm += e[2]; }
+        if (!last || last.line !== nd.line) segs.push({ line: nd.line, from: nd.n, to: nd.n, hops: 0 });
+        else { last.to = nd.n; last.hops++; }
+      });
+      const rides = segs.filter((s) => s.hops > 0);
+      if (rides.length) {
+        const acc = na.find((o) => o.s.n === rides[0].from) || na[0];
+        const geo = [[A.lat, A.lng]];
+        path.forEach((id) => { const nd = MN[id], l = geo[geo.length - 1]; if (l[0] !== nd.lat || l[1] !== nd.lng) geo.push([nd.lat, nd.lng]); });
+        geo.push([B.lat, B.lng]);
+        res = { mins: Math.round(bestT), rides, changes: rides.length - 1, geo, km: rideKm + (acc.km + eg.km) * M.detour };
+      }
+    }
+  }
+  MCACHE.set(key, res);
+  return res;
+}
+function metroText(m) {
+  if (!m) return '';
+  const lines = m.rides.map((r) => MLINE[r.line].n).join(' → ');
+  return `${lines} · ${m.rides[0].from} → ${m.rides[m.rides.length - 1].to} · ${m.changes ? m.changes + ' change' + (m.changes > 1 ? 's' : '') : 'no change'}`;
+}
+
+/* Legs: every way of making one, then Auto picks (walk if short, metro unless the road is clearly quicker) */
+const to5 = (m) => Math.max(5, Math.ceil(m / 5) * 5);
+const LCACHE = new Map();
+function legOptions(a, b) {
+  const key = `${a.lat},${a.lng}>${b.lat},${b.lng}`;
+  if (LCACHE.has(key)) return LCACHE.get(key);
+  const d = hav(a, b);
+  let o;
+  if (d < 0.08) o = { same: { mode: 'same', mins: 0, km: 0 } };
+  else {
+    const m = metroRoute(a, b);
+    o = {
+      walk: { mode: 'walk', mins: Math.max(1, Math.round(((d * 1.35) / 4.5) * 60)), km: d * 1.35 },
+      road: { mode: 'road', mins: to5(((d * 1.35) / 18) * 60 + 10), km: d * 1.35 },
+      metro: m ? { mode: 'metro', mins: m.mins, km: m.km, metro: m } : null,
+    };
+  }
+  LCACHE.set(key, o);
+  return o;
+}
+function pickLeg(o, via) {
+  if (o.same) return o.same;
+  if (via && o[via]) return { ...o[via], chosen: true };
+  if (o.walk.mins <= 20) return o.walk;
+  if (o.metro && o.metro.mins <= o.road.mins * 1.2) return o.metro;
+  return o.road;
+}
+
+/* =========================================================================
+   The arithmetic: arrive, start, leave, gaps, clashes. Nothing is suggested.
+   ========================================================================= */
+let PC = new Map();
+const inval = () => PC.clear();
+function stepStop(ctx, s, n, iso, rows, stops) {
+  const T = THINGS[s.t];
+  if (!T) return;
+  const k = kindOf(T);
+  let L = null, legM = 0, mode = null;
+  if (ctx.prev) {
+    if (hasLoc(T)) { const o = legOptions(ctx.prev, T); L = pickLeg(o, s.via); legM = L.mins; mode = L.mode; }
+    else mode = 'unknown';
+  }
+  const pinned = s.at ? toMin(s.at) : k.fixed && T.start ? toMin(T.start) : null;
+  const opens = !k.fixed && T.start ? toMin(T.start) : null;
+  const closes = !k.fixed && T.end ? toMin(T.end) : null;
+  if (ctx.clock == null) { ctx.clock = (pinned ?? Math.max(opens ?? 0, 11 * 60)) - legM; ctx.leave = ctx.clock; }
+  let legIn = null;
+  if (mode && mode !== 'same') {
+    legIn = { type: 'leg', start: ctx.clock, end: ctx.clock + legM, mins: legM, mode, L, from: ctx.prev, to: T, s };
+    rows.push(legIn);
+    ctx.transit += legM;
+    ctx.km += L ? L.km : 0;
+  }
+  const arrive = ctx.clock + legM;
+  const target = pinned ?? opens;
+  const start = target != null ? Math.max(arrive, target) : arrive;
+  if (start > arrive) { rows.push({ type: 'free', start: arrive, end: start, mins: start - arrive }); ctx.free += start - arrive; }
+  const mins = s.mins != null ? s.mins : k.fixed && T.start && T.end ? Math.max(15, toMin(T.end) - toMin(T.start)) : T.mins || k.mins;
+  const end = start + mins;
+  const w = [];
+  if (pinned != null && arrive > pinned + 5) w.push(`Starts ${hm(pinned)}: you’d be ${dur(arrive - pinned)} late`);
+  if (opens != null && opens >= end) w.push(`Opens only at ${hm(opens)}`);
+  if (closes != null && end > closes) w.push(start >= closes ? `Closed by then (shuts ${hm(closes)})` : `Shuts ${hm(closes)}, before you’re done`);
+  if (!availableOn(T, iso)) w.push(`Not on this day (${whenText(T)})`);
+  const r = { type: 'stop', n, s, T, arrive, start, end, mins, wait: start - arrive, pinned: pinned != null, warnings: w, legIn, km: ctx.km };
+  rows.push(r);
+  stops.push(r);
+  ctx.clock = end;
+  if (hasLoc(T)) ctx.prev = T;
+}
+function plan(iso) {
+  if (PC.has(iso)) return PC.get(iso);
+  const day = DAYS[iso] || newDay();
+  const lv = day.leave ? toMin(day.leave) : null;
+  const ctx = { clock: lv, leave: lv, prev: HOME, transit: 0, free: 0, km: 0 };
+  const rows = [], stops = [];
+  day.stops.forEach((s, i) => stepStop(ctx, s, i + 1, iso, rows, stops));
+  if (ctx.leave == null) ctx.leave = ctx.clock ?? 10 * 60;
+  const P = { iso, day, rows, stops, leave: ctx.leave, end: ctx.clock ?? ctx.leave, auto: !day.leave, transit: ctx.transit, free: ctx.free, km: ctx.km, branch: null };
+  P.warns = stops.reduce((n, r) => n + r.warnings.length, 0);
+  const b = day.branch;
+  if (b && b.stops.length) {
+    const fi = day.stops.findIndex((s) => s.t === b.from), ri = day.stops.findIndex((s) => s.t === b.to);
+    if (fi >= 0 && ri > fi) {
+      const F = stops[fi], R = stops[ri];
+      const bc = { clock: F.end, leave: F.end, prev: hasLoc(F.T) ? F.T : HOME, transit: 0, free: 0, km: F.km };
+      const brows = [], bstops = [];
+      b.stops.forEach((s, j) => stepStop(bc, s, j + 1, iso, brows, bstops));
+      let arrive = bc.clock;
+      if (hasLoc(R.T) && bc.prev) {
+        const L = pickLeg(legOptions(bc.prev, R.T), b.rejoinVia);
+        if (L.mode !== 'same') { brows.push({ type: 'leg', start: bc.clock, end: bc.clock + L.mins, mins: L.mins, mode: L.mode, L, from: bc.prev, to: R.T, rejoin: true, s: { via: b.rejoinVia } }); arrive += L.mins; }
+      }
+      P.branch = { b, fi, ri, F, R, rows: brows, stops: bstops, forkEnd: F.end, arrive, delta: arrive - R.arrive, end: arrive };
+    }
+  }
+  PC.set(iso, P);
+  return P;
+}
+
+/* where things are */
+function placeOf(t) {
+  for (const iso of Object.keys(DAYS).sort()) {
+    const d = DAYS[iso], i = d.stops.findIndex((s) => s.t === t);
+    if (i >= 0) return { iso, b: false, n: i + 1 };
+  }
+  for (const iso of Object.keys(DAYS).sort()) {
+    const d = DAYS[iso];
+    if (d.branch) { const j = d.branch.stops.findIndex((s) => s.t === t); if (j >= 0) return { iso, b: true, n: j + 1 }; }
+  }
+  return null;
+}
+const onPlatform = (T) => !T.visited && !Object.values(DAYS).some((d) => d.stops.some((s) => s.t === T.id));
+function findStop(iso, t, b) {
+  const d = DAYS[iso];
+  if (!d) return null;
+  const arr = b ? (d.branch ? d.branch.stops : []) : d.stops;
+  const i = arr.findIndex((s) => s.t === t);
+  return i >= 0 ? { arr, i, s: arr[i], d } : null;
+}
+function cleanBranches() {
+  Object.values(DAYS).forEach((d) => {
+    const b = d.branch;
+    if (!b) return;
+    if (!b.stops.length || !d.stops.some((s) => s.t === b.from) || !d.stops.some((s) => s.t === b.to)) delete d.branch;
+  });
+}
+
+/* =========================================================================
+   Revisions: the plan's history reads like commits. Each one keeps a
+   snapshot, so any can be restored (as a new revision, like a revert).
+   ========================================================================= */
+const snap = () => JSON.stringify({ DAYS, THINGS });
+const letter = (i) => (i < 26 ? String.fromCharCode(65 + i) : 'A' + String.fromCharCode(65 + i - 26));
+const REVS = [
+  { L: 'A', date: '02 Dec', time: '21:40', text: 'First issue. Yellow line, Sat 12 Dec: Lodhi Garden, Khan Market, Bikaner House, Sunder Nursery, the film at the Habitat Centre.' },
+  { L: 'B', date: '05 Dec', time: '09:12', text: 'Blue line, Sun 13 Dec: Mehrauli heritage walk, Hauz Khas, KNMA.' },
+  { L: 'C', date: '07 Dec', time: '18:03', text: 'Next weekend: Red line added on Fri 18 for the open mic; pottery and Dilli Haat on Sat 19.' },
+  { L: 'D', date: '09 Dec', time: '22:31', text: 'Turnout after Bikaner House: Plan B to Triveni if it rains, rejoining at the film.' },
+];
+REVS[3].snap = snap();
+
+/* =========================================================================
+   State
+   ========================================================================= */
+const S = {
+  view: 'lines', wk: 0, filter: 'all', plat: true, mode: 'schem', kind: 'all',
+  sel: null, panel: null, preview: false, showPunched: false,
+  theme: document.documentElement.dataset.theme || 'day',
+};
+const PREVIEW = { iso: '2026-12-12', min: 9 * 60 + 20 };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const isSel = (iso, t, b) => S.sel && S.sel.iso === iso && S.sel.t === t && !!S.sel.b === !!b;
+
+/* =========================================================================
+   Title block
+   ========================================================================= */
+function renderFrame() {
+  $('#zt').innerHTML = $('#zb').innerHTML = Array.from({ length: 12 }, (_, i) => `<span>${i + 1}</span>`).join('');
+  $('#zl').innerHTML = $('#zr').innerHTML = 'ABCDEFGH'.split('').map((c) => `<span>${c}</span>`).join('');
+}
+function renderTabs() {
+  const n = Object.values(THINGS).filter(onPlatform).length;
+  const tab = (v, num, icon, name, extra = '') =>
+    `<button class="tab" data-act="view" data-v="${v}"${S.view === v ? ' aria-current="page"' : ''}><span class="n">SHEET ${num}</span><span class="t">${ic(icon)}${name}</span>${extra}</button>`;
+  $('#tabs').innerHTML = tab('lines', '01', 'lines', 'Lines') + tab('map', '02', 'map', 'Map') + tab('platform', '03', 'platform', 'Platform', `<span class="ct">${n}</span>`);
+}
+function renderWk() {
+  const w = WKS[S.wk];
+  const sw = wkCand(w).map((iso) => (DAYS[iso] ? `<i class="${DAYS[iso].stops.length ? '' : 'e'}" style="--c:${lc(iso)}" title="${fmtDay(iso)}"></i>` : '')).join('');
+  $('#wk').innerHTML = `<button class="arr" data-act="wk" data-d="-1" aria-label="Earlier weekend"${S.wk === 0 ? ' disabled' : ''}>${ic('left')}</button>
+    <span class="nm"><b>${w.label}</b><span>${wkRange(w)}</span></span><span class="sw" aria-hidden="true">${sw}</span>
+    <button class="arr" data-act="wk" data-d="1" aria-label="Later weekend"${S.wk === WKS.length - 1 ? ' disabled' : ''}>${ic('right')}</button>`;
+}
+function renderNext() {
+  let h = '';
+  if (S.preview) {
+    const P = plan(PREVIEW.iso), t = PREVIEW.min;
+    const r = P.rows.find((x) => t >= x.start && t < x.end);
+    const nx = P.stops.find((x) => x.start > t);
+    if (!r) h = t < P.leave ? `Set off at <span class="mono">${hm(P.leave)}</span>` : 'Done for the day';
+    else if (r.type === 'stop') h = `<b>Now at ${esc(lbl(r.T))}</b> till <span class="mono">${hm(r.end)}</span>${nx ? ` · then ${esc(lbl(nx.T))} <span class="mono">${hm(nx.start)}</span>` : ''}`;
+    else if (r.type === 'leg') h = `On the way: ${MODE[r.mode].toLowerCase()} to <b>${esc(lbl(r.to))}</b>, arrive <span class="mono">${hm(r.end)}</span>`;
+    else h = `Clear till <span class="mono">${hm(r.end)}</span>${nx ? `, then <b>${esc(lbl(nx.T))}</b>` : ''}`;
+  } else {
+    const iso = Object.keys(DAYS).sort().find((d) => d >= TODAY && DAYS[d].stops.length);
+    if (!iso) h = 'No lines drawn yet. Board something from the platform.';
+    else { const P = plan(iso), f = P.stops[0]; h = `<span class="mono">${fmtDay(iso)}</span> · set off <span class="mono">${hm(P.leave)}</span> → <b>${esc(lbl(f.T))}</b> <span class="mono">${hm(f.start)}</span>`; }
+  }
+  $('#nxt').innerHTML = h;
+}
+function renderRevCell() {
+  const r = REVS[REVS.length - 1];
+  $('#revc').innerHTML = `${delta(r.L, 'big')}<span class="when">${r.date}<br>${r.time}</span><span class="more"><span>History</span>${ic('chev')}</span>`;
+  $('#revc').setAttribute('aria-label', `Revision ${r.L}, ${r.date}. Show history`);
+}
+function renderMed() {
+  $$('#med button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.t === S.theme)));
+}
+
+/* =========================================================================
+   Sheet 01: Lines. Each day is a vertical track schematic.
+   ========================================================================= */
+function summaryHTML(w) {
+  const ds = wkDays(w), ps = ds.map(plan);
+  const n = ps.reduce((a, p) => a + p.stops.length, 0), tr = ps.reduce((a, p) => a + p.transit, 0), fr = ps.reduce((a, p) => a + p.free, 0), wn = ps.reduce((a, p) => a + p.warns, 0);
+  const pills = ds.map((iso, i) => `${i ? (i === ds.length - 1 ? ' and ' : ', ') : ''}<button class="chip" data-act="jump" data-iso="${iso}"><span class="sw" style="--c:${lc(iso)}"></span>${DOW[dow(iso)]}</button>`).join('');
+  if (!n) return `<p class="summary">Wide open: ${pills}, and not a station drawn yet.</p>`;
+  return `<p class="summary">${n} station${n > 1 ? 's' : ''} across ${pills}${tr ? `, about <mark>${dur(tr)}</mark> getting around` : ''}${fr ? ` and <mark>${dur(fr)}</mark> clear` : ''}.${wn ? ` <span class="warnx">${wn} clash${wn > 1 ? 'es' : ''}, clouded in red.</span>` : ''}</p>`;
+}
+function renderLines() {
+  const el = $('#v-lines');
+  const keep = el.querySelector('.ln-main') ? [el.querySelector('.ln-main').scrollTop, el.scrollTop] : [0, 0];
+  const w = WKS[S.wk], props = wkProps(w);
+  const cand = wkCand(w).filter((iso) => DAYS[iso] || props.includes(iso));
+  const tmpl = cand.map((iso) => (!DAYS[iso] ? '56px' : DAYS[iso].branch ? 'minmax(420px,1.3fr)' : 'minmax(280px,1fr)')).join(' ');
+  const cols = cand.map((iso) => (DAYS[iso] ? colHTML(iso) : propHTML(iso))).join('');
+  el.innerHTML = `<div class="ln-main">
+      <div class="ln-head"><h1>Weekend alignment<b>${w.label}, ${wkRange(w)}</b></h1>${summaryHTML(w)}</div>
+      <div class="cols" style="grid-template-columns:${tmpl}">${cols}</div>
+    </div>
+    <aside class="ln-rail" aria-label="Revisions and notes">
+      <section class="blk"><h3>${ic('rev')}Revisions<small>newest first</small></h3>${revTable()}</section>
+      <section class="blk"><h3>General notes</h3>${notesHTML()}</section>
+      <section class="blk"><h3>Key</h3>${keyHTML()}</section>
+    </aside>`;
+  $$('.col-body[data-iso]', el).forEach((b) => {
+    const iso = b.dataset.iso;
+    if (!DAYS[iso].stops.length) return;
+    const W = b.clientWidth || (MOB.matches ? 360 : 440);
+    const t = buildTrack(iso, W);
+    b.style.height = t.H + 'px';
+    b.innerHTML = t.svg + t.html;
+  });
+  if (el.querySelector('.ln-main')) el.querySelector('.ln-main').scrollTop = keep[0];
+  el.scrollTop = keep[1];
+}
+function colHTML(iso) {
+  const d = DAYS[iso], P = plan(iso), L = lineOf(iso);
+  const stats = d.stops.length
+    ? `<span><b>${d.stops.length}</b> station${d.stops.length > 1 ? 's' : ''}</span><span><b>${dur(P.transit)}</b> moving</span>${P.free ? `<span><b>${dur(P.free)}</b> clear</span>` : ''}<span><b>${P.km.toFixed(1)}</b> km</span><span>done <b>${hm(P.end)}</b></span>${P.warns ? `<span class="w">${P.warns} clash${P.warns > 1 ? 'es' : ''}</span>` : ''}`
+    : '<span>No stations yet</span>';
+  const body = d.stops.length
+    ? `<div class="col-body" data-iso="${iso}"></div>`
+    : `<div class="empty"><span class="ghost" style="--c:${lc(iso)}"></span><p>Nothing drawn on the ${L.name} line yet. Board something from the platform, or add something new.</p></div>`;
+  return `<article class="col" style="--c:${lc(iso)};--lc:${lc(iso)}" id="col-${iso}">
+    <header class="col-head">
+      <span class="badge"><span class="pen"></span>${L.name} line${isExtra(iso) ? ` <button class="link" data-act="rmday" data-iso="${iso}" style="margin-left:6px;letter-spacing:0;text-transform:none">remove day</button>` : ''}</span>
+      <h2>${DOWL[dow(iso)]}<span>${fmtD(iso)}</span></h2>
+      <div class="acts">${d.stops.length ? `<button class="btn sm" data-act="onmap" data-iso="${iso}" title="Show this line on the map">${ic('map')}Map</button><button class="btn sm" data-act="share" data-iso="${iso}" title="Copy the day as text">${ic('share')}<span class="sr">Share</span></button>` : ''}</div>
+      <input class="dname" data-iso="${iso}" value="${esc(d.name || '')}" placeholder="name this line…" aria-label="Name for ${fmtDay(iso)}">
+      <div class="stats">${stats}</div>
+    </header>
+    ${body}
+    <div class="col-foot"><button class="btn ghost" data-act="addstop" data-iso="${iso}">${ic('plus')}Add a stop</button></div>
+  </article>`;
+}
+function propHTML(iso) {
+  const L = lineOf(iso);
+  return `<article class="col prop" style="--c:${lc(iso)}"><div class="prop-in">
+    <button class="addday" data-act="addday" data-iso="${iso}" aria-label="Add ${fmtDay(iso)}, ${L.name} line">${ic('plus')}</button>
+    <span class="vt">Proposed · <b>${DOWL[dow(iso)]} ${fmtD(iso)}</b> · ${L.name} line</span>
+    <span class="track" aria-hidden="true"></span>
+  </div></article>`;
+}
+function revTable(limit) {
+  const list = REVS.slice().reverse().slice(0, limit || 99);
+  const head = REVS[REVS.length - 1];
+  return `<table class="revt"><thead><tr><th>Rev</th><th>Date</th><th>Description</th><th><span class="sr">Restore</span></th></tr></thead><tbody>${list
+    .map((r) => `<tr class="${r === head ? 'head' : ''}"><td class="r">${delta(r.L)}</td><td class="d">${r.date}<br>${r.time}</td><td>${esc(r.text)}${r === head ? '<br><span class="hd">Current</span>' : ''}</td><td class="x">${r !== head && r.snap ? `<button class="rs" data-act="restore" data-l="${r.L}" title="Restore the sheet to Rev ${r.L}" aria-label="Restore Rev ${r.L}">${ic('restore')}</button>` : ''}</td></tr>`)
+    .join('')}</tbody></table>`;
+}
+function notesHTML() {
+  return `<ol class="notes">
+    <li><b>This sheet only does the arithmetic.</b> Arrive, start, leave, travel and clear time. It never suggests anything.</li>
+    <li>Stays are dimensioned between arrows. Times are 24-hour. Long clear spans are drawn broken, not to scale.</li>
+    <li>Walking: 4.5 km/h with a 1.35 detour. Road: 18 km/h plus 10 min to find a ride. Metro: the real Delhi network, 5 min in, 4 waiting, 6 per change.</li>
+    <li>Every change is a revision. Restore any of them from the table above; the restore is itself a revision.</li>
+  </ol>`;
+}
+function keyHTML() {
+  const k = (svg, t) => `<svg viewBox="0 0 62 22" class="trk pp" aria-hidden="true" style="--lc:var(--l-blue)">${svg}</svg><span>${t}</span>`;
+  return `<div class="key">
+    ${k('<path class="tl road" d="M2 11H24"/><rect class="sbox" x="24" y="3" width="22" height="16"/><path class="tl road" d="M46 11H60"/>', 'Station box: the length is your stay')}
+    ${k('<path class="tl walk" d="M2 11H60"/>', 'Walk')}
+    ${k('<path class="tl road" d="M2 11H60"/>', 'Road (auto or cab)')}
+    ${k('<path class="tl metro" d="M2 8H60M2 14H60"/><path class="tie" d="M8 5v12M18 5v12M28 5v12M38 5v12M48 5v12"/>', 'Metro, with the real lines and changes')}
+    ${k('<rect class="hz" x="2" y="4" width="58" height="14"/><rect class="hzb" x="2" y="4" width="58" height="14"/>', 'Clear: time with nothing in it')}
+    ${k('<path class="tl road" d="M2 6H60"/><path class="blane" d="M12 6L22 16H50L60 6"/>', 'Turnout: a Plan B that forks off and rejoins')}
+    ${k('<path class="cloud" d="' + cloud(4, 4, 54, 14, 7) + '"/>', 'Revision cloud: a clash you should look at')}
+    ${k('<path class="ghostt" d="M2 11H60"/>', 'Proposed: a day you could add')}
+  </div>`;
+}
+function cloud(x, y, w, h, s = 9) {
+  let d = `M${f1(x)} ${f1(y)}`;
+  const edge = (x0, y0, x1, y1) => {
+    const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / s)), r = f1((L / n) * 0.62);
+    for (let i = 1; i <= n; i++) d += `A${r} ${r} 0 0 1 ${f1(x0 + ((x1 - x0) * i) / n)} ${f1(y0 + ((y1 - y0) * i) / n)}`;
+  };
+  edge(x, y, x + w, y); edge(x + w, y, x + w, y + h); edge(x + w, y + h, x, y + h); edge(x, y + h, x, y);
+  return d + 'Z';
+}
+
+/* The track schematic for one day: time runs down, stays are dimensioned,
+   legs carry leader notes, clear time is hatched, Plan B is a turnout. */
+function buildTrack(iso, W) {
+  const P = plan(iso), mob = MOB.matches;
+  const TX = mob ? 84 : 102, LX = TX + 22, PX = mob ? 0.95 : 1.05;
+  const B = P.branch;
+  const BX = B ? W - (mob ? 112 : clamp(W * 0.32, 150, 230)) : W;
+  const seg = [];
+  let y = 0;
+  const add = (t0, t1, h, kind) => { const sg = { t0, t1, y0: y, y1: y + h, kind }; seg.push(sg); y += h; return sg; };
+  add(P.leave, P.leave, 72, 'start');
+  let fork = null, join = null;
+  P.rows.forEach((r) => {
+    if (B && r === B.R) join = add(r.start, r.start, 28, 'turn');
+    let h;
+    r.brk = false;
+    if (r.type === 'leg') h = clamp(r.mins * PX, r.mode === 'metro' ? 44 : 32, 100);
+    else if (r.type === 'free') { const raw = r.mins * PX; if (raw > 150) { h = 118; r.brk = true; } else h = clamp(raw, 30, 150); }
+    else {
+      const narrowish = B && r.n - 1 >= B.fi && r.n - 1 <= B.ri;
+      h = clamp(r.mins * PX, 80, 260);
+      h = Math.max(h, (narrowish ? 98 : 80) + 19 * r.warnings.length + (r.T.notes && !mob ? 18 : 0));
+    }
+    const sg = add(r.start, r.end, h, r.type);
+    r.y0 = sg.y0; r.y1 = sg.y1;
+    if (B && r === B.F) fork = add(r.end, r.end, 28, 'turn');
+  });
+  const doneSeg = add(P.end, P.end, 66, 'done');
+  const H = y + 4;
+  const yE = (t) => { for (const s of seg) if (t <= s.t1) return s.t1 === s.t0 ? s.y0 : s.y0 + ((Math.max(t, s.t0) - s.t0) / (s.t1 - s.t0)) * (s.y1 - s.y0); return y; };
+  const yL = (t) => { for (let i = seg.length - 1; i >= 0; i--) { const s = seg[i]; if (t >= s.t0) return s.t1 === s.t0 ? s.y1 : s.y0 + ((Math.min(t, s.t1) - s.t0) / (s.t1 - s.t0)) * (s.y1 - s.y0); } return 0; };
+  const inBrk = (t) => seg.some((s) => s.kind === 'free' && P.rows.find((r) => r.y0 === s.y0 && r.brk) && t > s.t0 && t < s.t1);
+  const narrow = (y0, y1) => B && y1 > B.F.y0 + 1 && y0 < join.y1 - 1;
+  let s = '', h = '';
+
+  // chainage ruler: quarter hours, hours labelled where there's room
+  s += `<path class="ruler" d="M6 0V${H}"/>`;
+  const busy = [];
+  P.stops.forEach((r) => busy.push(r.y0 + 9, r.y1 - 3));
+  busy.push(34, doneSeg.y0 + 34);
+  for (let t = Math.ceil(P.leave / 15) * 15; t <= P.end; t += 15) {
+    if (inBrk(t)) continue;
+    const yy = f1(yE(t)), hr = t % 60 === 0;
+    s += `<path class="tick${hr ? ' h' : ''}" d="M6 ${yy}H${hr ? 15 : 10}"/>`;
+    if (hr && !mob && busy.every((v) => Math.abs(v - yy) > 13)) s += `<text class="rt" x="17" y="${f1(+yy + 3.5)}">${pad((t / 60) % 24)}</text>`;
+  }
+
+  // set off terminal: a buffer stop
+  const yS = 34;
+  s += `<path class="tl wait" d="M${TX} ${yS}V72"/><path class="buf" d="M${TX - 12} ${yS}H${TX + 12}M${TX} ${yS}v-6"/>`;
+  s += `<text class="tm" x="${TX - 34}" y="${yS + 4}">${hm(P.leave)}</text>`;
+  h += `<div class="term" style="left:${LX}px;top:12px"><span class="k">Set off · from home, ${esc(HOME.place)}</span><span class="v">
+      <span class="stepper"><button data-act="leave" data-iso="${iso}" data-d="-5" aria-label="Set off 5 minutes earlier">${ic('minus')}</button><b>${hm(P.leave)}</b><button data-act="leave" data-iso="${iso}" data-d="5" aria-label="Set off 5 minutes later">${ic('plus')}</button></span>
+      ${P.auto ? '<span class="muted" style="font-style:italic">just in time</span>' : `<button class="link" data-act="leaveauto" data-iso="${iso}">just in time</button>`}</span></div>`;
+
+  seg.filter((g) => g.kind === 'turn').forEach((g) => (s += `<path class="tl wait" d="M${TX} ${g.y0}V${g.y1}"/>`));
+
+  P.rows.forEach((r) => {
+    const right = narrow(r.y0, r.y1) ? BX - 18 : W - 12;
+    if (r.type === 'leg') {
+      const ym = f1((r.y0 + r.y1) / 2);
+      if (r.mode === 'metro') {
+        s += `<path class="tl metro" d="M${TX - 3} ${r.y0}V${r.y1}M${TX + 3} ${r.y0}V${r.y1}"/>`;
+        let ties = '';
+        for (let yy = r.y0 + 5; yy < r.y1 - 2; yy += 7) ties += `M${TX - 6} ${yy}H${TX + 6}`;
+        s += `<path class="tie" d="${ties}"/>`;
+      } else s += `<path class="tl ${r.mode}" d="M${TX} ${r.y0}V${r.y1}"/>`;
+      s += `<circle class="ldrd" cx="${TX + 7}" cy="${ym}" r="1.9"/><path class="ldr" d="M${TX + 7} ${ym}H${LX - 2}"/>`;
+      h += legNote(r, iso, false, LX, +ym, right - LX);
+    } else if (r.type === 'free') {
+      s += `<path class="tl wait" d="M${TX} ${r.y0}V${r.y1}"/>`;
+      const x0 = LX - 8, x1 = right, a = r.y0 + 4, b = r.y1 - 4;
+      if (b - a > 4) s += `<rect class="hz" x="${x0}" y="${a}" width="${x1 - x0}" height="${b - a}"/><rect class="hzb" x="${x0}" y="${a}" width="${x1 - x0}" height="${b - a}"/>`;
+      if (r.brk) {
+        const ym = (r.y0 + r.y1) / 2 + 16;
+        const zz = (yy) => `M${TX - 16} ${yy}H${TX - 5}l3 -7 4 14 3 -7H${x1 + 2}`;
+        s += `<rect class="brkbg" x="${TX - 16}" y="${ym - 3}" width="${x1 - TX + 18}" height="7"/><path class="brk" d="${zz(ym - 3)}"/><path class="brk" d="${zz(ym + 4)}"/>`;
+      }
+      const lh = r.brk ? (r.y1 - r.y0) / 2 : r.y1 - r.y0;
+      h += `<div class="clr" style="left:${x0}px;width:${x1 - x0}px;top:${r.y0}px;height:${lh}px"><span>CLEAR · ${dur(r.mins)}${r.brk ? ' · broken' : ''}</span></div>`;
+    } else {
+      const T = r.T, ym = (r.y0 + r.y1) / 2, dx = TX - 22;
+      s += `<rect class="sbox${T.visited ? ' punched' : ''}" x="${TX - 9}" y="${r.y0}" width="18" height="${r.y1 - r.y0}"/>`;
+      s += `<circle class="bal" cx="${TX}" cy="${r.y0 + 12}" r="7.5"/><text class="baln" x="${TX}" y="${r.y0 + 15.5}">${r.n}</text>`;
+      s += `<path class="ext" d="M${TX - 12} ${r.y0}H${dx - 4}M${TX - 12} ${r.y1}H${dx - 4}"/><path class="dim" d="M${dx} ${r.y0 + 1}V${r.y1 - 1}"/>`;
+      s += `<path class="ah" d="M${dx} ${r.y0}l-2.6 7h5.2zM${dx} ${r.y1}l-2.6 -7h5.2z"/>`;
+      s += `<text class="dt" transform="translate(${dx - 4} ${f1(ym)}) rotate(-90)">${dur(r.mins)}</text>`;
+      if (r.pinned) s += `<path class="datum" d="M${TX - 84} ${r.y0 + 1}h8l-4 7z"/>`;
+      s += `<text class="tm" x="${TX - 34}" y="${r.y0 + 10}">${hm(r.start)}</text><text class="tm2" x="${TX - 34}" y="${r.y1 - 2}">${hm(r.end)}</text>`;
+      if (r.warnings.length) s += `<path class="cloud" d="${cloud(TX - 80, r.y0 - 6, 94, 32, 8)}"/>`;
+      h += `<button class="st${isSel(iso, T.id, false) ? ' sel' : ''}" data-act="stop" data-iso="${iso}" data-t="${T.id}" style="left:${LX - 2}px;top:${r.y0 - 1}px;width:${right - LX + 2}px" aria-label="${esc(T.title)}, ${hm(r.start)} to ${hm(r.end)}. Open detail">
+        <span class="t">${ic(kindIc(T))}<span>${esc(T.title)}</span></span>
+        ${T.place && T.place !== T.title ? `<span class="p">${esc(T.place)}</span>` : !T.place ? '<span class="p">no place yet</span>' : ''}
+        <span class="m">${esc(metaOf(T))}${T.visited ? ' · punched' : ''}</span>
+        ${!mob && T.notes ? `<span class="nt">${esc(T.notes)}</span>` : ''}
+        ${r.warnings.map((w) => `<span class="w">${ic('warn')}${esc(w)}</span>`).join('')}
+      </button>`;
+    }
+  });
+
+  // done terminal
+  const yD = doneSeg.y0 + 34;
+  s += `<path class="tl wait" d="M${TX} ${doneSeg.y0}V${yD}"/><path class="buf" d="M${TX - 12} ${yD}H${TX + 12}M${TX} ${yD}v6"/><text class="tm" x="${TX - 34}" y="${yD + 4}">${hm(P.end)}</text>`;
+  h += `<div class="term" style="left:${LX}px;top:${yD - 15}px"><span class="k">Done for the day</span><span class="v">free from <b>${hm(P.end)}</b> · ${P.km.toFixed(1)} km travelled</span></div>`;
+
+  // Plan B: a turnout that forks after one station and rejoins before another
+  if (B) {
+    const d = 26, top = fork.y1 + d, bot = join.y0 - d;
+    const lane = `M${TX} ${fork.y0}L${TX + d} ${fork.y1}H${BX - d}L${BX} ${top}V${bot}L${BX - d} ${join.y0}H${TX + d}L${TX} ${join.y1}`;
+    s += `<path class="bcase" d="${lane}"/><path class="blane" d="${lane}"/>`;
+    s += `<circle class="pts" cx="${TX}" cy="${fork.y0}" r="3.2"/><circle class="pts" cx="${TX}" cy="${join.y1}" r="3.2"/>`;
+    const db = DAYS[iso].branch, tag = db.taken ? 'Plan A' : 'Plan B', cond = db.taken ? db.alt : db.cond;
+    h += `<div class="bh" style="left:${BX - 8}px;top:${fork.y0 - 58}px"><span class="tag">${ic(db.taken ? 'sun' : 'rain')}${tag} · ${esc(cond)}</span>
+      <button class="btn sm" data-act="planb" data-iso="${iso}">${ic('branch')}${db.taken ? 'Back to Plan A' : 'Take Plan B'}</button></div>`;
+    let lastY = top;
+    B.rows.forEach((r) => {
+      const y0 = clamp(yL(r.start), top, bot), y1 = clamp(yL(r.end), top, bot);
+      if (r.type === 'leg') {
+        if (y1 - y0 > 2) s += `<path class="tl ${r.mode === 'metro' ? 'road' : r.mode}" d="M${BX} ${y0}V${y1}"/>`;
+        if (r.rejoin && y1 - y0 >= 16) h += legNote(r, iso, true, BX + 12, (y0 + y1) / 2, W - BX - 16);
+      } else if (r.type === 'stop') {
+        const by1 = Math.max(y0 + 34, y1);
+        s += `<rect class="sbox b" x="${BX - 8}" y="${y0}" width="16" height="${by1 - y0}"/><circle class="bal" cx="${BX}" cy="${y0 + 12}" r="8"/><text class="baln" x="${BX}" y="${y0 + 15.5}" style="font-size:8.5px">B${r.n}</text>`;
+        const li = r.legIn;
+        h += `<button class="bst${isSel(iso, r.T.id, true) ? ' sel' : ''}" data-act="stop" data-iso="${iso}" data-t="${r.T.id}" data-b="1" style="left:${BX + 14}px;top:${y0 - 1}px;width:${W - BX - 16}px">
+          <span class="t">${ic(kindIc(r.T))}<span>${esc(r.T.title)}</span></span>
+          <span class="m">${hm(r.start)}–${hm(r.end)}${li ? ` · ${MODE[li.mode].toLowerCase()} ${li.mins} min` : ''}</span>
+          ${r.warnings.map((w) => `<span class="m warn-t">${esc(w)}</span>`).join('')}</button>`;
+        lastY = by1 + 34 + 14 * r.warnings.length;
+      }
+    });
+    const ny = Math.max(lastY + 8, bot - 52);
+    if (ny < bot - 8) {
+      const dl = B.delta;
+      h += `<div class="bnote" style="left:${BX + 12}px;top:${ny}px;width:${W - BX - 16}px">Rejoins at ${esc(lbl(B.R.T))} <b>${hm(B.arrive)}</b>, ${dl === 0 ? 'same time' : dur(Math.abs(dl)) + (dl > 0 ? ' later' : ' earlier')}</div>`;
+    }
+  }
+
+  // the station clock's preview: a datum line for now
+  if (S.preview && iso === PREVIEW.iso) {
+    const yy = f1(yE(PREVIEW.min));
+    s += `<path class="now" d="M0 ${yy}H${W}"/>`;
+    h += `<span class="nowtag" style="top:${yy - 18}px">NOW ${hm(PREVIEW.min)}</span>`;
+  }
+  return { svg: `<svg class="trk" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`, html: h, H };
+}
+function legNote(r, iso, b, x, ym, w) {
+  const t = r.rejoin ? 'rejoin' : r.to.id;
+  const via = r.s && r.s.via;
+  const two = r.mode === 'metro' || r.mode === 'unknown';
+  const roomy = w >= 230 && !r.rejoin, mid = w >= 175 && !r.rejoin;
+  const km = roomy && r.L && r.mode !== 'metro' ? ` <em>· ${r.L.km.toFixed(1)} km</em>` : '';
+  const sub = r.mode === 'metro' ? metroText(r.L.metro) : r.mode === 'unknown' ? 'add a place to estimate' : '';
+  return `<button class="lgn" data-act="mode" data-iso="${iso}" data-t="${t}" data-b="${b ? 1 : ''}" style="left:${x}px;top:${f1(ym - (two ? 17 : 9))}px;max-width:${Math.max(60, w)}px" aria-label="${MODE[r.mode]} ${r.mins} minutes to ${esc(lbl(r.to))}. Change how you get there">
+    <span class="k">${ic(MODE_IC[r.mode])}<span class="chg">${r.rejoin ? 'Rejoin · ' : ''}${MODE[r.mode]}</span>${r.mode !== 'unknown' ? ` <span class="mono">${r.mins} min</span>` : ''}${km}${r.mode !== 'unknown' && (mid || via) ? ` <em>${via ? '· set by you' : '· auto'}</em>` : ''}</span>
+    ${sub ? `<span class="r">${esc(sub)}</span>` : ''}</button>`;
+}
+
+/* =========================================================================
+   Sheet 02: the schematic and the survey plan are two drawings of the same
+   stations. Every station and every leg has a position in both; the morph
+   slides one tracing over the other.
+   ========================================================================= */
+const KX = 97.7, KY = 110.6, LNG0 = 77.21, LAT0 = 28.6;
+const geoXY = (lat, lng) => [(lng - LNG0) * KX, -(lat - LAT0) * KY];
+const gOf = (P) => geoXY(P.lat, P.lng);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const N_PTS = 36;
+const CURATED = {
+  'lodhi>coffee': [[28.5931, 77.2197], [28.595, 77.2224], [28.5978, 77.2236], [28.5992, 77.2262], [28.6002, 77.227]],
+  'coffee>photo': [[28.6002, 77.227], [28.6024, 77.2258], [28.605, 77.2246], [28.6074, 77.2268], [28.609, 77.229], [28.6105, 77.2295]],
+  'photo>sunder': [[28.6105, 77.2295], [28.6098, 77.2318], [28.6076, 77.2348], [28.6032, 77.2392], [28.5984, 77.2421], [28.595, 77.2433], [28.5933, 77.244]],
+  'sunder>film': [[28.5933, 77.244], [28.5906, 77.2412], [28.589, 77.2352], [28.589, 77.2292], [28.5893, 77.2252]],
+  'hkv>knma': [[28.5535, 77.194], [28.5506, 77.199], [28.5452, 77.2036], [28.538, 77.2052], [28.5302, 77.2058], [28.5292, 77.212], [28.5286, 77.2195]],
+  'photo>triveni': [[28.6105, 77.2295], [28.6152, 77.2302], [28.6203, 77.2321], [28.6247, 77.234]],
+  'triveni>film': [[28.6247, 77.234], [28.618, 77.2332], [28.61, 77.231], [28.6, 77.229], [28.593, 77.227], [28.5893, 77.2252]],
+  'home>lodhi': [[28.5873, 77.2122], [28.589, 77.215], [28.5912, 77.217], [28.5931, 77.2197]],
+};
+const CITY = {
+  river: [[28.76, 77.222], [28.7, 77.229], [28.672, 77.238], [28.65, 77.25], [28.625, 77.258], [28.6, 77.263], [28.578, 77.272], [28.552, 77.289], [28.522, 77.304], [28.47, 77.322]],
+  parks: [
+    [[28.5962, 77.2168], [28.5966, 77.2226], [28.5906, 77.2229], [28.59, 77.217]],
+    [[28.5962, 77.242], [28.5958, 77.2466], [28.5906, 77.247], [28.591, 77.2421]],
+    [[28.6141, 77.2122], [28.6141, 77.23], [28.6118, 77.23], [28.6118, 77.2122]],
+    [[28.642, 77.17], [28.633, 77.186], [28.612, 77.182], [28.596, 77.166], [28.6, 77.15], [28.625, 77.155]],
+    [[28.535, 77.16], [28.5385, 77.178], [28.5205, 77.19], [28.512, 77.175], [28.518, 77.16]],
+    [[28.5602, 77.1958], [28.5588, 77.201], [28.554, 77.2002], [28.5545, 77.195]],
+    [[28.5238, 77.1838], [28.5232, 77.1902], [28.5168, 77.1906], [28.5168, 77.185]],
+  ],
+  roads: [
+    [[28.59, 77.213], [28.57, 77.2085], [28.555, 77.206], [28.53, 77.2058], [28.513, 77.189]],
+    [[28.59, 77.213], [28.5893, 77.2253], [28.5888, 77.235], [28.5905, 77.244]],
+    [[28.63, 77.242], [28.605, 77.2422], [28.59, 77.246], [28.57, 77.256], [28.545, 77.28]],
+    [[28.6143, 77.1995], [28.6129, 77.2295]],
+    [[28.63, 77.219], [28.613, 77.219], [28.606, 77.223], [28.6003, 77.227]],
+    [[28.55, 77.14], [28.53, 77.2], [28.535, 77.25], [28.56, 77.27]],
+    [[28.513, 77.189], [28.52, 77.215], [28.5286, 77.219], [28.53, 77.24]],
+    [[28.63, 77.242], [28.65, 77.24], [28.665, 77.233]],
+    [[28.6328, 77.2197], [28.644, 77.1888], [28.655, 77.15]],
+    [[28.672, 77.236], [28.664, 77.205], [28.646, 77.166], [28.612, 77.15], [28.578, 77.158], [28.56, 77.178], [28.566, 77.212], [28.57, 77.242], [28.586, 77.257], [28.618, 77.257], [28.648, 77.247], [28.672, 77.236]],
+  ],
+  areas: [['Old Delhi', 28.6525, 77.2205], ['Connaught Place', 28.6365, 77.212], ['Lutyens’ Delhi', 28.605, 77.204], ['Chanakyapuri', 28.5985, 77.18], ['Nizamuddin', 28.587, 77.251], ['Mehrauli', 28.512, 77.172], ['Saket', 28.5215, 77.213], ['Greater Kailash', 28.536, 77.242], ['Green Park', 28.56, 77.215]],
+};
+
+function octiCands(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 1e-6 || ay < 1e-6 || Math.abs(ax - ay) < 1e-6) return [[a, b]];
+  const d = Math.min(ax, ay), sx = Math.sign(dx), sy = Math.sign(dy);
+  return [[a, [a[0] + sx * d, a[1] + sy * d], b], [a, [b[0] - sx * d, b[1] - sy * d], b]];
+}
+function samplePoly(p, step) {
+  const out = [];
+  for (let i = 1; i < p.length; i++) { const L = dist(p[i - 1], p[i]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k <= n; k++) out.push([lerp(p[i - 1][0], p[i][0], k / n), lerp(p[i - 1][1], p[i][1], k / n)]); }
+  return out;
+}
+function octiRoute(a, b, avoid, used) {
+  const c = octiCands(a, b);
+  if (c.length === 1) return c[0];
+  const score = (p) => { let s = 0; samplePoly(p, 0.25).forEach((q) => { if (dist(q, a) < 0.45 || dist(q, b) < 0.45) return; if (avoid.some((v) => dist(q, v) < 0.8)) s += 10; if (used.some((u) => dist(q, u) < 0.3)) s += 3; }); return s; };
+  return score(c[1]) < score(c[0]) ? c[1] : c[0];
+}
+function roundPts(pts, r, steps = 6) {
+  if (pts.length < 3) return pts.slice();
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], d1 = dist(p0, p1), d2 = dist(p1, p2);
+    if (d1 < 1e-6 || d2 < 1e-6) continue;
+    const rr = Math.min(r, d1 / 2, d2 / 2);
+    const a = [p1[0] + ((p0[0] - p1[0]) * rr) / d1, p1[1] + ((p0[1] - p1[1]) * rr) / d1], b = [p1[0] + ((p2[0] - p1[0]) * rr) / d2, p1[1] + ((p2[1] - p1[1]) * rr) / d2];
+    for (let k = 0; k <= steps; k++) { const t = k / steps, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * p1[0] + t * t * b[0], u * u * a[1] + 2 * u * t * p1[1] + t * t * b[1]]); }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function resample(pts, n) {
+  const L = [0];
+  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i - 1], pts[i]));
+  const tot = L[L.length - 1];
+  if (!tot) return Array.from({ length: n }, () => pts[0].slice());
+  const out = [];
+  let j = 0;
+  for (let k = 0; k < n; k++) {
+    const s = (tot * k) / (n - 1);
+    while (j < pts.length - 2 && L[j + 1] < s) j++;
+    const sg = L[j + 1] - L[j] || 1, t = clamp((s - L[j]) / sg, 0, 1);
+    out.push([lerp(pts[j][0], pts[j + 1][0], t), lerp(pts[j][1], pts[j + 1][1], t)]);
+  }
+  return out;
+}
+const idOf = (P) => (P === HOME ? 'home' : P.id);
+function geoLeg(A, B, r) {
+  let ll;
+  const k = idOf(A) + '>' + idOf(B), kr = idOf(B) + '>' + idOf(A);
+  if (r.mode === 'metro' && r.L && r.L.metro) ll = r.L.metro.geo;
+  else if (CURATED[k]) ll = CURATED[k];
+  else if (CURATED[kr]) ll = CURATED[kr].slice().reverse();
+  else { const dl = B.lat - A.lat, dg = B.lng - A.lng; ll = [[A.lat, A.lng], [(A.lat + B.lat) / 2 - dg * 0.12, (A.lng + B.lng) / 2 + dl * 0.12], [B.lat, B.lng]]; }
+  ll = ll.slice(); ll[0] = [A.lat, A.lng]; ll[ll.length - 1] = [B.lat, B.lng];
+  return resample(roundPts(ll.map((p) => geoXY(p[0], p[1])), 0.12, 4), N_PTS);
+}
+
+let SCENE = null, VIEW = null, TW = null, RAF = 0;
+function scene() {
+  const w = WKS[S.wk], days = wkDays(w), vis = S.filter === 'all' ? days : days.filter((d) => d === S.filter);
+  const st = [];
+  const place = (T) => T.g && hasLoc(T);
+  st.push({ id: 'home', role: 'home', P: HOME, main: 'Home', sub: HOME.place, pri: 70, r: 10 });
+  for (const T of Object.values(THINGS)) {
+    if (!place(T)) continue;
+    const loc = placeOf(T.id);
+    const o = { id: T.id, P: T, main: lbl(T), sub: '', pri: 40, r: 9 };
+    if (loc && vis.includes(loc.iso)) {
+      const P = plan(loc.iso);
+      o.iso = loc.iso; o.lc = lc(loc.iso);
+      if (!loc.b) { const R = P.stops[loc.n - 1]; Object.assign(o, { role: 'stop', n: loc.n, pri: 80, r: 10.5, sub: R ? (R.warnings.length ? R.warnings[0].replace(/^Starts \d\d:\d\d: /, '') : `${hm(R.start)}–${hm(R.end)}`) : '', warn: R && R.warnings.length }); }
+      else { const R = P.branch && P.branch.stops[loc.n - 1]; Object.assign(o, { role: 'b', n: 'B', pri: 66, r: 9.5, sub: R ? `${DAYS[loc.iso].branch.taken ? 'Plan A' : 'Plan B'} · ${hm(R.start)}` : 'Plan B' }); }
+    } else if (loc) {
+      Object.assign(o, { role: 'other', iso: loc.iso, lc: lc(loc.iso), pri: 14, r: 5.5, sub: `${fmtDay(loc.iso)}` });
+    } else if (S.plat) {
+      if (T.visited) Object.assign(o, { role: 'punched', pri: 20, r: 6.5, sub: `punched ${fmtD(T.visited)}` });
+      else if (gone(T)) Object.assign(o, { role: 'missed', pri: 20, r: 6.5, sub: `closed ${fmtD(T.to || T.from)}` });
+      else Object.assign(o, { role: 'prop', pri: 36, r: 7, sub: T.to ? `till ${fmtD(T.to)}` : T.from ? fmtDay(T.from) : 'any day' });
+    } else continue;
+    st.push(o);
+  }
+  st.forEach((o) => { o.g = o.P.g; o.geo = gOf(o.P); if (S.sel && S.sel.t === o.id) { o.sel = true; o.pri = 100; } });
+  const legs = [], used = [];
+  const avoid = (A, B) => st.filter((o) => o.P !== A && o.P !== B).map((o) => o.g);
+  vis.forEach((iso) => {
+    const P = plan(iso), c = lc(iso);
+    const mk = (r, b) => {
+      if (!r.from || !r.to || !place(r.to) || !(r.from === HOME || place(r.from))) return;
+      const oc = octiRoute(r.from.g, r.to.g, avoid(r.from, r.to), used);
+      samplePoly(oc, 0.25).forEach((p) => used.push(p));
+      legs.push({ iso, b, r, c, key: `${iso}|${b ? 1 : 0}|${r.rejoin ? 'rejoin' : r.to.id}`, t: r.rejoin ? 'rejoin' : r.to.id, sch: resample(roundPts(oc, 0.42), N_PTS), geo: geoLeg(r.from, r.to, r) });
+    };
+    P.rows.forEach((r) => r.type === 'leg' && mk(r, false));
+    if (P.branch) P.branch.rows.forEach((r) => r.type === 'leg' && mk(r, true));
+  });
+  const rides = [];
+  if (vis.length === 1) legs.forEach((L) => {
+    if (L.r.mode !== 'metro' || L.b) return;
+    const m = L.r.L.metro, names = [m.rides[0].from, ...m.rides.slice(1).map((x) => x.from), m.rides[m.rides.length - 1].to];
+    names.forEach((n) => { const Sx = MSTN.get(n); if (Sx && !rides.some((q) => q.n === n)) rides.push({ n, geo: geoXY(Sx.lat, Sx.lng) }); });
+  });
+  return { st, legs, rides, vis };
+}
+function mapSize() { const b = $('#mapbox'); return { W: b.clientWidth || 1000, H: b.clientHeight || 600 }; }
+function fitBox(bb, W, H, pad, kmax) {
+  const w = Math.max(bb[2] - bb[0], 1e-6), h = Math.max(bb[3] - bb[1], 1e-6);
+  const k = Math.min((W - pad.l - pad.r) / w, (H - pad.t - pad.b) / h, kmax);
+  return { k, tx: pad.l + (W - pad.l - pad.r - w * k) / 2 - bb[0] * k, ty: pad.t + (H - pad.t - pad.b - h * k) / 2 - bb[1] * k };
+}
+const bbox = (pts) => pts.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+function targetView() {
+  const { W, H } = mapSize();
+  const mob = MOB.matches;
+  const pad = { l: mob ? 40 : 80, r: mob ? 40 : 150, t: mob ? 120 : 110, b: mob ? 40 : 70 };
+  if (S.panel && !mob) pad.r += 380;
+  const core = SCENE.st.filter((o) => ['stop', 'b', 'home'].includes(o.role) || (S.plat && ['prop', 'missed', 'punched'].includes(o.role)));
+  const pts = core.length > 1 ? core : SCENE.st;
+  return { m: S.mode === 'geo' ? 1 : 0, ts: fitBox(bbox(pts.map((o) => o.g)), W, H, pad, 74), tg: fitBox(bbox(pts.map((o) => o.geo)), W, H, pad, 300) };
+}
+const mixT = (a, b, k) => ({ k: lerp(a.k, b.k, k), tx: lerp(a.tx, b.tx, k), ty: lerp(a.ty, b.ty, k) });
+function retarget(animate) {
+  const to = targetView();
+  if (!VIEW || !animate || RM.matches) { cancelAnimationFrame(RAF); TW = null; VIEW = to; drawMap(); return; }
+  TW = { from: { ...VIEW }, to, t0: performance.now(), d: Math.abs(VIEW.m - to.m) > 0.5 ? 950 : 520 };
+  cancelAnimationFrame(RAF);
+  RAF = requestAnimationFrame(step);
+}
+function step(now) {
+  if (!TW) return;
+  const k = ease(clamp((now - TW.t0) / TW.d, 0, 1));
+  VIEW = { m: lerp(TW.from.m, TW.to.m, k), ts: mixT(TW.from.ts, TW.to.ts, k), tg: mixT(TW.from.tg, TW.to.tg, k) };
+  drawMap();
+  if (k < 1) RAF = requestAnimationFrame(step);
+  else TW = null;
+}
+const pd = (pts) => 'M' + pts.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L');
+const charW = () => (S.theme === 'crt' ? 8.2 : 6.9);
+
+function drawMap() {
+  if (!VIEW || !SCENE) return;
+  const { W, H } = mapSize(), v = VIEW, m = v.m, mob = MOB.matches;
+  const PS = (p) => [v.ts.k * p[0] + v.ts.tx, v.ts.k * p[1] + v.ts.ty], PG = (p) => [v.tg.k * p[0] + v.tg.tx, v.tg.k * p[1] + v.tg.ty];
+  const P = (g, geo) => { const a = PS(g), b = PG(geo); return [lerp(a[0], b[0], m), lerp(a[1], b[1], m)]; };
+  let o = '';
+  // the schematic's Beck grid, only on the schematic
+  if (m < 0.99 && v.ts.k > 14) {
+    let gl = '';
+    const i0 = Math.floor(-v.ts.tx / v.ts.k), i1 = Math.ceil((W - v.ts.tx) / v.ts.k), j0 = Math.floor(-v.ts.ty / v.ts.k), j1 = Math.ceil((H - v.ts.ty) / v.ts.k);
+    for (let i = i0; i <= i1; i++) { const x = f1(v.ts.k * i + v.ts.tx); gl += `<path class="gcell${i % 5 ? '' : ' b'}" d="M${x} 0V${H}"/>`; }
+    for (let j = j0; j <= j1; j++) { const y = f1(v.ts.k * j + v.ts.ty); gl += `<path class="gcell${j % 5 ? '' : ' b'}" d="M0 ${y}H${W}"/>`; }
+    o += `<g opacity="${f1(1 - m)}" pointer-events="none">${gl}</g>`;
+  }
+  // the survey: graticule, river, parks, roads, the real metro, districts
+  if (m > 0.01) {
+    let u = '';
+    const lat0 = LAT0 - (v.tg.ty - H) / (v.tg.k * KY) * -1, lat1 = LAT0 + v.tg.ty / (v.tg.k * KY);
+    const lng0 = LNG0 + -v.tg.tx / (v.tg.k * KX), lng1 = LNG0 + (W - v.tg.tx) / (v.tg.k * KX);
+    const mn = 1 / 60;
+    for (let a = Math.ceil(Math.min(lat0, lat1) / mn) * mn; a <= Math.max(lat0, lat1); a += mn) {
+      const y = f1(PG(geoXY(a, LNG0))[1]);
+      if (y < 0 || y > H) continue;
+      const tm = Math.round(a * 60);
+      u += `<path class="grat" d="M0 ${y}H${W}"/><text class="gratt" x="6" y="${y - 4}">${Math.floor(tm / 60)}°${pad(tm % 60)}′N</text>`;
+    }
+    for (let a = Math.ceil(lng0 / mn) * mn; a <= lng1; a += mn) {
+      const x = f1(PG(geoXY(LAT0, a))[0]);
+      if (x < 0 || x > W) continue;
+      const tm = Math.round(a * 60);
+      u += `<path class="grat" d="M${x} 0V${H}"/><text class="gratt" x="${x + 4}" y="${H - 8}">${Math.floor(tm / 60)}°${pad(tm % 60)}′E</text>`;
+    }
+    CITY.parks.forEach((p) => (u += `<path class="park" d="${pd(p.map((q) => PG(geoXY(q[0], q[1]))))}Z"/>`));
+    const rw = clamp(v.tg.k * 0.05, 2.5, 7);
+    CITY.roads.forEach((p) => { const d = pd(p.map((q) => PG(geoXY(q[0], q[1])))); u += `<path class="road-o" d="${d}" style="stroke-width:${f1(rw + 2)}px"/><path class="road-i" d="${d}" style="stroke-width:${f1(rw)}px"/>`; });
+    const rv = CITY.river.map((q) => PG(geoXY(q[0], q[1]))), rd = pd(rv);
+    u += `<path class="river o" d="${rd}" style="stroke-width:${f1(clamp(v.tg.k * 0.32, 14, 60))}px"/><path class="river i" d="${rd}" style="stroke-width:2px"/>`;
+    const rl = rv[5];
+    if (rl && rl[0] > 20 && rl[0] < W - 20 && rl[1] > 20 && rl[1] < H - 20) u += `<text class="rivt" transform="translate(${f1(rl[0] + 14)} ${f1(rl[1])}) rotate(-62)">Yamuna</text>`;
+    for (const [k, L] of Object.entries(MET)) {
+      u += `<path class="mnet" d="${pd(L.st.map((q) => PG(geoXY(q.lat, q.lng))))}" style="stroke:${MLINE[k].c}"/>`;
+      if (v.tg.k > 140) L.st.forEach((q) => { const p = PG(geoXY(q.lat, q.lng)); if (p[0] > -5 && p[0] < W + 5 && p[1] > -5 && p[1] < H + 5) u += `<circle class="mst" cx="${f1(p[0])}" cy="${f1(p[1])}" r="2"/>`; });
+    }
+    CITY.areas.forEach(([n, a, b]) => { const p = PG(geoXY(a, b)); if (p[0] > 60 && p[0] < W - 60 && p[1] > 40 && p[1] < H - 30) u += `<text class="area" x="${f1(p[0])}" y="${f1(p[1])}">${esc(n)}</text>`; });
+    o += `<g opacity="${m.toFixed(3)}" pointer-events="none">${u}</g>`;
+  }
+  // legs
+  const single = SCENE.vis.length === 1;
+  let cas = '', lines = '', chips = '';
+  const boxes = [];
+  SCENE.legs.forEach((L) => {
+    const pts = L.sch.map((s, i) => P(s, L.geo[i])), d = pd(pts), mode = L.r.mode;
+    const w = L.b ? 3.6 : mode === 'metro' ? 8 : mode === 'walk' ? 4 : 5;
+    cas += `<path class="leg-c" d="${d}" style="stroke-width:${w + 5}px"/>`;
+    lines += `<g style="--lc:${L.c}"><path class="leg ${L.b ? 'pb' : mode}" d="${d}"/>${mode === 'metro' && !L.b ? `<path class="leg-in" d="${d}"/>` : ''}`;
+    if (single) lines += `<path class="leg-hit" data-act="mode" data-iso="${L.iso}" data-t="${L.t}" data-b="${L.b ? 1 : ''}" d="${d}"><title>${MODE[mode]} ${L.r.mins} min. Change how you get there</title></path>`;
+    lines += '</g>';
+    const len = dist(pts[0], pts[pts.length - 1]);
+    if (single && len > 50 && mode !== 'unknown') {
+      const mid = pts[Math.floor(pts.length / 2)], t = String(L.r.mins), cw = 28 + t.length * 7.2;
+      chips += `<g class="lchip" style="--lc:${L.c}" data-act="mode" data-iso="${L.iso}" data-t="${L.t}" data-b="${L.b ? 1 : ''}" transform="translate(${f1(mid[0])} ${f1(mid[1])})"><rect x="${f1(-cw / 2)}" y="-10" width="${f1(cw)}" height="20"/><use href="#i-${MODE_IC[mode]}" x="${f1(-cw / 2 + 4)}" y="-7" width="14" height="14" style="fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round"/><text x="${f1(-cw / 2 + 20)}" y="4">${t}</text></g>`;
+      boxes.push([mid[0] - cw / 2, mid[1] - 10, mid[0] + cw / 2, mid[1] + 10]);
+    }
+  });
+  o += `<g pointer-events="none">${cas}</g>${lines}${chips}`;
+  // metro stations you board and leave at, named on the survey
+  if (m > 0.35) SCENE.rides.forEach((r) => { const p = PG(r.geo); o += `<g opacity="${f1(m)}" pointer-events="none"><rect class="ride" x="${f1(p[0] - 4)}" y="${f1(p[1] - 4)}" width="8" height="8"/><text class="ridet" x="${f1(p[0] + 8)}" y="${f1(p[1] - 7)}">${esc(r.n)} stn</text></g>`; });
+  // stations and labels
+  const order = { other: 0, punched: 1, missed: 1, prop: 2, b: 3, home: 4, stop: 5 };
+  const stns = SCENE.st.slice().sort((a, b) => order[a.role] - order[b.role]);
+  let so = '';
+  const circles = [];
+  stns.forEach((s) => { const [x, y] = P(s.g, s.geo); s.x = x; s.y = y; circles.push([x - s.r - 2, y - s.r - 2, x + s.r + 2, y + s.r + 2, s]); });
+  stns.forEach((s) => {
+    const { x, y } = s;
+    if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+    const sel = s.sel ? ' sel' : '';
+    const st = s.lc ? ` style="--lc:${s.lc}"` : '';
+    const halo = s.sel ? `<circle class="halo" r="${s.r + 7}"/>` : '';
+    const tr = `transform="translate(${f1(x)} ${f1(y)})"`;
+    if (s.role === 'home') so += `<g class="stn home" data-act="home" ${tr}><title>Home, ${esc(HOME.place)}</title><circle class="o" r="10"/><path class="x" d="M0 -6.5L6 4H-6Z"/></g>`;
+    else if (s.role === 'stop') so += `<g class="stn${sel}" data-act="stop" data-iso="${s.iso}" data-t="${s.id}"${st} ${tr}>${halo}<circle class="o" r="${s.r}"/><text class="n" y="3.6">${s.n}</text></g>`;
+    else if (s.role === 'b') so += `<g class="stn b${sel}" data-act="stop" data-iso="${s.iso}" data-t="${s.id}" data-b="1"${st} ${tr}>${halo}<circle class="o" r="${s.r}"/><text class="n" y="3.6">B</text></g>`;
+    else if (s.role === 'other') so += `<g class="stn other" data-act="stop" data-iso="${s.iso}" data-t="${s.id}"${st} ${tr}><title>${esc(s.main)}, ${esc(s.sub)}</title><circle class="o" r="${s.r}"/></g>`;
+    else if (s.role === 'missed') so += `<g class="stn missed" data-act="item" data-t="${s.id}" ${tr}>${halo}<circle class="o" r="${s.r}"/><path class="x" d="M-4 -4L4 4M4 -4L-4 4"/></g>`;
+    else if (s.role === 'punched') so += `<g class="stn punched" data-act="item" data-t="${s.id}" ${tr}>${halo}<circle class="o" r="${s.r}"/><path class="x" d="M-3 0l2 2.4 4-4.4"/></g>`;
+    else so += `<g class="stn prop${sel}" data-act="item" data-t="${s.id}" ${tr}>${halo}<circle class="o" r="${s.r}"/></g>`;
+  });
+  // label placement: the first clear spot round each station
+  const placed = boxes.slice();
+  const hit = (b, self) => placed.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) || circles.some((c) => c[4] !== self && b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || b[0] < 4 || b[2] > W - 4 || b[1] < 4 || b[3] > H - 4;
+  let lo = '';
+  stns.slice().sort((a, b) => b.pri - a.pri).forEach((s) => {
+    if (s.role === 'other' || s.x < 0 || s.y < 0 || s.x > W || s.y > H) return;
+    const cw = charW(), sub = (m > 0.5 || s.role === 'stop' || s.role === 'b' || s.sel) ? s.sub : (s.role === 'prop' ? '' : s.sub);
+    const w1 = s.main.length * cw + 4, w2 = sub ? sub.length * 6.4 + 4 : 0, w = Math.max(w1, w2), hh = sub ? 30 : 17, r = s.r;
+    const C = [
+      ['E', s.x + r + 6, s.y - 9, 'start'], ['W', s.x - r - 6 - w, s.y - 9, 'end'],
+      ['S', s.x - w / 2, s.y + r + 3, 'middle'], ['N', s.x - w / 2, s.y - r - 3 - hh, 'middle'],
+      ['NE', s.x + r * 0.7 + 4, s.y - r * 0.7 - hh, 'start'], ['SW', s.x - r * 0.7 - 4 - w, s.y + r * 0.7, 'end'],
+      ['SE', s.x + r * 0.7 + 4, s.y + r * 0.7, 'start'], ['NW', s.x - r * 0.7 - 4 - w, s.y - r * 0.7 - hh, 'end'],
+    ];
+    let pick = null;
+    for (const c of C) { const b = [c[1], c[2], c[1] + w, c[2] + hh]; if (!hit(b, s)) { pick = c; break; } }
+    if (!pick) { if (s.pri < 60) return; pick = C[0]; }
+    const b = [pick[1], pick[2], pick[1] + w, pick[2] + hh];
+    placed.push(b);
+    const ax = pick[3] === 'start' ? b[0] + 2 : pick[3] === 'end' ? b[2] - 2 : (b[0] + b[2]) / 2;
+    const cls = s.role === 'prop' || s.role === 'missed' || s.role === 'punched' ? ' prop' : '';
+    lo += `<text class="lab1${cls}" x="${f1(ax)}" y="${f1(b[1] + 13)}" text-anchor="${pick[3]}" pointer-events="none">${esc(s.main)}</text>`;
+    if (sub) lo += `<text class="lab2${s.warn ? ' w' : ''}" x="${f1(ax)}" y="${f1(b[1] + 26)}" text-anchor="${pick[3]}" pointer-events="none">${esc(sub)}</text>`;
+  });
+  o += so + lo;
+  // north point and scale bar come in with the survey; the schematic says so
+  if (m > 0.02) {
+    const nx = W - (mob ? 34 : 54), ny = mob ? 108 : 64;
+    o += `<g class="north" opacity="${f1(m)}" transform="translate(${nx} ${ny})" pointer-events="none"><path class="cl" d="M0 -30V30M-30 0H30"/><circle class="ring" r="20"/><path class="a1" d="M0 -17L5 4L0 1Z"/><path class="a2" d="M0 -17L-5 4L0 1Z"/><text y="-23">N</text></g>`;
+    const kmPx = v.tg.k, nice = [0.25, 0.5, 1, 2, 5].find((q) => q * kmPx > 90) || 5, L = nice * kmPx;
+    const bx = 16, by = H - 26;
+    o += `<g class="sbar" opacity="${f1(m)}" transform="translate(${bx} ${by})" pointer-events="none"><rect class="k" x="0" y="0" width="${f1(L / 4)}" height="5"/><rect class="w" x="${f1(L / 4)}" y="0" width="${f1(L / 4)}" height="5"/><rect class="k" x="${f1(L / 2)}" y="0" width="${f1(L / 2)}" height="5"/>
+      <text x="0" y="-5">0</text><text x="${f1(L / 2)}" y="-5">${nice / 2}</text><text x="${f1(L)}" y="-5">${nice} km</text></g>`;
+  }
+  if (m < 0.98) o += `<text class="nts" x="16" y="${H - 16}" opacity="${f1(1 - m)}">DIAGRAM · NOT TO SCALE</text>`;
+  // the tracing sheet being slid across mid-morph
+  const sm = Math.sin(Math.PI * m);
+  if (sm > 0.02) o += `<rect class="film" x="0" y="0" width="${f1(W * m)}" height="${H}" opacity="${f1(sm * 0.22)}"/><path class="grat" d="M${f1(W * m)} 0V${H}" opacity="${f1(sm)}" style="stroke-dasharray:none;stroke:var(--np)"/>`;
+  $('#map').setAttribute('viewBox', `0 0 ${W} ${H}`);
+  $('#map').innerHTML = o;
+  const tag = $('#mtag');
+  if (tag) tag.innerHTML = m > 0.5 ? `<span>PLAN 02</span><span><b>SURVEY</b> · north up · ${W > 0 ? '1 km = ' + Math.round(v.tg.k) + ' px' : ''}</span>` : `<span>PLAN 02</span><span><b>SCHEMATIC</b> · 45° · not to scale</span>`;
+}
+
+function renderMap(animate) {
+  const w = WKS[S.wk], days = wkDays(w);
+  if (S.filter !== 'all' && !days.includes(S.filter)) S.filter = 'all';
+  const pr = (k) => (k ? 'true' : 'false');
+  $('#mctl').innerHTML = `<div class="mbox"><span class="lab">Drawing</span><div class="seg">
+      <button data-act="morph" data-m="schem" aria-pressed="${pr(S.mode === 'schem')}">${ic('schem')}Schematic</button>
+      <button data-act="morph" data-m="geo" aria-pressed="${pr(S.mode === 'geo')}">${ic('survey')}Survey</button></div></div>
+    <div class="mbox"><span class="lab">Layers</span>
+      <button class="chip" data-act="filter" data-f="all" aria-pressed="${pr(S.filter === 'all')}">Whole weekend</button>
+      ${days.map((iso) => `<button class="chip" data-act="filter" data-f="${iso}" aria-pressed="${pr(S.filter === iso)}"><span class="sw${DAYS[iso].stops.length ? '' : ' e'}" style="--c:${lc(iso)}"></span>${DOW[dow(iso)]} <small>${+iso.slice(8)}</small></button>`).join('')}
+      <button class="chip" data-act="plat" aria-pressed="${pr(S.plat)}">${ic('platform')}Platform</button></div>`;
+  SCENE = scene();
+  const note = $('#mapnote');
+  const empty = !SCENE.legs.length && !SCENE.st.some((o) => o.role === 'stop');
+  note.hidden = !empty;
+  note.textContent = empty ? 'No stations drawn on this layer yet.' : '';
+  retarget(animate);
+  renderStrip();
+}
+
+/* The plan-and-profile strip: the selected day along time, Plan B as a
+   turnout, the profile (metro runs below ground), chainage in km. */
+function renderStrip() {
+  const el = $('#strip'), w = WKS[S.wk];
+  const W = el.clientWidth || $('#views').clientWidth || 1000;
+  if (S.filter === 'all') {
+    const ds = wkDays(w), ps = ds.map(plan);
+    const n = ps.reduce((a, p) => a + p.stops.length, 0), tr = ps.reduce((a, p) => a + p.transit, 0);
+    el.innerHTML = `<div class="strip-h"><h2>Plan and profile<small>${esc(w.label)} · ${wkRange(w)}</small></h2><div class="stats"><span><b>${ds.length}</b> lines</span><span><b>${n}</b> stations</span><span><b>${dur(tr)}</b> moving</span></div><div class="r"><span class="muted" style="font-style:italic">Pick a line for its profile</span></div></div>` + buildAll(ds, W);
+    return;
+  }
+  const iso = S.filter, P = plan(iso), L = lineOf(iso);
+  el.innerHTML = `<div class="strip-h" style="--c:${lc(iso)}"><span class="badge"><span class="pen"></span>${L.name} line</span><h2>${DOWL[dow(iso)]}<small>${fmtD(iso)}</small></h2>
+    <div class="stats">${P.stops.length ? `<span><b>${P.stops.length}</b> stations</span><span><b>${dur(P.transit)}</b> moving</span><span><b>${dur(P.free)}</b> clear</span><span><b>${P.km.toFixed(1)}</b> km</span>${P.warns ? `<span class="w">${P.warns} clash${P.warns > 1 ? 'es' : ''}</span>` : ''}` : '<span>No stations yet</span>'}</div>
+    <div class="r"><span class="caps muted">Set off</span><span class="stepper"><button data-act="leave" data-iso="${iso}" data-d="-5" aria-label="5 minutes earlier">${ic('minus')}</button><b>${hm(P.leave)}</b><button data-act="leave" data-iso="${iso}" data-d="5" aria-label="5 minutes later">${ic('plus')}</button></span>
+    <button class="btn sm" data-act="jump" data-iso="${iso}">${ic('lines')}Lines</button></div></div>` + (P.stops.length ? buildProfile(iso, W) : '');
+}
+function buildProfile(iso, W) {
+  const P = plan(iso), B = P.branch, mob = MOB.matches;
+  const L0 = mob ? 54 : 156, R0 = 18;
+  let t0 = Math.floor((P.leave - 10) / 60) * 60, t1 = Math.ceil((Math.max(P.end, B ? B.end : 0) + 15) / 60) * 60;
+  if (t1 - t0 < 360) t1 = t0 + 360;
+  const X = (t) => f1(L0 + ((t - t0) / (t1 - t0)) * (W - L0 - R0));
+  const yP = 54, yB = 106, yG = B ? 158 : 108, yC = yG + 42, H = yC + 12;
+  let s = '';
+  const band = (y, a, b) => `<text class="band" x="12" y="${y}">${a}</text>${b && !mob ? `<text class="band2" x="12" y="${y + 14}">${b}</text>` : ''}`;
+  s += band(yP + 3, 'Plan', 'the day along time') + band(yG + 3, 'Profile', 'metro runs below ground') + band(yC + 3, mob ? 'km' : 'Chainage, km');
+  s += `<path class="sep" d="M0 ${yG - 22}H${W}M0 ${yC - 16}H${W}"/>`;
+  const every = (W - L0) / ((t1 - t0) / 60) < 52 ? 2 : 1;
+  for (let t = t0; t <= t1; t += 60) { const x = X(t); s += `<path class="hr" d="M${x} 22V${H - 2}"/>`; if (((t - t0) / 60) % every === 0) s += `<text class="hrt" x="${x}" y="14">${pad((t / 60) % 24)}:00</text>`; }
+  const lane = (rows, y, b) => {
+    let o = '';
+    rows.forEach((r) => {
+      if (r.type === 'leg') {
+        const a = X(r.start), e = X(r.end), mid = f1((a + e) / 2), t = r.rejoin ? 'rejoin' : r.to.id;
+        o += `<g class="legg" data-act="mode" data-iso="${iso}" data-t="${t}" data-b="${b ? 1 : ''}"><title>${MODE[r.mode]} ${r.mins} min to ${esc(lbl(r.to))}</title><rect x="${a}" y="${y - 12}" width="${Math.max(4, e - a)}" height="24" fill="transparent"/>`;
+        o += r.mode === 'metro' && !b ? `<path class="tl metro" d="M${a} ${y - 2.5}H${e}M${a} ${y + 2.5}H${e}"/>` : `<path class="tl ${b ? 'pb' : r.mode}" d="M${a} ${y}H${e}"/>`;
+        if (e - a > 24) o += `<text class="lt" x="${mid}" y="${y - 7}">${r.mins}m</text>`;
+        o += '</g>';
+      } else if (r.type === 'free') {
+        const a = X(r.start), e = X(r.end);
+        o += `<rect class="hz" x="${a}" y="${y - 5}" width="${Math.max(0, e - a)}" height="10"/><path class="tl" d="M${a} ${y}H${e}" style="stroke-width:1;opacity:.6"/>`;
+        if (e - a > 92) o += `<text class="lt" x="${f1((a + e) / 2)}" y="${y - 9}">CLEAR ${dur(r.mins)}</text>`;
+      } else {
+        const a = X(r.start), e = X(r.end), wd = e - a, T = r.T;
+        o += `<g class="stopg${isSel(iso, T.id, b) ? ' sel' : ''}" data-act="stop" data-iso="${iso}" data-t="${T.id}" data-b="${b ? 1 : ''}"><title>${esc(T.title)}, ${hm(r.start)}–${hm(r.end)}</title><rect class="box${b ? ' b' : ''}" x="${a}" y="${y - 13}" width="${Math.max(6, wd)}" height="26"/>`;
+        const name = lbl(T), fit = Math.floor((wd - 10) / (S.theme === 'crt' ? 7.6 : 6.3));
+        if (fit >= 4) o += `<text class="bt" x="${f1(a + 5)}" y="${y + 4.5}">${esc(name.length > fit ? name.slice(0, fit - 1) + '…' : name)}</text>`;
+        else o += `<circle class="bal" cx="${f1(a + wd / 2)}" cy="${y - 20}" r="7"/><text class="baln" x="${f1(a + wd / 2)}" y="${y - 16.8}">${b ? 'B' : r.n}</text>`;
+        if (wd > 36) o += `<text class="bt2" x="${a}" y="${y + 25}">${hm(r.start)}</text>`;
+        o += '</g>';
+      }
+    });
+    return o;
+  };
+  s += `<path class="buf" d="M${X(P.leave)} ${yP - 9}V${yP + 9}"/><path class="buf" d="M${X(P.end)} ${yP - 9}V${yP + 9}"/>`;
+  s += lane(P.rows, yP, false);
+  if (B) {
+    const db = DAYS[iso].branch, xf = +X(B.forkEnd), xr = +X(B.R.start);
+    s += `<path class="tl pb" d="M${xf} ${yP}L${xf + 14} ${yB}H${xr - 14}L${xr} ${yP}"/>`;
+    s += lane(B.rows, yB, true);
+    s += `<path class="tick" d="M${X(B.arrive)} ${yB - 6}V${yB + 6}"/>`;
+    if (+X(B.R.start) - +X(B.arrive) > 70) s += `<text class="lt" x="${f1((+X(B.arrive) + xr) / 2)}" y="${yB + 16}">waits ${dur(B.R.start - B.arrive)}</text>`;
+    s += `<text class="band" x="12" y="${yB - 8}">${db.taken ? 'Plan A' : 'Plan B'}</text>${mob ? '' : `<text class="band2" x="12" y="${yB + 6}">${esc(db.taken ? db.alt : db.cond)}</text>`}`;
+    const bw = mob ? 40 : 104;
+    s += `<g class="pbb" data-act="planb" data-iso="${iso}" transform="translate(12 ${yB + (mob ? 2 : 14)})"><rect width="${bw}" height="20"/><text x="${bw / 2}" y="14">${mob ? 'TAKE' : db.taken ? 'BACK TO PLAN A' : 'TAKE PLAN B'}</text></g>`;
+  }
+  // profile: the ground, stations as buildings, metro in tunnel
+  const g0 = X(P.leave), g1 = X(P.end);
+  let gh = '';
+  for (let x = +g0 + 4; x < +g1; x += 8) gh += `M${f1(x)} ${yG}l-5 6`;
+  s += `<path class="gh" d="${gh}"/><path class="gl" d="M${g0} ${yG}H${g1}"/>`;
+  P.rows.forEach((r) => {
+    const a = +X(r.start), e = +X(r.end);
+    if (r.type === 'leg') {
+      if (r.mode === 'metro') s += `<path class="tun" d="M${a} ${yG}L${a + 6} ${yG + 10}H${e - 6}L${e} ${yG}"/><path class="tun" d="M${a + 6} ${yG + 18}H${e - 6}"/>`;
+      else if (r.mode === 'walk') { let t = ''; for (let x = a + 2; x < e; x += 5) t += `M${f1(x)} ${yG}v-4`; s += `<path class="ft" style="stroke:${lc(iso)}" d="${t}"/>`; }
+      else if (r.mode === 'road') s += `<path class="rd" style="stroke:${lc(iso)}" d="M${a} ${yG - 2}H${e}"/>`;
+    } else if (r.type === 'stop') s += `<rect class="bld" x="${a}" y="${yG - 12}" width="${Math.max(3, e - a)}" height="12"/>`;
+  });
+  // chainage
+  s += `<path class="tick" d="M${X(P.leave)} ${yC - 12}V${yC - 6}"/><text class="cl" x="${X(P.leave)}" y="${yC + 4}">0.0</text>`;
+  let lastX = +X(P.leave);
+  P.stops.forEach((r) => { const x = +X(r.arrive); s += `<path class="tick" d="M${x} ${yC - 12}V${yC - 6}"/>`; if (x - lastX > 30) { s += `<text class="cl" x="${x}" y="${yC + 4}">${r.km.toFixed(1)}</text>`; lastX = x; } });
+  if (S.preview && iso === PREVIEW.iso) { const x = X(PREVIEW.min); s += `<path class="now" d="M${x} 20V${H}"/><text class="nowt" x="${+x + 4}" y="30">NOW</text>`; }
+  return `<svg id="prof" class="pp trk" viewBox="0 0 ${W} ${H}" height="${H}" style="--lc:${lc(iso)}" aria-label="Plan and profile of ${fmtDay(iso)}">${s}</svg>`;
+}
+function buildAll(ds, W) {
+  const mob = MOB.matches, L0 = mob ? 70 : 156, R0 = 18;
+  let t0 = Infinity, t1 = -Infinity;
+  ds.forEach((d) => { const P = plan(d); if (!P.stops.length) return; t0 = Math.min(t0, P.leave); t1 = Math.max(t1, P.end, P.branch ? P.branch.end : 0); });
+  if (t0 === Infinity) { t0 = 480; t1 = 1320; }
+  t0 = Math.floor((t0 - 10) / 60) * 60; t1 = Math.ceil((t1 + 10) / 60) * 60;
+  const X = (t) => f1(L0 + ((t - t0) / (t1 - t0)) * (W - L0 - R0));
+  const H = 30 + ds.length * 46;
+  let s = '';
+  const every = (W - L0) / ((t1 - t0) / 60) < 52 ? 2 : 1;
+  for (let t = t0; t <= t1; t += 60) { const x = X(t); s += `<path class="hr" d="M${x} 20V${H}"/>`; if (((t - t0) / 60) % every === 0) s += `<text class="hrt" x="${x}" y="14">${pad((t / 60) % 24)}:00</text>`; }
+  ds.forEach((iso, i) => {
+    const P = plan(iso), y = 42 + i * 46, c = lc(iso);
+    s += `<g style="--lc:${c}"><g class="rowh" data-act="filter" data-f="${iso}"><rect x="0" y="${y - 18}" width="${L0 - 8}" height="36" fill="transparent"/><path class="tl road" d="M12 ${y}H30"/><text class="bt" x="38" y="${y + 4}">${DOW[dow(iso)]} ${+iso.slice(8)}${mob ? '' : ' · ' + lineOf(iso).name}</text></g>`;
+    if (!P.stops.length) s += `<text class="band2" x="${L0}" y="${y + 4}">empty line</text>`;
+    P.rows.forEach((r) => {
+      const a = +X(r.start), e = +X(r.end);
+      if (r.type === 'leg') s += `<path class="tl ${r.mode === 'metro' ? 'road' : r.mode}" d="M${a} ${y}H${e}"/>`;
+      else if (r.type === 'free') s += `<path class="tl" d="M${a} ${y}H${e}" style="stroke-width:1;opacity:.6"/>`;
+      else s += `<g class="stopg" data-act="stop" data-iso="${iso}" data-t="${r.T.id}"><title>${esc(r.T.title)}, ${hm(r.start)}–${hm(r.end)}</title><rect class="box" x="${a}" y="${y - 10}" width="${Math.max(6, e - a)}" height="20"/>${e - a > 16 ? `<text class="baln" x="${f1((a + e) / 2)}" y="${y + 3.5}">${r.n}</text>` : ''}</g>`;
+    });
+    if (P.branch) { const xf = +X(P.branch.forkEnd), xr = +X(P.branch.R.start); s += `<path class="tl pb" d="M${xf} ${y + 10}L${xf + 8} ${y + 18}H${xr - 8}L${xr} ${y + 10}" style="stroke-width:1.6"/><text class="lt" x="${xf + 14}" y="${y + 28}" style="text-anchor:start">B</text>`; }
+    if (S.preview && iso === PREVIEW.iso) { const x = X(PREVIEW.min); s += `<path class="now" d="M${x} ${y - 16}V${y + 16}"/>`; }
+    s += '</g>';
+  });
+  return `<svg id="prof" class="pp trk" viewBox="0 0 ${W} ${H}" height="${H}" aria-label="All lines of the weekend along time">${s}</svg>`;
+}
+
+/* =========================================================================
+   Sheet 03: the Platform, as a schedule of parts
+   ========================================================================= */
+function platformGroups() {
+  const w = WKS[S.wk], days = wkCand(w);
+  const list = Object.values(THINGS).filter((T) => onPlatform(T) && (S.kind === 'all' || T.kind === S.kind));
+  return [
+    [`Works ${w.label.toLowerCase()}`, list.filter((T) => !gone(T) && (T.from || T.to) && days.some((d) => availableOn(T, d)))],
+    ['Later on', list.filter((T) => !gone(T) && (T.from || T.to) && !days.some((d) => availableOn(T, d)))],
+    ['Whenever', list.filter((T) => !T.from && !T.to)],
+    ['Missed the train', list.filter((T) => gone(T))],
+  ];
+}
+function renderPlatform() {
+  const el = $('#v-platform'), keep = el.scrollTop;
+  const groups = platformGroups();
+  const punched = Object.values(THINGS).filter((T) => T.visited).sort((a, b) => b.visited.localeCompare(a.visited));
+  let n = 0;
+  const row = (T) => {
+    n++;
+    const g = gone(T), pl = placeOf(T.id), stay = T.mins || (kindOf(T).fixed && T.start && T.end ? toMin(T.end) - toMin(T.start) : kindOf(T).mins);
+    const tag = pl && pl.b ? `<span class="tagb" style="--c:${lc(pl.iso)}">${DAYS[pl.iso].branch.taken ? 'Plan A' : 'Plan B'} · ${fmtDay(pl.iso)}</span><br>` : '';
+    const act = T.visited ? `<button class="btn sm ghost" data-act="punch" data-t="${T.id}">Unpunch</button>` : g ? `<button class="btn sm ghost" data-act="letgo" data-t="${T.id}">${ic('letgo')}Let it go</button>` : `<button class="btn sm" data-act="boardpop" data-t="${T.id}">${ic('board')}Board</button>`;
+    return `<tr class="it-row${g ? ' gone' : ''}${T.visited ? ' punched' : ''}">
+      <td class="mk"><span class="balloon" style="width:auto;min-width:26px;padding:0 4px;border-radius:12px">P${n}</span></td>
+      <td class="it"><div class="ti">${ic(kindIc(T))}<button data-act="item" data-t="${T.id}"><span>${esc(T.title)}</span></button></div>${T.notes ? `<div class="nt">${esc(T.notes)}</div>` : ''}</td>
+      <td class="kd">${kindOf(T).label}</td>
+      <td class="loc">${T.place ? esc(T.place) : '<i>no place yet</i>'}</td>
+      <td class="wh">${esc(T.visited ? 'punched ' + fmtDay(T.visited) : whenText(T))}</td>
+      <td class="sy">${dur(stay)}</td>
+      <td class="ac">${tag}${act}</td></tr>`;
+  };
+  let body = '';
+  groups.forEach(([title, items]) => { if (items.length) body += `<tr class="grp"><td colspan="7">${esc(title)}<span>${items.length}</span></td></tr>` + items.map(row).join(''); });
+  if (punched.length) {
+    body += `<tr class="grp"><td colspan="7"><button data-act="punched" aria-expanded="${S.showPunched}">Punched tickets<span>${punched.length} · ${S.showPunched ? 'hide' : 'show'}</span></button></td></tr>`;
+    if (S.showPunched) body += punched.map(row).join('');
+  }
+  const kinds = [['all', 'All'], ...Object.entries(KINDS).map(([k, v]) => [k, v.label])];
+  el.innerHTML = `<div class="pf-head"><h1>Sheet 03 · Schedule<b>On the platform</b></h1><p>Everything you want to get to, waiting for a line.</p>
+      <form class="quick" id="quick"><input name="q" placeholder="Heard about something? Name it or paste a link…" aria-label="Add something"><button class="btn pri" type="submit">${ic('plus')}Add</button></form></div>
+    <div class="kinds" role="radiogroup" aria-label="Show">${kinds.map(([k, l]) => `<button class="chip" role="radio" aria-checked="${S.kind === k}" data-act="kind" data-k="${k}">${k !== 'all' ? ic(k) : ''}${l}</button>`).join('')}</div>
+    <table class="sched"><thead><tr><th>Mark</th><th>Item</th><th>Kind</th><th>Location</th><th>Available</th><th>Stay</th><th style="text-align:right;padding-right:22px">Action</th></tr></thead><tbody>${body || '<tr><td colspan="7" style="padding:30px 22px;font-style:italic">The platform is empty. Name something above, or tap Add.</td></tr>'}</tbody></table>
+    <p class="pf-foot">Boarding puts an item at the end of a line. Reorder it from its detail.</p>`;
+  el.scrollTop = keep;
+}
+
+/* =========================================================================
+   Detail callout (the panel): DETAIL n, headed by GET THERE | START | LEAVE
+   ========================================================================= */
+function closePanel() { S.panel = null; S.sel = null; }
+function renderPanel() {
+  const el = $('#panel'), p = S.panel;
+  let h = '';
+  if (p && p.type === 'stop') h = panelStop(p.iso, p.t, p.b);
+  else if (p && p.type === 'item') h = panelItem(p.t);
+  else if (p && p.type === 'form') h = panelForm(p.t, p.iso, p.draft);
+  else if (p && p.type === 'addstop') h = panelAddStop(p.iso);
+  if (p && !h) { closePanel(); }
+  const open = !!(p && h);
+  if (open) el.innerHTML = h;
+  el.classList.toggle('open', open);
+  $('#scrim').classList.toggle('on', open && MOB.matches);
+}
+function head(top, bottom, kicker, title) {
+  return `<header class="dt-h"><span class="bubble" aria-hidden="true"><span>${top}</span><small>${bottom}</small></span>
+    <div class="ttl"><span class="caps">${kicker}</span><span class="mono" style="font-size:12.5px">${title}</span></div>
+    <button class="x" data-act="close" aria-label="Close">${ic('close')}</button></header>`;
+}
+function stepper(act, attrs, label, val) {
+  return `<span class="stepper"><button data-act="${act}" ${attrs} data-d="-15" aria-label="15 minutes less">${ic('minus')}</button><b>${val}</b><button data-act="${act}" ${attrs} data-d="15" aria-label="15 minutes more">${ic('plus')}</button></span>`;
+}
+function detailDrawing(r, iso) {
+  const li = r.legIn, legM = li ? li.mins : 0, wait = r.wait, stay = r.mins, tot = legM + wait + stay || 1;
+  const W = 400, x0 = 14, x1 = 386, span = x1 - x0;
+  let a = x0, wl = li ? Math.max(46, (legM / tot) * span) : 0, ww = wait ? Math.max(40, (wait / tot) * span) : 0;
+  const ws = Math.max(80, span - wl - ww);
+  const k = span / (wl + ww + ws); wl *= k; ww *= k;
+  const y = 44;
+  let s = '';
+  if (li) {
+    s += li.mode === 'metro' ? `<path class="tl metro" d="M${f1(a)} ${y - 3}H${f1(a + wl)}M${f1(a)} ${y + 3}H${f1(a + wl)}"/>` : `<path class="tl ${li.mode}" d="M${f1(a)} ${y}H${f1(a + wl)}"/>`;
+    s += `<text class="lt" x="${f1(a + wl / 2)}" y="${y - 12}">${MODE[li.mode].toUpperCase()} ${legM}m</text>`;
+    s += dimH(a, a + wl, y + 30, `${legM}`);
+    a += wl;
+  }
+  if (wait) { s += `<rect class="hz" x="${f1(a)}" y="${y - 6}" width="${f1(ww)}" height="12"/><path class="tl wait" d="M${f1(a)} ${y}H${f1(a + ww)}"/><text class="lt" x="${f1(a + ww / 2)}" y="${y - 12}">CLEAR</text>` + dimH(a, a + ww, y + 30, `${wait}`); a += ww; }
+  s += `<rect class="sbox" x="${f1(a)}" y="${y - 14}" width="${f1(x1 - a)}" height="28"/><text class="bt" x="${f1(a + 8)}" y="${y + 5}">${esc(lbl(r.T))}</text>` + dimH(a, x1, y + 30, dur(stay));
+  s += `<text class="bt2" x="${x0}" y="12">${li ? hm(li.start) : hm(r.arrive)}</text><text class="bt2" x="${f1(a)}" y="12" text-anchor="middle">${hm(r.start)}</text><text class="bt2" x="${x1}" y="12" text-anchor="end">${hm(r.end)}</text>`;
+  return `<svg class="ddraw trk pp" viewBox="0 0 ${W} 92" style="--lc:${lc(iso)}" aria-hidden="true">${s}</svg>`;
+}
+function dimH(a, b, y, t) {
+  return `<path class="ext" d="M${f1(a)} ${y - 14}V${y + 4}M${f1(b)} ${y - 14}V${y + 4}"/><path class="dim" d="M${f1(a + 1)} ${y}H${f1(b - 1)}"/><path class="ah" d="M${f1(a)} ${y}l7 -2.6v5.2zM${f1(b)} ${y}l-7 -2.6v5.2z"/><text class="dt" x="${f1((a + b) / 2)}" y="${y - 3}">${t}</text>`;
+}
+function panelStop(iso, t, b) {
+  const P = plan(iso);
+  const r = b ? P.branch && P.branch.stops.find((x) => x.T.id === t) : P.stops.find((x) => x.T.id === t);
+  if (!r) return '';
+  const T = r.T, L = lineOf(iso), db = DAYS[iso].branch, li = r.legIn, f = findStop(iso, t, b);
+  if (!f) return '';
+  const k = kindOf(T), opens = !k.fixed && T.start ? toMin(T.start) : null;
+  const startNote = f.s.at ? 'pinned by you' : k.fixed && T.start ? 'its own start time' : r.wait ? (opens && r.start === opens ? `opens ${hm(opens)}` : `${dur(r.wait)} clear first`) : 'as you arrive';
+  const late = r.warnings.some((w) => w.startsWith('Starts'));
+  let h = head(b ? 'B' + r.n : r.n, DOW[dow(iso)].toUpperCase(), `Detail ${b ? 'B' + r.n : r.n} · ${L.name} line${b ? ` · ${db.taken ? 'Plan A' : 'Plan B'}` : ''}`, `${fmtDay(iso)} · not to scale`);
+  h += `<div class="dt-b" style="--c:${lc(iso)};--lc:${lc(iso)}"><h2>${ic(kindIc(T))}${esc(T.title)}</h2><p class="sub">${T.place ? esc(T.place) + ' · ' : ''}${esc(whenText(T))}</p>
+    <div class="gsl" role="group" aria-label="Times">
+      <div><span class="lab">Get there</span><b>${hm(r.arrive)}</b><small>${!li ? 'first stop' : li.mode === 'unknown' ? 'no place yet, so no estimate' : `${MODE[li.mode].toLowerCase()} ${li.mins} min from ${esc(lbl(li.from))}`}</small></div>
+      <div class="${late ? 'late' : ''}"><span class="lab">Start</span><b>${hm(r.start)}</b><small>${startNote}</small></div>
+      <div><span class="lab">Leave</span><b>${hm(r.end)}</b><small>${dur(r.mins)} here</small></div>
+    </div>${detailDrawing(r, iso)}`;
+  h += r.warnings.map((w) => `<div class="wbox">${delta('!', 'red')}${esc(w)}</div>`).join('');
+  if (T.notes) h += `<p class="note"><b>NOTE</b>${esc(T.notes)}</p>`;
+  const attrs = `data-iso="${iso}" data-t="${t}" data-b="${b ? 1 : ''}"`;
+  h += `<div class="spec">
+    <div class="row"><span>Stay</span><div class="ctl">${stepper('stay', attrs, 'Stay', dur(r.mins))}${f.s.mins != null ? `<button class="link" data-act="stayreset" ${attrs}>reset</button>` : ''}</div></div>
+    <div class="row"><span>Start at</span><div class="ctl"><input type="time" data-in="at" ${attrs} value="${f.s.at || ''}" aria-label="Pin a start time"><span class="hint">${f.s.at ? 'pinned by you' : k.fixed && T.start ? `its own time, ${T.start}` : 'whenever you get there'}</span></div></div>`;
+  if (li && li.L) {
+    const o = legOptions(li.from, T), via = f.s.via || 'auto', auto = pickLeg(o, null);
+    const ch = (key, label, x) => `<button class="chip" role="radio" aria-checked="${via === key}" data-act="setvia" ${attrs} data-via="${key}"${key !== 'auto' && !x ? ' disabled' : ''}>${ic(MODE_IC[key])}${label}${x ? ` <small>${x.mins}</small>` : key === 'metro' ? ' <small>none</small>' : ''}</button>`;
+    h += `<div class="row"><span>Getting here</span><div class="ctl" role="radiogroup" aria-label="Getting here">${ch('auto', 'Auto', auto)}${ch('walk', 'Walk', o.walk)}${ch('metro', 'Metro', o.metro)}${ch('road', 'Road', o.road)}
+      ${li.mode === 'metro' ? `<span class="mroute">${esc(metroText(li.L.metro))} · ${li.mins} min</span>` : `<span class="mroute">${MODE[li.mode]} ${li.mins} min · ${li.L.km.toFixed(1)} km from ${esc(lbl(li.from))}${via === 'auto' ? ' · auto pick' : ''}</span>`}</div></div>`;
+  }
+  if (!b) {
+    const i = r.n - 1, n = DAYS[iso].stops.length;
+    const others = Object.keys(DAYS).sort().filter((d) => d !== iso && d >= TODAY).slice(0, 7);
+    h += `<div class="row"><span>Order</span><div class="ctl"><button class="btn sm" data-act="order" ${attrs} data-d="-1"${i === 0 ? ' disabled' : ''}>${ic('up')}Earlier</button><button class="btn sm" data-act="order" ${attrs} data-d="1"${i === n - 1 ? ' disabled' : ''}>${ic('down')}Later</button></div></div>
+      <div class="row"><span>Move to</span><div class="ctl">${others.map((d) => `<button class="chip" data-act="moveto" data-t="${t}" data-iso="${d}" title="${availableOn(T, d) ? '' : 'Not on that day'}"><span class="sw" style="--c:${lc(d)}"></span>${fmtDay(d)}${availableOn(T, d) ? '' : ' <small>✕</small>'}</button>`).join('')}</div></div>`;
+  }
+  h += `</div><div class="acts">
+    ${b ? `<button class="btn pri" data-act="planb" data-iso="${iso}">${ic('branch')}${db.taken ? 'Back to Plan A' : 'Take Plan B'}</button>` : `<button class="btn pri" data-act="punch" data-t="${t}">${ic('punch')}${T.visited ? 'Unpunch' : 'Punch ticket'}</button>`}
+    ${hasLoc(T) ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${T.lat},${T.lng}" target="_blank" rel="noreferrer">${ic('ext')}Directions</a>` : ''}
+    ${T.url ? `<a class="btn" href="${esc(T.url)}" target="_blank" rel="noreferrer">${ic('link')}Link</a>` : ''}
+    <button class="btn" data-act="edit" data-t="${t}">${ic('edit')}Edit</button>
+    <button class="link" data-act="unboard" data-t="${t}">Back to the platform</button></div></div>`;
+  return h;
+}
+function boardOptions(t) {
+  const T = THINGS[t], w = WKS[S.wk];
+  return wkCand(w).filter((iso) => DAYS[iso] || wkProps(w).includes(iso)).map((iso) => {
+    const has = !!DAYS[iso], n = has ? DAYS[iso].stops.length : 0, fits = availableOn(T, iso);
+    return { iso, label: `${has ? '' : '+ '}${DOWL[dow(iso)]} ${fmtD(iso)}`, sub: `${lineOf(iso).name} line · ${has ? (n ? `after station ${n}` : 'first station') : 'adds the day'}${fits ? '' : ` · not on this day`}`, fits, here: has && DAYS[iso].stops.some((s) => s.t === t) };
+  });
+}
+function panelItem(t) {
+  const T = THINGS[t];
+  if (!T) return '';
+  const pl = placeOf(t), g = gone(T);
+  let status = '';
+  if (T.visited) status = `Punched ${fmtDay(T.visited)}.`;
+  else if (pl && !pl.b) status = `On the ${lineOf(pl.iso).name} line, ${fmtDay(pl.iso)}, station ${pl.n}.`;
+  else if (pl && pl.b) status = `On ${fmtDay(pl.iso)}’s ${DAYS[pl.iso].branch.taken ? 'Plan A' : 'Plan B'} (${esc(DAYS[pl.iso].branch.taken ? DAYS[pl.iso].branch.alt : DAYS[pl.iso].branch.cond)}). Still on the platform for any other day.`;
+  else if (g) status = 'Missed the train: it has closed.';
+  else status = 'Waiting on the platform.';
+  let h = head(ic(kindIc(T)).replace('class="i ', 'class="i " style="width:18px;height:18px" '), 'ITEM', `${kindOf(T).label} · platform`, esc(whenText(T)));
+  h += `<div class="dt-b"><h2>${ic(kindIc(T))}${esc(T.title)}</h2><p class="sub">${T.place ? esc(T.place) : 'No place yet'} · ${esc(metaOf(T))}</p>
+    <p class="note"><b>STATUS</b>${status}</p>${T.notes ? `<p class="note"><b>NOTE</b>${esc(T.notes)}</p>` : ''}`;
+  if (!T.visited && !g) {
+    h += `<p class="caps muted" style="margin:16px 0 6px">Board onto · ${esc(WKS[S.wk].label.toLowerCase())}</p><div class="boardl">${boardOptions(t)
+      .map((o) => `<button data-act="boardto" data-t="${t}" data-iso="${o.iso}" class="${o.fits ? '' : 'nf'}"${o.here ? ' disabled' : ''}><span class="badge"><span class="pen" style="--c:${lc(o.iso)};width:20px"></span></span><span><b>${o.label}</b><small>${o.here ? 'already on this line' : o.sub}</small></span>${ic('board')}</button>`)
+      .join('')}</div>`;
+  }
+  h += `<div class="acts">${T.visited ? `<button class="btn" data-act="punch" data-t="${t}">Unpunch</button>` : g ? `<button class="btn" data-act="letgo" data-t="${t}">${ic('letgo')}Let it go</button>` : ''}
+    <button class="btn" data-act="edit" data-t="${t}">${ic('edit')}Edit</button>
+    ${hasLoc(T) ? `<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${T.lat},${T.lng}" target="_blank" rel="noreferrer">${ic('ext')}Map</a>` : ''}
+    ${T.url ? `<a class="btn" href="${esc(T.url)}" target="_blank" rel="noreferrer">${ic('link')}Link</a>` : ''}</div></div>`;
+  return h;
+}
+function panelAddStop(iso) {
+  if (!DAYS[iso]) return '';
+  const list = Object.values(THINGS).filter((T) => onPlatform(T) && !gone(T));
+  list.sort((a, b) => Number(availableOn(b, iso)) - Number(availableOn(a, iso)));
+  let h = head('+', DOW[dow(iso)].toUpperCase(), `Add a stop · ${lineOf(iso).name} line`, fmtDay(iso));
+  h += `<div class="dt-b"><h2>Board onto ${DOWL[dow(iso)]}</h2><p class="sub">It goes at the end of the line. Reorder it from its detail.</p><div class="boardl">${list
+    .map((T) => { const fit = availableOn(T, iso); return `<button data-act="boardto" data-t="${T.id}" data-iso="${iso}" class="${fit ? '' : 'nf'}">${ic(kindIc(T))}<span><b>${esc(T.title)}</b><small>${fit ? esc(T.place || 'no place yet') + ' · ' + esc(whenText(T)) : 'not on this day · ' + esc(whenText(T))}</small></span>${ic('board')}</button>`; })
+    .join('')}</div><button class="btn" data-act="add" data-iso="${iso}">${ic('plus')}Something new</button></div>`;
+  return h;
+}
+function panelForm(t, iso, draft) {
+  const T = t ? THINGS[t] : draft || {};
+  const v = (k) => esc(T[k] || '');
+  let h = head(t ? ic('edit') : '+', t ? 'EDIT' : 'NEW', t ? 'Edit item' : 'New item · platform', iso ? `boards onto ${fmtDay(iso)}` : 'goes to the platform');
+  h += `<form class="dt-b" id="tform" data-t="${t || ''}" data-iso="${iso || ''}"><div class="spec">
+    <div class="row"><span>Title</span><div class="ctl"><input class="full" type="text" name="title" value="${v('title')}" required placeholder="What is it?"></div></div>
+    <div class="row"><span>Link</span><div class="ctl"><input class="full" type="url" name="url" value="${v('url')}" placeholder="https://"></div></div>
+    <div class="row"><span>Kind</span><div class="ctl kindpick" role="radiogroup">${Object.entries(KINDS).map(([k, x]) => `<label class="chip" style="cursor:pointer"><input type="radio" name="kind" value="${k}" ${(T.kind || 'space') === k ? 'checked' : ''} style="margin:0 2px 0 0">${ic(k)}${x.label}</label>`).join('')}</div></div>
+    <div class="row"><span>Place</span><div class="ctl"><input class="full" type="text" name="place" value="${v('place')}" placeholder="Where? (not geocoded in this mockup)"></div></div>
+    <div class="row"><span>Dates</span><div class="ctl"><input type="date" name="from" value="${v('from')}" aria-label="From"><span class="hint">to</span><input type="date" name="to" value="${v('to')}" aria-label="To"></div></div>
+    <div class="row"><span>Times</span><div class="ctl"><input type="time" name="start" value="${v('start')}" aria-label="Starts or opens"><span class="hint">to</span><input type="time" name="end" value="${v('end')}" aria-label="Ends or closes"></div></div>
+    <div class="row"><span>Stay</span><div class="ctl"><input type="number" name="mins" min="15" step="15" value="${T.mins || ''}" placeholder="90" style="width:90px"><span class="hint">minutes, if it has no fixed time</span></div></div>
+    <div class="row"><span>Notes</span><div class="ctl"><textarea name="notes" placeholder="Anything to remember">${v('notes')}</textarea></div></div>
+  </div><div class="acts"><button class="btn pri" type="submit">${ic('plus')}${t ? 'Save' : iso ? 'Add and board' : 'Add to platform'}</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`;
+  return h;
+}
+
+/* =========================================================================
+   Popovers
+   ========================================================================= */
+let POP_ANCHOR = null;
+function openPop(html, anchor, width) {
+  const p = $('#pop');
+  p.style.width = width || '';
+  p.innerHTML = html;
+  p.classList.add('on');
+  POP_ANCHOR = anchor;
+  const r = anchor.getBoundingClientRect(), pw = p.offsetWidth || 300, ph = p.offsetHeight || 200;
+  let x = clamp(r.left, 10, innerWidth - pw - 10), y = r.bottom + 8;
+  if (y + ph > innerHeight - 10) y = Math.max(10, r.top - ph - 8);
+  p.style.left = x + 'px'; p.style.top = y + 'px';
+  const f = p.querySelector('button'); if (f) f.focus({ preventScroll: true });
+}
+function closePop() { $('#pop').classList.remove('on'); POP_ANCHOR = null; }
+function legFor(iso, t, b) {
+  const P = plan(iso);
+  if (t === 'rejoin') return P.branch && P.branch.rows.find((r) => r.rejoin);
+  const rows = b ? (P.branch ? P.branch.rows : []) : P.rows;
+  return rows.find((r) => r.type === 'leg' && !r.rejoin && r.to.id === t);
+}
+function popMode(iso, t, b, anchor) {
+  const r = legFor(iso, t, b);
+  if (!r) return;
+  if (r.mode === 'unknown') { toast(null, `${esc(r.to.title)} has no place yet, so its travel can’t be worked out. Edit it to add one.`); return; }
+  const o = legOptions(r.from, r.to), via = (r.s && r.s.via) || 'auto', auto = pickLeg(o, null);
+  const opt = (key, x, sub) => `<button class="opt" role="menuitemradio" aria-checked="${via === key}" data-act="setvia" data-iso="${iso}" data-t="${t}" data-b="${b ? 1 : ''}" data-via="${key}"${x ? '' : ' disabled'}>${ic(MODE_IC[key])}<span><b>${MODE[key]}</b><small>${sub}</small></span><span class="mono">${x ? x.mins + ' min' : '—'}</span></button>`;
+  openPop(`<h4>${esc(lbl(r.from))} → ${esc(lbl(r.to))}</h4>
+    ${opt('auto', auto, `picks ${MODE[auto.mode].toLowerCase()}: walk if short, metro unless the road is clearly quicker`)}
+    ${opt('walk', o.walk, `${o.walk.km.toFixed(1)} km on foot`)}
+    ${opt('metro', o.metro, o.metro ? esc(metroText(o.metro.metro)) : 'no useful metro ride between these two')}
+    ${opt('road', o.road, `${o.road.km.toFixed(1)} km by auto or cab`)}`, anchor);
+}
+function popBoard(t, anchor) {
+  openPop(`<h4>Board ${esc(THINGS[t].title)} onto</h4>${boardOptions(t)
+    .map((o) => `<button class="opt" data-act="boardto" data-t="${t}" data-iso="${o.iso}"${o.here ? ' disabled' : ''}><span class="badge"><span class="pen" style="--c:${lc(o.iso)};width:16px"></span></span><span><b>${o.label}</b><small${o.fits ? '' : ' class="warn-t"'}>${o.here ? 'already here' : o.sub}</small></span>${ic('board')}</button>`)
+    .join('')}`, anchor);
+}
+function popRevs(anchor) {
+  openPop(`<h4>Revisions · the plan’s history</h4><div style="max-height:min(60vh,520px);overflow:auto">${revTable()}</div>`, anchor, 'min(440px, calc(100vw - 20px))');
+}
+
+/* =========================================================================
+   Changes. Each one is a revision.
+   ========================================================================= */
+let TOAST_T = 0;
+function toast(r, text, action) {
+  const el = $('#toast');
+  el.innerHTML = `${r ? delta(r.L) : ''}<span>${text || esc(r.text)}</span>${action || ''}`;
+  el.classList.add('on');
+  clearTimeout(TOAST_T);
+  TOAST_T = setTimeout(() => el.classList.remove('on'), 5200);
+}
+function rev(text, key) {
+  const last = REVS[REVS.length - 1], now = new Date(), time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  if (key && last.key === key && last.at && Date.now() - last.at < 120000) {
+    last.text = text; last.snap = snap(); last.at = Date.now(); last.time = time;
+    toast(last, `Rev ${last.L} amended: ${esc(text)}`);
+    return;
+  }
+  const prev = last;
+  const r = { L: letter(REVS.length), date: fmtD(TODAY), time, text, key, snap: snap(), at: Date.now() };
+  REVS.push(r);
+  toast(r, `Rev ${r.L} issued: ${esc(text)}`, prev.snap ? `<button class="btn sm" data-act="restore" data-l="${prev.L}">${ic('restore')}Undo</button>` : '');
+}
+function mutate(fn, key) {
+  const text = fn();
+  if (text === false) return;
+  cleanBranches();
+  inval();
+  rev(text, key);
+  render(true);
+}
+function restore(L) {
+  const r = REVS.find((x) => x.L === L);
+  if (!r || !r.snap) return;
+  const o = JSON.parse(r.snap);
+  DAYS = o.DAYS; THINGS = o.THINGS;
+  inval(); closePop();
+  if (S.panel && S.panel.type !== 'form') { const p = S.panel; if ((p.t && !THINGS[p.t]) || (p.iso && !DAYS[p.iso])) closePanel(); }
+  rev(`Restored the sheet to Rev ${L}.`);
+  render(true);
+}
+const T_ = (t) => THINGS[t].title;
+function removeEverywhere(t) {
+  let note = '';
+  Object.entries(DAYS).forEach(([iso, d]) => {
+    d.stops = d.stops.filter((s) => s.t !== t);
+    if (d.branch && d.branch.stops.some((s) => s.t === t)) { d.branch.stops = d.branch.stops.filter((s) => s.t !== t); note = ` (taken off ${fmtDay(iso)}’s Plan B)`; }
+  });
+  return note;
+}
+function board(t, iso) {
+  mutate(() => {
+    const added = !DAYS[iso];
+    if (added) DAYS[iso] = newDay();
+    const note = removeEverywhere(t);
+    DAYS[iso].stops.push({ t });
+    return `Boarded ${T_(t)} onto the ${lineOf(iso).name} line, ${fmtDay(iso)}, as station ${DAYS[iso].stops.length}${added ? '; day added' : ''}${note}.`;
+  });
+}
+const ACT = {
+  view(a) { S.view = a.dataset.v; if (S.view === 'platform' && S.panel && S.panel.type === 'stop') closePanel(); closePop(); render(); },
+  add(a) { closePop(); S.panel = { type: 'form', t: null, iso: a.dataset.iso || null }; renderPanel(); focusPanel(); },
+  wk(a) { S.wk = clamp(S.wk + +a.dataset.d, 0, WKS.length - 1); S.filter = 'all'; render(true); },
+  jump(a) { const iso = a.dataset.iso; S.view = 'lines'; render(); const c = $('#col-' + iso); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth', block: 'start', inline: 'nearest' }); },
+  onmap(a) { S.view = 'map'; S.filter = a.dataset.iso; render(true); },
+  stop(a) { closePop(); S.sel = { iso: a.dataset.iso, t: a.dataset.t, b: !!a.dataset.b }; S.panel = { type: 'stop', iso: a.dataset.iso, t: a.dataset.t, b: !!a.dataset.b }; render(true); focusPanel(); },
+  item(a) { closePop(); S.sel = { t: a.dataset.t }; S.panel = { type: 'item', t: a.dataset.t }; render(true); focusPanel(); },
+  home() { toast(null, `Home is ${esc(HOME.place)}. Every line sets off from here.`); },
+  close() { closePanel(); render(true); },
+  mode(a) { popMode(a.dataset.iso, a.dataset.t, !!a.dataset.b, a); },
+  setvia(a) {
+    const { iso, t, via } = a.dataset, b = !!a.dataset.b;
+    closePop();
+    mutate(() => {
+      const v = via === 'auto' ? null : via;
+      if (t === 'rejoin') { DAYS[iso].branch.rejoinVia = v; return `Plan B rejoin leg: ${MODE[via].toLowerCase()}.`; }
+      const f = findStop(iso, t, b);
+      if (!f) return false;
+      f.s.via = v;
+      return `Getting to ${T_(t)} (${fmtDay(iso)}): ${via === 'auto' ? 'auto pick' : MODE[via].toLowerCase()}.`;
+    }, `via|${iso}|${t}`);
+  },
+  stay(a) {
+    const { iso, t } = a.dataset, b = !!a.dataset.b, d = +a.dataset.d;
+    mutate(() => {
+      const f = findStop(iso, t, b), P = plan(iso), r = (b ? P.branch.stops : P.stops).find((x) => x.T.id === t);
+      f.s.mins = Math.max(15, r.mins + d);
+      return `Stay at ${T_(t)} (${fmtDay(iso)}) set to ${dur(f.s.mins)}.`;
+    }, `stay|${iso}|${t}`);
+  },
+  stayreset(a) { const { iso, t } = a.dataset, b = !!a.dataset.b; mutate(() => { delete findStop(iso, t, b).s.mins; return `Stay at ${T_(t)} back to its usual length.`; }, `stay|${iso}|${t}`); },
+  order(a) {
+    const { iso, t } = a.dataset, d = +a.dataset.d;
+    mutate(() => {
+      const st = DAYS[iso].stops, i = st.findIndex((s) => s.t === t), j = i + d;
+      if (j < 0 || j >= st.length) return false;
+      [st[i], st[j]] = [st[j], st[i]];
+      return `${T_(t)} moved ${d < 0 ? 'earlier' : 'later'} on ${fmtDay(iso)}: now station ${j + 1}.`;
+    });
+  },
+  moveto(a) { const { t, iso } = a.dataset; S.sel = { iso, t, b: false }; S.panel = { type: 'stop', iso, t, b: false }; mutate(() => { removeEverywhere(t); DAYS[iso].stops.push({ t }); return `${T_(t)} moved to the ${lineOf(iso).name} line, ${fmtDay(iso)}.`; }); },
+  unboard(a) { const t = a.dataset.t; closePanel(); mutate(() => { removeEverywhere(t); return `${T_(t)} back to the platform.`; }); },
+  punch(a) { const t = a.dataset.t; mutate(() => { const T = THINGS[t]; if (T.visited) { delete T.visited; return `${T.title}: ticket unpunched.`; } T.visited = TODAY; return `${T.title}: ticket punched.`; }); },
+  letgo(a) { const t = a.dataset.t; closePanel(); closePop(); mutate(() => { const n = THINGS[t].title; removeEverywhere(t); delete THINGS[t]; return `Let go of ${n}.`; }); },
+  edit(a) { closePop(); S.panel = { type: 'form', t: a.dataset.t }; renderPanel(); focusPanel(); },
+  planb(a) {
+    const iso = a.dataset.iso;
+    mutate(() => {
+      const d = DAYS[iso], b = d.branch;
+      if (!b) return false;
+      const fi = d.stops.findIndex((s) => s.t === b.from), ri = d.stops.findIndex((s) => s.t === b.to);
+      if (fi < 0 || ri <= fi) return false;
+      const main = d.stops.slice(fi + 1, ri), seg = b.stops;
+      d.stops.splice(fi + 1, ri - fi - 1, ...seg);
+      b.stops = main;
+      b.taken = !b.taken;
+      if (S.sel && S.sel.iso === iso) { const onMain = d.stops.some((s) => s.t === S.sel.t); S.sel.b = !onMain; if (S.panel && S.panel.type === 'stop') S.panel.b = !onMain; }
+      const names = seg.map((s) => lbl(THINGS[s.t])).join(', ');
+      return b.taken ? `Points thrown after ${lbl(THINGS[b.from])}: Plan B is now the line (${names}, ${b.cond}).` : `Points thrown back after ${lbl(THINGS[b.from])}: Plan A is the line again (${names}).`;
+    }, `planb|${iso}`);
+  },
+  addday(a) { const iso = a.dataset.iso; mutate(() => { DAYS[iso] = newDay(); return `${lineOf(iso).name} line added: ${fmtDay(iso)}.`; }); },
+  rmday(a) { const iso = a.dataset.iso; if (S.panel && S.panel.iso === iso) closePanel(); mutate(() => { const n = DAYS[iso].stops.length; delete DAYS[iso]; return `${lineOf(iso).name} line on ${fmtDay(iso)} removed${n ? `; ${n} station${n > 1 ? 's' : ''} back to the platform` : ''}.`; }); },
+  addstop(a) { closePop(); S.panel = { type: 'addstop', iso: a.dataset.iso }; renderPanel(); focusPanel(); },
+  boardto(a) { const { t, iso } = a.dataset; closePop(); if (S.panel && (S.panel.type === 'addstop' || S.panel.type === 'item')) { S.sel = { iso, t, b: false }; S.panel = { type: 'stop', iso, t, b: false }; } board(t, iso); },
+  boardpop(a) { popBoard(a.dataset.t, a); },
+  leave(a) { const iso = a.dataset.iso; mutate(() => { const P = plan(iso); DAYS[iso].leave = hm(P.leave + +a.dataset.d); return `Set off on ${fmtDay(iso)} at ${DAYS[iso].leave}.`; }, `leave|${iso}`); },
+  leaveauto(a) { const iso = a.dataset.iso; mutate(() => { DAYS[iso].leave = null; return `Set off on ${fmtDay(iso)}: just in time for the first stop.`; }, `leave|${iso}`); },
+  share(a) {
+    const iso = a.dataset.iso, P = plan(iso), d = DAYS[iso];
+    const lines = [`${lineOf(iso).name} line · ${fmtDay(iso)}${d.name ? ' · ' + d.name : ''}`, `Set off ${hm(P.leave)}`];
+    P.rows.forEach((r) => { if (r.type === 'stop') lines.push(`${hm(r.start)}–${hm(r.end)}  ${r.T.title}${r.T.place ? ' (' + r.T.place + ')' : ''}`); else if (r.type === 'leg') lines.push(`   ${MODE[r.mode].toLowerCase()} ${r.mins} min`); });
+    lines.push(`Done ${hm(P.end)}`);
+    const text = lines.join('\n');
+    const done = () => toast(null, 'Copied the day as text. Paste it anywhere.');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+  },
+  morph(a) { if (S.mode === a.dataset.m) return; S.mode = a.dataset.m; renderMap(true); },
+  filter(a) { S.filter = a.dataset.f; if (S.view !== 'map') S.view = 'map'; render(true); },
+  plat() { S.plat = !S.plat; renderMap(true); },
+  kind(a) { S.kind = a.dataset.k; renderPlatform(); },
+  punched() { S.showPunched = !S.showPunched; renderPlatform(); },
+  revs(a) { if ($('#pop').classList.contains('on') && POP_ANCHOR === a) closePop(); else popRevs(a); },
+  restore(a) { restore(a.dataset.l); },
+  theme(a) { setTheme(a.dataset.t); },
+  clock() { S.preview = !S.preview; tickClock(); render(); toast(null, S.preview ? 'Mockup: the clock now reads Saturday 09:20, part-way down the Yellow line. Tap it again for real time.' : 'Back to real time.'); },
+};
+function focusPanel() { const p = $('#panel'); const f = p.querySelector('.dt-b input, .dt-b button, .x'); if (f) f.focus({ preventScroll: true }); }
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-act]');
+  if (!e.target.closest('#pop') && !(a && a === POP_ANCHOR)) { if (!a || !['revs'].includes(a.dataset.act)) closePop(); }
+  if (!a || a.disabled) return;
+  const fn = ACT[a.dataset.act];
+  if (!fn) return;
+  if (a.tagName === 'A') return;
+  e.preventDefault();
+  fn(a, e);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if ($('#pop').classList.contains('on')) { closePop(); return; }
+  if (S.panel) { closePanel(); render(true); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.classList.contains('dname')) { const iso = t.dataset.iso, v = t.value.trim(); mutate(() => { DAYS[iso].name = v; return v ? `${fmtDay(iso)} named “${v}”.` : `${fmtDay(iso)} unnamed.`; }, `name|${iso}`); }
+  if (t.dataset.in === 'at') { const { iso, t: id } = t.dataset, b = !!t.dataset.b, v = t.value || null; mutate(() => { const f = findStop(iso, id, b); if (v) f.s.at = v; else delete f.s.at; return v ? `${T_(id)} pinned to start at ${v}.` : `${T_(id)} unpinned.`; }, `at|${iso}|${id}`); }
+});
+document.addEventListener('submit', (e) => {
+  const f = e.target;
+  if (f.id === 'quick') {
+    e.preventDefault();
+    const q = f.q.value.trim();
+    const draft = /^https?:\/\//i.test(q) ? { url: q } : { title: q };
+    S.panel = { type: 'form', t: null, draft }; renderPanel(); focusPanel();
+    f.q.value = '';
+  }
+  if (f.id === 'tform') {
+    e.preventDefault();
+    const fd = new FormData(f), g = (k) => (fd.get(k) || '').toString().trim();
+    const t = f.dataset.t, iso = f.dataset.iso;
+    const data = { title: g('title'), url: g('url') || undefined, kind: g('kind') || 'other', place: g('place') || undefined, from: g('from') || undefined, to: g('to') || undefined, start: g('start') || undefined, end: g('end') || undefined, mins: g('mins') ? +g('mins') : undefined, notes: g('notes') || undefined };
+    if (!data.title) return;
+    if (t) {
+      mutate(() => { const T = THINGS[t]; Object.entries(data).forEach(([k, v]) => { if (v === undefined) delete T[k]; else T[k] = v; }); return `Edited ${T.title}.`; }, `edit|${t}`);
+      S.panel = S.sel && S.sel.t === t && S.sel.iso ? { type: 'stop', iso: S.sel.iso, t, b: S.sel.b } : { type: 'item', t };
+      renderPanel();
+    } else {
+      const id = 'u' + Date.now().toString(36);
+      Object.keys(data).forEach((k) => data[k] === undefined && delete data[k]);
+      THINGS[id] = { id, ...data };
+      if (iso && DAYS[iso]) { S.sel = { iso, t: id, b: false }; S.panel = { type: 'stop', iso, t: id, b: false }; mutate(() => { DAYS[iso].stops.push({ t: id }); return `Added ${data.title} and boarded it onto ${fmtDay(iso)}.`; }); }
+      else { S.panel = { type: 'item', t: id }; mutate(() => `Added ${data.title} to the platform.`); }
+    }
+  }
+});
+
+/* =========================================================================
+   Medium: day film / cyanotype / CAD screen. Day to night exposes the sheet
+   under a UV lamp and develops it; the title block re-inks cell by cell.
+   ========================================================================= */
+const CELLS = ['logo', 'dwg', 'next', 'sheets', 'add', 'clock', 'med', 'rev'];
+function inkDelays(kind) {
+  let st = $('#vt-style');
+  if (!st) { st = document.createElement('style'); st.id = 'vt-style'; document.head.appendChild(st); }
+  let css = '';
+  CELLS.forEach((c, i) => {
+    const el = $('.c-' + c);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const fx = clamp((r.left + r.width / 2) / innerWidth, 0, 1), n = 'tb-' + c;
+    let out, inn;
+    if (kind === 'expose') { const d = fx * 1.15; out = `inkOut .26s ${d.toFixed(2)}s ease-in both`; inn = `inkIn .55s ${(d + 0.16).toFixed(2)}s cubic-bezier(.3,.6,.3,1) both`; }
+    else if (kind === 'bleach') { const d = (1 - fx) * 0.95; out = `inkOut .24s ${d.toFixed(2)}s ease-in both`; inn = `inkIn .5s ${(d + 0.14).toFixed(2)}s cubic-bezier(.3,.6,.3,1) both`; }
+    else if (kind === 'crton') { out = 'flashOut .6s ease-in both'; inn = `typeIn .42s ${(0.5 + i * 0.08).toFixed(2)}s steps(9) both`; }
+    else { out = 'afterglow .7s ease-out both'; inn = `inkIn .5s ${(0.25 + i * 0.06).toFixed(2)}s cubic-bezier(.3,.6,.3,1) both`; }
+    css += `::view-transition-group(${n}){animation-duration:0s}::view-transition-old(${n}){animation:${out}}::view-transition-new(${n}){animation:${inn}}`;
+  });
+  st.textContent = css;
+}
+function plot() {
+  if (RM.matches) return;
+  const v = $('#views');
+  v.classList.remove('plot');
+  void v.offsetWidth;
+  v.classList.add('plot');
+  setTimeout(() => v.classList.remove('plot'), 1300);
+}
+function setTheme(t) {
+  if (t === S.theme) return;
+  const from = S.theme;
+  const apply = () => {
+    S.theme = t;
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem('chalo-r4-drawing-theme', t); } catch (e) { /* private mode */ }
+    renderMed();
+    if (S.view === 'map') { drawMap(); renderStrip(); }
+  };
+  if (RM.matches) { apply(); return; }
+  const kind = t === 'crt' ? 'crton' : from === 'crt' ? 'crtoff' : t === 'night' ? 'expose' : 'bleach';
+  if (!document.startViewTransition) {
+    apply();
+    if (kind === 'expose' || kind === 'bleach') { const l = $('#lamp'); l.className = 'run' + (kind === 'bleach' ? ' l' : ''); setTimeout(() => (l.className = ''), 1200); }
+    if (t === 'crt') plot();
+    return;
+  }
+  inkDelays(kind);
+  document.documentElement.dataset.vt = kind;
+  const vt = document.startViewTransition(apply);
+  vt.finished.finally(() => { delete document.documentElement.dataset.vt; if (t === 'crt') plot(); });
+}
+
+/* =========================================================================
+   Station clock: a drafted dial; on the CAD screen the second hand leaves
+   a phosphor trail.
+   ========================================================================= */
+function buildDial() {
+  let t = '';
+  for (let i = 0; i < 60; i++) {
+    const a = (i * 6 * Math.PI) / 180, h = i % 5 === 0, r0 = h ? 20.5 : 22.6, r1 = 24.5;
+    t += `<path class="tk${h ? ' h' : ''}" d="M${f1(32 + r0 * Math.sin(a))} ${f1(32 - r0 * Math.cos(a))}L${f1(32 + r1 * Math.sin(a))} ${f1(32 - r1 * Math.cos(a))}"/>`;
+  }
+  $('#clk-ticks').innerHTML = t;
+}
+function tickClock() {
+  const d = new Date(), secs = d.getSeconds();
+  const mins = S.preview ? PREVIEW.min : d.getHours() * 60 + d.getMinutes();
+  const ha = ((mins / 60) % 12) * 30, ma = (mins % 60) * 6 + secs * 0.1, sa = secs * 6;
+  $('#clk-h').setAttribute('transform', `rotate(${f1(ha)} 32 32)`);
+  $('#clk-m').setAttribute('transform', `rotate(${f1(ma)} 32 32)`);
+  $('#clk-s').setAttribute('transform', `rotate(${sa} 32 32)`);
+  $('#clk-ghost').innerHTML = [1, 2, 3, 4].map((k) => `<path class="ghost" d="M32 32V9" stroke-width="${1.1 - k * 0.15}" opacity="${f1(0.5 - k * 0.11)}" transform="rotate(${sa - k * 6} 32 32)"/>`).join('');
+  $('#clk-k').textContent = S.preview ? 'Preview' : 'Now';
+  $('#clk-d').textContent = S.preview ? fmtDay(PREVIEW.iso) : fmtDay(TODAY);
+  $('#clk-t').textContent = `${hm(mins)}:${pad(secs)}`;
+  $('#clk').setAttribute('aria-pressed', String(S.preview));
+}
+
+/* =========================================================================
+   Render
+   ========================================================================= */
+function render(animate) {
+  renderTabs(); renderWk(); renderNext(); renderRevCell(); renderMed();
+  $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + S.view));
+  renderPanel();
+  if (S.view === 'lines') renderLines();
+  else if (S.view === 'map') renderMap(animate);
+  else renderPlatform();
+}
+let RZ = 0;
+window.addEventListener('resize', () => { clearTimeout(RZ); RZ = setTimeout(() => render(false), 140); });
+if (MOB.addEventListener) MOB.addEventListener('change', () => render(false));
+
+renderFrame();
+buildDial();
+tickClock();
+setInterval(tickClock, 1000);
+render();
+if (RM.matches) $('#mark').classList.remove('drawn');
+else setTimeout(() => $('#mark').classList.remove('drawn'), 1600);
+</script>
+</body>
+</html>

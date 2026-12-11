@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chalo, ride mode</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Khand:wght@500;600;700&display=swap">
+<script>
+  (function () {
+    try { var t = localStorage.getItem('chalo-v4-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  })();
+</script>
+<style>
+/* =========================================================================
+   Tokens (coach B)
+   ========================================================================= */
+:root{
+  --f-sign: "Big Shoulders Display", "Khand", "Arial Narrow", sans-serif;
+  --f-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --f-deva: "Khand", "Big Shoulders Display", sans-serif;
+  --r-panel: 18px;
+  --ease-door: cubic-bezier(.65,0,.25,1);
+  --sheet-w: 460px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --coach:#1A1F25; --ceiling:#232930; --panel:#242A31; --panel-hi:#2F363E; --edge:#38414A;
+  --bed:#14181C; --bed-shadow: inset 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.035);
+  --ink:#ECEFF1; --ink-2:#A9B2BB; --ink-3:#717C87; --rule:#323A42;
+  --led:#FFB12B; --led-dim:#6B4C17; --sign-bg:#0D1013;
+  --warn:#FF5E48; --warn-bg:rgba(255,94,72,.14); --ok:#58D18E; --focus:#FFB12B;
+  --l-yellow:#F7C52A; --l-blue:#4C8DFF; --l-red:#F2553F; --l-green:#38C06F;
+  --handle:#7D8893; --rail:#4D5761;
+  --panel-light: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 38%);
+  --steel: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
+  --shadow-panel: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(0,0,0,.5), 0 22px 40px -28px rgba(0,0,0,.8);
+  --map-land:#1C2227; --map-road:#2C343C; --map-case:#171C21; --map-water:#1C3445; --map-park:#1E2D27; --map-label:#6B7681;
+  --band-bg: linear-gradient(180deg,#0E1215 0%,#161B20 100%);
+  --scenery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='40' viewBox='0 0 520 40'%3E%3Cg stroke='%232B333B' stroke-width='1.5' fill='none'%3E%3Cpath d='M0 9.5H520M0 13.5H520M0 33.5H520'/%3E%3C/g%3E%3Cellipse cx='262' cy='22' rx='46' ry='12' fill='%23C98A2B' fill-opacity='.10'/%3E%3Crect x='250' y='19' width='24' height='5' rx='2.5' fill='%23E3A443' fill-opacity='.7'/%3E%3Crect x='0' y='0' width='4' height='40' fill='%23212830'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --coach:#DCE1DC; --ceiling:#EDF0EC; --panel:#F8F9F5; --panel-hi:#FFFFFF; --edge:#C5CDC7;
+  --bed:#FFFFFF; --bed-shadow: inset 0 0 0 1px #D9DFDA, inset 0 -3px 0 #EEF1ED;
+  --ink:#1B232A; --ink-2:#4A5661; --ink-3:#7A8590; --rule:#D5DBD6;
+  --led:#FFB12B; --led-dim:#6B4C17; --sign-bg:#161A1D;
+  --warn:#D63A25; --warn-bg:rgba(214,58,37,.10); --ok:#16884A; --focus:#1E6EEB;
+  --l-yellow:#EBB300; --l-blue:#1E6EEB; --l-red:#D9391F; --l-green:#159A4B;
+  --handle:#97A3AC; --rail:#AEB8BF;
+  --panel-light: linear-gradient(104deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 58%, rgba(255,247,226,.65) 70%, rgba(255,255,255,0) 84%);
+  --steel: repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 1px, transparent 1px 4px);
+  --shadow-panel: inset 0 1px 0 #fff, 0 1px 0 rgba(40,55,50,.10), 0 18px 34px -26px rgba(40,60,55,.45);
+  --map-land:#EEF0E9; --map-road:#FFFFFF; --map-case:#D6DBD5; --map-water:#BDD7E4; --map-park:#D3E5CC; --map-label:#8C969D;
+  --band-bg: linear-gradient(180deg,#B9D6E6 0%,#DCE6E2 62%,#EDE4CB 100%);
+  --scenery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='40' viewBox='0 0 1200 40'%3E%3Cg fill='%238FA6B1' fill-opacity='.55'%3E%3Crect x='0' y='26' width='60' height='14'/%3E%3Crect x='62' y='19' width='34' height='21'/%3E%3Crect x='98' y='28' width='50' height='12'/%3E%3Ccircle cx='170' cy='31' r='9'/%3E%3Ccircle cx='184' cy='29' r='10'/%3E%3Crect x='205' y='22' width='44' height='18'/%3E%3Cpath d='M300 40 L303.5 5 L306.5 5 L310 40Z'/%3E%3Crect x='299' y='17' width='12' height='2'/%3E%3Crect x='300' y='27' width='10' height='2'/%3E%3Crect x='330' y='29' width='70' height='11'/%3E%3Cpath d='M420 40v-9a16 16 0 0 1 32 0v9z'/%3E%3Crect x='434.5' y='9' width='3' height='7'/%3E%3Crect x='414' y='31' width='44' height='9'/%3E%3Ccircle cx='492' cy='30' r='10'/%3E%3Ccircle cx='508' cy='32' r='8'/%3E%3Crect x='530' y='14' width='26' height='26'/%3E%3Crect x='558' y='22' width='40' height='18'/%3E%3Crect x='620' y='30' width='90' height='10'/%3E%3Cpath d='M730 40v-6a10 10 0 0 1 20 0v6zM760 40v-6a10 10 0 0 1 20 0v6z'/%3E%3Ccircle cx='812' cy='30' r='11'/%3E%3Crect x='840' y='18' width='30' height='22'/%3E%3Crect x='872' y='25' width='22' height='15'/%3E%3Crect x='930' y='12' width='18' height='28'/%3E%3Crect x='950' y='27' width='60' height='13'/%3E%3Ccircle cx='1040' cy='31' r='9'/%3E%3Crect x='1070' y='22' width='50' height='18'/%3E%3Crect x='1130' y='28' width='70' height='12'/%3E%3C/g%3E%3Cg stroke='%238FA6B1' stroke-opacity='.45' fill='none'%3E%3Cpath d='M0 36.5H1200'/%3E%3Cpath d='M0 8 Q150 13 300 8 T600 8 T900 8 T1200 8'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* =========================================================================
+   Base
+   ========================================================================= */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--coach);color:var(--ink);
+  font:400 15px/1.45 var(--f-text);-webkit-font-smoothing:antialiased;
+  display:grid;grid-template-rows:auto auto auto minmax(0,1fr);height:100dvh;overflow:hidden;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[lang="hi"]{font-family:var(--f-deva)}
+.muted{color:var(--ink-2)}
+.small{font-size:13px}
+
+/* =========================================================================
+   Mockup clock (not part of the app)
+   ========================================================================= */
+.mock{
+  display:flex;align-items:center;gap:12px;padding:6px 16px;min-height:40px;
+  background:repeating-linear-gradient(-45deg,rgba(255,177,43,.07) 0 8px,transparent 8px 16px),var(--coach);
+  border-bottom:1px dashed var(--ink-3);font:500 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);z-index:7;
+}
+.mock .mk-tag{font-weight:700;color:var(--ink);letter-spacing:.04em;white-space:nowrap}
+.mock .mk-days{display:flex;gap:4px}
+.mock .mk-days button{padding:4px 8px;border-radius:6px;border:1px solid var(--edge);white-space:nowrap}
+.mock .mk-days button[aria-pressed="true"]{background:var(--ink);color:var(--coach);border-color:var(--ink)}
+.mock input[type=range]{flex:1;min-width:120px;accent-color:var(--led)}
+.mock output{min-width:78px;font-weight:700;color:var(--ink);text-align:right}
+.mock .mk-play{width:30px;height:28px;border-radius:6px;border:1px solid var(--edge);display:grid;place-items:center}
+.mock .mk-play .i{width:16px;height:16px}
+.mock .mk-note{white-space:nowrap}
+
+/* =========================================================================
+   Ceiling (coach B)
+   ========================================================================= */
+.ceiling{
+  display:grid;grid-template-columns:auto auto minmax(260px,1fr) auto;
+  align-items:center;gap:18px;padding:10px 22px;
+  background:var(--ceiling);background-image:var(--panel-light),var(--steel);border-bottom:1px solid var(--edge);position:relative;z-index:6;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo{width:44px;height:32px;overflow:visible;flex:none}
+.logo .lg-y{stroke:var(--l-yellow)}
+.logo .lg-b{stroke:var(--l-blue)}
+.logo .lg-ring{fill:var(--ceiling);stroke:var(--ink)}
+.logo .lg-end{stroke:var(--ink)}
+.wm{display:flex;align-items:baseline;gap:7px;line-height:1}
+.wm b{font:800 27px/1 var(--f-sign);letter-spacing:.015em}
+.wm span{font:600 19px/1 var(--f-deva);color:var(--l-yellow)}
+
+.views{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.views button{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:9px;font:700 17px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2)}
+.views button .pip{width:6px;height:6px;border-radius:50%;background:var(--rule)}
+.views button[aria-selected="true"]{background:var(--panel-hi);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06)}
+.views button[aria-selected="true"] .pip{background:var(--led);box-shadow:0 0 8px var(--led)}
+.views button:hover{color:var(--ink)}
+.views .count{font:700 12px/1 var(--f-text);padding:2px 6px;border-radius:9px;background:var(--rule);color:var(--ink)}
+
+/* LED destination sign: the home banner. In ride mode it becomes the coach's next-station sign. */
+.sign{
+  position:relative;display:flex;align-items:center;gap:16px;height:48px;padding:0 18px;
+  border-radius:10px;background:var(--sign-bg);overflow:hidden;min-width:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 10px 24px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.05);
+  transition:height .4s var(--ease-door);
+}
+.sign-led{
+  display:flex;align-items:baseline;gap:14px;min-width:0;flex:1;color:var(--led);
+  text-shadow:0 0 8px rgba(255,163,26,.65);
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+          mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+}
+.sign-k{font:600 16px/1 var(--f-sign);letter-spacing:.05em;opacity:.72;white-space:nowrap;text-transform:uppercase}
+.sign-v{font:800 27px/1 var(--f-sign);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:uppercase}
+.sign-v[lang="hi"],.sign-k[lang="hi"]{text-transform:none;letter-spacing:0}
+.sign-v[lang="hi"]{font-weight:600;font-size:25px}
+.sign-m{font:600 16px/1 var(--f-sign);letter-spacing:.04em;opacity:.72;white-space:nowrap;margin-left:auto}
+.sign-sub{display:none}
+.sign-count{display:none}
+.sign-arrows{display:flex;gap:2px;color:var(--led);opacity:.35}
+.sign-arrows svg{width:9px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sign.moving .sign-arrows{opacity:1}
+.sign.moving .sign-arrows svg{animation:chev .9s steps(1) infinite}
+.sign.moving .sign-arrows svg:nth-child(2){animation-delay:.3s}
+.sign.moving .sign-arrows svg:nth-child(3){animation-delay:.6s}
+@keyframes chev{0%{opacity:1}33%{opacity:.25}}
+:root[data-theme="light"] .sign::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 0 55%,rgba(255,255,255,.10) 55% 64%,transparent 64% 68%,rgba(255,255,255,.06) 68% 71%,transparent 71%)}
+
+/* ride sign: three rows and a countdown */
+body.riding .sign{height:92px;align-items:stretch;padding:0 0 0 16px}
+body.riding .sign-arrows{align-self:center}
+body.riding .sign-led{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-content:center;row-gap:5px;column-gap:14px}
+body.riding .sign-k{grid-column:1;grid-row:1;font-size:15px}
+body.riding .sign-v{grid-column:1;grid-row:2;font-size:36px;line-height:.95}
+body.riding .sign-v[lang="hi"]{font-size:32px}
+body.riding .sign-m{display:none}
+body.riding .sign-sub{display:block;grid-column:1;grid-row:3;font:600 16px/1.1 var(--f-sign);letter-spacing:.04em;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.riding .sign-count{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:96px;padding:0 14px;
+  border-left:1px solid rgba(255,255,255,.08);color:var(--led);text-shadow:0 0 10px rgba(255,163,26,.7);
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+          mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+}
+.sign-count b{font:900 46px/.9 var(--f-sign);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.sign-count span{font:700 13px/1 var(--f-sign);letter-spacing:.12em;opacity:.8;margin-top:3px;text-transform:uppercase}
+.sign-count.long b{font-size:34px}
+body.doors .sign-count{color:#FF6A52;text-shadow:0 0 12px rgba(255,80,50,.7)}
+body.doors .sign-k{opacity:1}
+
+/* door indicator above the door */
+.chime{display:grid;place-items:center;width:38px;height:38px}
+.chime svg{width:34px;height:34px}
+.chime .ch-leaf{fill:var(--panel-hi);stroke:var(--edge);stroke-width:1;transition:transform .5s var(--ease-door)}
+.chime .ch-light{fill:var(--led-dim)}
+body.doors .chime .ch-light{fill:var(--led);animation:doorled 1.4s ease-in-out infinite}
+body.doors .chime .ch-l{transform:translateX(2px)}
+body.doors .chime .ch-r{transform:translateX(-2px)}
+@keyframes doorled{50%{fill:var(--led-dim)}}
+
+/* weekend roller */
+.wk{position:relative;display:flex;align-items:stretch;height:48px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.wk-step{width:30px;display:grid;place-items:center;color:var(--ink-2)}
+.wk-step:hover{color:var(--ink)}
+.wk-step:disabled{opacity:.3}
+.wk-step .i{width:16px;height:16px}
+.wk-btn{display:flex;flex-direction:column;justify-content:center;padding:0 10px;min-width:132px;overflow:hidden;border-inline:1px solid var(--rule)}
+.wk-k{font:500 12px/1.1 var(--f-text);color:var(--ink-3)}
+.wk-v{font:800 21px/1 var(--f-sign);letter-spacing:.02em;display:block}
+
+.add-btn{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:10px;background:var(--ink);color:var(--coach);font:800 18px/1 var(--f-sign);letter-spacing:.03em;white-space:nowrap}
+.add-btn:hover{filter:brightness(1.08)}
+.menu-btn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;color:var(--ink-2);background:var(--bed);box-shadow:var(--bed-shadow)}
+.menu-btn:hover{color:var(--ink)}
+.tools{display:flex;align-items:center;gap:10px}
+
+/* theme toggle: train + tunnel portal (coach B) */
+.tt{width:74px;height:42px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow);display:grid;place-items:center;overflow:hidden}
+.tt svg{width:72px;height:32px;overflow:visible}
+.tt-sun{fill:#F6B52A;transition:transform .5s var(--ease-door), opacity .4s}
+.tt-star{fill:#C9D3DC;opacity:0;transition:opacity .4s}
+.tt-hill{fill:var(--panel-hi);stroke:var(--edge);stroke-width:1}
+.tt-mouth{fill:#0C0F12}
+.tt-glow{fill:#FFB12B;opacity:0;transition:opacity .4s .35s}
+.tt-train{transition:transform .7s var(--ease-door)}
+.tt-body{fill:var(--ink)}
+.tt-win{fill:var(--bed)}
+.tt-stripe{fill:var(--l-yellow)}
+.tt-lamp{fill:#FFE7A6}
+.tt-track{stroke:var(--ink-3);stroke-width:1.5;fill:none}
+.tt-sleeper{stroke:var(--ink-3);stroke-width:1.2}
+.tt-arch{fill:none;stroke:var(--ink-2);stroke-width:2}
+:root[data-theme="dark"] .tt-train{transform:translateX(27px)}
+:root[data-theme="dark"] .tt-sun{transform:translateY(14px);opacity:0}
+:root[data-theme="dark"] .tt-star{opacity:1}
+:root[data-theme="dark"] .tt-glow{opacity:.75}
+.tt:hover .tt-train{transform:translateX(3px)}
+:root[data-theme="dark"] .tt:hover .tt-train{transform:translateX(23px)}
+
+/* =========================================================================
+   Window band with grab handles
+   ========================================================================= */
+.band{position:relative;height:42px;background:var(--band-bg);border-bottom:1px solid var(--edge);overflow:hidden;z-index:4}
+.scenery{position:absolute;inset:0;background:var(--scenery) 0 100%/auto 100% repeat-x}
+.band.moving .scenery{animation:scroll 2.4s linear infinite}
+@keyframes scroll{to{background-position:-520px 100%}}
+:root[data-theme="light"] .band.moving .scenery{animation:scrollL 9s linear infinite}
+@keyframes scrollL{to{background-position:-1200px 100%}}
+.band::before{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--rail);box-shadow:0 1px 0 rgba(0,0,0,.2);z-index:1}
+.handles{position:absolute;inset:0;display:flex;justify-content:space-around;z-index:2;pointer-events:none}
+.handle{width:16px;height:34px;transform-origin:50% 4px}
+.handle svg{width:16px;height:34px;display:block;fill:none;stroke:var(--handle);stroke-linecap:round;stroke-linejoin:round}
+.band.swing .handle{animation:swing 1.9s cubic-bezier(.25,.6,.35,1) var(--d,0ms) both}
+.band.sway .handle{animation:sway 1.3s cubic-bezier(.25,.6,.35,1) var(--d,0ms) both}
+@keyframes swing{0%{transform:rotate(0)} 14%{transform:rotate(calc(var(--s,1)*22deg))} 34%{transform:rotate(calc(var(--s,1)*-13deg))} 54%{transform:rotate(calc(var(--s,1)*7deg))} 74%{transform:rotate(calc(var(--s,1)*-3deg))} 100%{transform:rotate(0)}}
+@keyframes sway{0%{transform:rotate(0)} 25%{transform:rotate(-9deg)} 55%{transform:rotate(5deg)} 80%{transform:rotate(-2deg)} 100%{transform:rotate(0)}}
+.band-tag{position:absolute;right:14px;top:50%;transform:translateY(-35%);z-index:3;font:700 13px/1 var(--f-sign);letter-spacing:.1em;color:var(--ink-2);text-transform:uppercase;background:color-mix(in srgb,var(--ceiling) 80%,transparent);padding:4px 8px;border-radius:6px;display:none}
+body.riding .band-tag{display:block}
+
+/* =========================================================================
+   Main + views
+   ========================================================================= */
+main{min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable}
+.view{display:none}
+body[data-view="lines"] .view-lines{display:block}
+body[data-view="map"] .view-map{display:grid}
+body[data-view="platform"] .view-platform{display:block}
+body[data-view="map"] main{overflow:hidden}
+
+/* shared controls */
+.chip{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:9px;border:1.5px solid var(--edge);font:700 15px/1 var(--f-sign);letter-spacing:.03em;white-space:nowrap;color:var(--ink)}
+.chip:hover{border-color:var(--ink-3)}
+.chip.on,.chip[aria-pressed="true"],.chip[aria-checked="true"]{background:var(--ink);color:var(--coach);border-color:var(--ink)}
+.chip .dot,.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip.ghost{border-style:dashed;color:var(--ink-2)}
+.chip .i{width:17px;height:17px}
+.chip:disabled{opacity:.4}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px 0 11px;border-radius:10px;border:1.5px solid var(--edge);font:700 16px/1 var(--f-sign);letter-spacing:.03em;white-space:nowrap;text-decoration:none}
+.btn:hover:not(:disabled){border-color:var(--ink-3)}
+.btn .i{width:18px;height:18px}
+.btn.primary{background:var(--c,var(--ink));color:var(--on,var(--coach));border-color:var(--c,var(--ink))}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.4}
+.linkish{color:var(--ink);font:700 16px/1 var(--f-sign);letter-spacing:.03em;border-bottom:1.5px solid var(--c,var(--led));padding-bottom:2px}
+.badge{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px 0 8px;border-radius:7px;background:var(--c);color:var(--on);font:800 15px/1 var(--f-sign);letter-spacing:.05em;white-space:nowrap}
+.badge::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--on);opacity:.85;box-shadow:inset 0 0 0 2.5px var(--c)}
+.demo-note{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:12px;border:1.5px dashed var(--edge);color:var(--ink-2);font-size:13.5px}
+.demo-note b{color:var(--ink)}
+.demo-note .chip{margin-left:auto;height:30px}
+
+/* =========================================================================
+   Lines view
+   ========================================================================= */
+.lines-top{display:flex;align-items:center;gap:18px;padding:16px 24px 0;flex-wrap:nowrap}
+.summary{font-size:16px;color:var(--ink-2);min-width:0}
+.summary b{color:var(--ink);font-weight:700}
+.summary .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 8px 1px 6px;border-radius:6px;background:var(--c);color:var(--on);font:800 14px/1.3 var(--f-sign);letter-spacing:.04em}
+.lines-top .demo-note{margin-left:auto;flex:none;max-width:520px}
+
+.lines-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;padding:16px 24px 28px;align-items:start}
+
+.day{
+  position:relative;padding:14px 14px 16px;border-radius:var(--r-panel);
+  background:var(--panel);background-image:var(--panel-light);box-shadow:var(--shadow-panel);min-width:0;
+}
+.day.past{opacity:.6}
+.day-head{display:flex;flex-direction:column;gap:8px;padding:2px 4px 12px}
+.day-top{display:flex;align-items:center;gap:10px}
+.day-top .ride-tg{margin-left:auto}
+.day-top .tag.now{color:var(--led);border-color:var(--led)}
+.day-tl{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.day-tl .card-bal{margin-left:auto}
+.day-title{font:800 32px/1 var(--f-sign);letter-spacing:.01em;white-space:nowrap}
+.day-title small{font:600 32px/1 var(--f-sign);color:var(--ink-3);margin-left:6px}
+.day-name{border:0;background:none;padding:2px 0;font:italic 400 16px/1.25 var(--f-text);color:var(--ink-2);width:100%;border-bottom:1px dashed transparent}
+.day-name:hover,.day-name:focus{border-bottom-color:var(--edge);outline:none}
+.inwhich{font-size:13.5px;color:var(--ink-3)}
+.tag{font:700 13px/1 var(--f-sign);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--edge);border-radius:6px;padding:4px 6px}
+.day .x{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--ink-3)}
+.day .x:hover{color:var(--ink);background:var(--bed)}
+
+/* the card balance: a tiny metro card */
+.card-bal{
+  position:relative;display:inline-flex;align-items:center;gap:9px;height:36px;padding:0 11px 0 9px;border-radius:8px;
+  background:var(--bed);box-shadow:var(--bed-shadow);white-space:nowrap;
+}
+.card-bal .cb-card{width:26px;height:18px;border-radius:3px;background:linear-gradient(135deg,var(--c) 0 55%,color-mix(in srgb,var(--c) 55%,#000) 55%);position:relative;flex:none}
+.card-bal .cb-card::after{content:"";position:absolute;left:4px;top:5px;width:7px;height:6px;border-radius:1.5px;background:#E9D9A4;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.card-bal .cb-k{font:600 12px/1 var(--f-sign);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.card-bal .cb-v{font:800 19px/1 var(--f-sign);letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.card-bal .cb-s{font-size:12.5px;color:var(--ink-2)}
+.card-bal.tight .cb-v{color:var(--led)}
+:root[data-theme="light"] .card-bal.tight .cb-v{color:#A86A00}
+.card-bal.late{background:var(--warn-bg);box-shadow:inset 0 0 0 1.5px var(--warn)}
+.card-bal.late .cb-v,.card-bal.late .cb-s{color:var(--warn)}
+.cb-delta{position:absolute;right:6px;top:-12px;font:800 14px/1 var(--f-sign);letter-spacing:.03em;padding:3px 6px;border-radius:6px;background:var(--sign-bg);color:var(--led);pointer-events:none;animation:delta 1.8s ease-out both}
+.cb-delta.up{color:var(--ok)}
+@keyframes delta{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+
+.ride-tg{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 9px;border-radius:9px;border:1.5px solid var(--edge);font:700 16px/1 var(--f-sign);letter-spacing:.03em;white-space:nowrap}
+.ride-tg:hover{border-color:var(--c)}
+.ride-tg .i{width:18px;height:18px;color:var(--c)}
+.ride-tg[aria-pressed="true"]{background:var(--c);color:var(--on);border-color:var(--c)}
+.ride-tg[aria-pressed="true"] .i{color:var(--on)}
+
+/* the vertical line: time runs down the page, stops as tall as the stay */
+.diagram{list-style:none;margin:0;padding:14px 12px 10px 6px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow);position:relative}
+.drow{display:grid;grid-template-columns:76px 40px minmax(0,1fr);min-height:var(--h)}
+.drow .t{text-align:right;padding:6px 8px 0 0;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.tt-time{font:800 17px/1 var(--f-sign);letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.till{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.pinned-dot{font-size:10px;color:var(--c)}
+.trk{position:relative}
+.trk::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;transform:translateX(-50%);background:var(--c)}
+.leg.walk .trk::before{background:repeating-linear-gradient(var(--c) 0 5px,transparent 5px 10px)}
+.leg.metro .trk::before{width:12px;background:repeating-linear-gradient(color-mix(in srgb,var(--c) 70%,transparent) 0 2px,transparent 2px 7px);border-inline:3px solid var(--c)}
+.leg.unknown .trk::before,.leg.set .trk::before{background:repeating-linear-gradient(var(--c) 0 12px,transparent 12px 18px)}
+.free .trk::before{width:3px;background:repeating-linear-gradient(var(--ink-3) 0 3px,transparent 3px 7px)}
+.depart .trk::before{top:50%}
+.arrive .trk::before{bottom:50%}
+.terminal{position:absolute;left:50%;top:50%;width:28px;height:9px;border-radius:5px;background:var(--ink);transform:translate(-50%,-50%)}
+.depart .t,.arrive .t{justify-content:center;padding-top:0}
+.depart .c,.arrive .c{display:flex;align-items:center;gap:8px;padding-left:8px;font-size:14px;color:var(--ink-2)}
+.leave-in{width:74px;border:0;background:none;font:800 17px/1 var(--f-sign);letter-spacing:.03em;text-align:right;padding:0;color:var(--ink)}
+.leave-in::-webkit-calendar-picker-indicator{display:none}
+.linkbtn{color:var(--ink-2);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.station{position:absolute;left:50%;top:4px;bottom:4px;width:30px;transform:translateX(-50%);background:var(--panel-hi);border:4px solid var(--c);border-radius:999px;display:flex;justify-content:center;padding-top:3px;transition:background .3s, box-shadow .3s}
+.station b{font:800 14px/1 var(--f-sign);color:var(--ink)}
+.station .hole{position:absolute;left:50%;bottom:8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--bed);box-shadow:inset 0 1px 2px rgba(0,0,0,.5);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.stop.punched .station{background:var(--c);box-shadow:0 0 16px 2px color-mix(in srgb,var(--c) 55%,transparent)}
+.stop.punched .station b{color:var(--on)}
+.stop.punched .station .hole{transform:scale(1)}
+.stop.warn .station{border-color:var(--warn)}
+.stop.passed .station{opacity:.55}
+.stop.here .station{box-shadow:0 0 0 3px var(--bed),0 0 0 5px var(--ink)}
+.leg .c,.free .c{display:flex;align-items:center;padding-left:10px;min-width:0}
+.leg-label{font-size:13.5px;color:var(--ink-2);display:flex;align-items:center;gap:7px;min-width:0}
+.leg-label .i{width:17px;height:17px;color:var(--ink)}
+.leg-label span{min-width:0}
+.leg-label .x15{color:var(--warn);font-weight:700}
+.free-t{font:italic 400 13.5px/1.2 var(--f-text);color:var(--ink-3)}
+.stn-btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:6px 10px 10px;border-radius:10px;min-width:0;width:100%}
+.stn-btn:hover{background:color-mix(in srgb,var(--c) 9%,transparent)}
+.stn-title{display:flex;align-items:center;gap:7px;font:700 21px/1.05 var(--f-sign);letter-spacing:.01em}
+.stn-title .i{width:18px;height:18px;color:var(--ink-2)}
+.stn-place,.stn-meta{font-size:13px;color:var(--ink-2)}
+.stn-meta b{color:var(--ink)}
+.punch-mark{display:inline-flex;align-items:center;gap:5px;font:700 12.5px/1 var(--f-sign);letter-spacing:.08em;color:var(--ok);text-transform:uppercase}
+.punch-mark .i{width:14px;height:14px}
+.warning{display:inline-flex;gap:6px;align-items:flex-start;margin-top:4px;padding:4px 8px;border-radius:7px;background:var(--warn-bg);color:var(--warn);font-size:12.5px;font-weight:600;line-height:1.3}
+.warning .i{width:15px;height:15px;margin-top:1px}
+.now-line{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--led);z-index:3;pointer-events:none}
+.now-line span{position:absolute;left:8px;top:-10px;font:800 13px/1 var(--f-sign);letter-spacing:.05em;background:var(--sign-bg);color:var(--led);padding:3px 6px;border-radius:5px}
+.now-line i{position:absolute;left:calc(6px + 76px + 20px - 9px);top:-9px;width:18px;height:18px;border-radius:50%;background:#FFF;box-shadow:0 0 0 3px var(--c),0 0 18px 6px color-mix(in srgb,var(--c) 70%,transparent)}
+.add-stop{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--edge);font:700 17px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2)}
+.add-stop:hover{border-color:var(--c);color:var(--ink)}
+.add-stop i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--on);display:grid;place-items:center;font-size:17px}
+.day-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.day-actions .btn{height:36px;font-size:15px}
+.empty-line{display:grid;grid-template-columns:76px 40px 1fr;min-height:120px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow);padding:10px 6px}
+.empty-line .trk::before{background:repeating-linear-gradient(color-mix(in srgb,var(--c) 55%,transparent) 0 14px,transparent 14px 22px)}
+.empty-line p{align-self:center;padding-left:10px;color:var(--ink-2);font-style:italic}
+
+.longwknd-col{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:var(--r-panel);border:1.5px dashed var(--edge);align-self:stretch}
+.longwknd-col h3{font:800 20px/1 var(--f-sign);letter-spacing:.02em}
+.longwknd-col p{font-size:13px;color:var(--ink-2)}
+.longwknd-col .chip{justify-content:flex-start}
+.add-date{position:relative;overflow:hidden}
+.add-date input{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+/* =========================================================================
+   Ride console
+   ========================================================================= */
+.console{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border-radius:var(--r-panel);background:var(--ceiling);background-image:var(--panel-light),var(--steel);box-shadow:var(--shadow-panel);min-width:0}
+.con-head{display:flex;align-items:center;gap:10px}
+.con-head h2{font:800 22px/1 var(--f-sign);letter-spacing:.03em}
+.con-head .con-off{margin-left:auto;font:700 14px/1 var(--f-sign);letter-spacing:.04em;color:var(--ink-2);display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px}
+.con-head .con-off:hover{background:var(--bed);color:var(--ink)}
+.con-head .con-off .i{width:16px;height:16px}
+.con-ind{width:22px;height:6px;border-radius:3px;background:var(--led-dim)}
+body.doors .con-ind{background:var(--led);animation:doorbar 1.4s ease-in-out infinite}
+@keyframes doorbar{50%{background:var(--led-dim)}}
+
+/* route strip above the doors */
+.rstrip{position:relative;padding:16px 14px 12px;border-radius:12px;background:var(--sign-bg);overflow:hidden}
+.rs-track{position:relative;height:96px;margin:0 34px}
+.rs-line{position:absolute;left:0;right:0;top:45px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--c) 35%,#000)}
+.rs-done{position:absolute;left:0;top:45px;height:6px;border-radius:3px;background:var(--c);box-shadow:0 0 10px color-mix(in srgb,var(--c) 70%,transparent);transition:width .6s var(--ease-door)}
+.rs-st{position:absolute;top:0;bottom:0;width:0}
+.rs-st .led{position:absolute;left:-10px;top:38px;width:20px;height:20px;border-radius:50%;background:#1E252B;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--c) 45%,#000);transition:background .3s, box-shadow .3s}
+.rs-st.term .led{left:-5px;width:10px;height:20px;border-radius:3px;background:#59626B;box-shadow:none}
+.rs-st.lit .led{background:radial-gradient(circle,#1E252B 0 3.5px,var(--c) 4px);box-shadow:0 0 0 2px var(--sign-bg),0 0 14px 4px color-mix(in srgb,var(--c) 75%,transparent)}
+.rs-st.passed .led{background:#3A434B;box-shadow:inset 0 0 0 3px #50595F}
+.rs-st.next .led{animation:blink 1.1s steps(1,end) infinite;background:var(--led);box-shadow:0 0 12px 3px rgba(255,177,43,.6)}
+.rs-st.here .led{background:var(--c);box-shadow:0 0 0 3px var(--sign-bg),0 0 0 5px #fff}
+.rs-st.just .led{animation:light 1.2s ease-out both}
+@keyframes light{0%{transform:scale(.6);box-shadow:0 0 0 0 var(--c)}35%{transform:scale(1.5);box-shadow:0 0 30px 14px color-mix(in srgb,var(--c) 85%,transparent)}100%{transform:none}}
+@keyframes blink{0%{opacity:1}55%{opacity:.2}}
+.rs-st > span:last-child{position:absolute;left:-42px;width:84px;top:64px;font:700 12.5px/1.05 var(--f-sign);letter-spacing:.04em;color:#AEB6BE;text-align:center;white-space:normal;text-transform:uppercase}
+.rs-st.up > span:last-child{top:auto;bottom:64px}
+.rs-st.lit span,.rs-st.here span{color:#fff}
+.rs-st.next span{color:var(--led)}
+.rs-st.passed span{color:#6E777F}
+.rs-car{position:absolute;top:41px;width:30px;height:14px;margin-left:-15px;border-radius:7px;background:repeating-linear-gradient(90deg,#FFFFFF 0 5px,#FFE19A 5px 9px);box-shadow:0 0 0 2px var(--c),0 0 18px 5px color-mix(in srgb,var(--c) 65%,transparent);transition:left .6s var(--ease-door);z-index:2}
+.rs-cap{display:flex;justify-content:space-between;gap:10px;margin-top:2px;font:600 12.5px/1 var(--f-sign);letter-spacing:.08em;color:#7E8891;text-transform:uppercase}
+
+/* the ticket in hand: where the punch lands */
+.hand-tkt{
+  --stub:86px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--stub);min-height:96px;border-radius:14px;background:var(--panel-hi);
+  -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+}
+.ht-main{padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ht-k{font:600 12.5px/1 var(--f-sign);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.ht-main h3{font:800 25px/1 var(--f-sign);letter-spacing:.01em}
+.ht-main p{font-size:13px;color:var(--ink-2)}
+.ht-stub{border-left:2px dashed var(--rule);display:grid;place-items:center;position:relative}
+.ht-stub .hole{width:30px;height:30px;border-radius:50%;background:var(--ceiling);box-shadow:inset 0 2px 5px rgba(0,0,0,.45);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.ht-stub .target{position:absolute;width:30px;height:30px;border-radius:50%;border:2px dashed var(--ink-3)}
+.hand-tkt.punched .ht-stub .hole{transform:scale(1)}
+.hand-tkt.punched .ht-stub .target{display:none}
+.ht-stub .chad{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--c);opacity:0}
+.hand-tkt.just .chad{animation:chad .9s cubic-bezier(.4,0,.7,.4) both}
+@keyframes chad{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(16px,120px) rotate(160deg) scale(.7)}}
+.ht-stamp{position:absolute;right:calc(var(--stub) + 10px);top:10px;font:800 13px/1 var(--f-sign);letter-spacing:.12em;color:var(--ok);border:2px solid var(--ok);border-radius:5px;padding:3px 6px;transform:rotate(-6deg);opacity:0}
+.hand-tkt.punched .ht-stamp{opacity:1}
+.hand-tkt.just .ht-stamp{animation:stamp .5s cubic-bezier(.3,1.6,.5,1) both .15s}
+@keyframes stamp{0%{opacity:0;transform:rotate(-6deg) scale(1.8)}100%{opacity:1;transform:rotate(-6deg)}}
+
+/* big thumb buttons */
+.ride-dock{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rbtn{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:74px;padding:12px 14px;border-radius:14px;
+  background:var(--panel-hi);border:1.5px solid var(--edge);text-align:left;box-shadow:0 2px 0 rgba(0,0,0,.25);
+}
+.rbtn b{display:flex;align-items:center;gap:8px;font:800 21px/1 var(--f-sign);letter-spacing:.03em}
+.rbtn b .i{width:22px;height:22px}
+.rbtn small{font-size:12.5px;line-height:1.25;color:var(--ink-2)}
+.rbtn:hover:not(:disabled){border-color:var(--ink-3)}
+.rbtn:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+.rbtn:disabled{opacity:.38}
+.rbtn.primary{background:var(--c);border-color:var(--c);color:var(--on)}
+.rbtn.primary small{color:var(--on);opacity:.85}
+.rbtn.late b .i{color:var(--warn)}
+.rbtn.primary.late b .i{color:inherit}
+.rbtn.skip b .i{color:var(--ink-2)}
+body.doors .rbtn.leaving{background:var(--led);border-color:var(--led);color:#1A1406}
+body.doors .rbtn.leaving small{color:#1A1406;opacity:.8}
+
+/* doors closing: two leaves nudge in from the console edges */
+.doors-fx{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden;z-index:4}
+.doors-fx i{position:absolute;top:0;bottom:0;width:10px;background:var(--ceiling);background-image:var(--steel);box-shadow:0 0 0 1px var(--edge);transition:transform .9s var(--ease-door)}
+.doors-fx i::after{content:"";position:absolute;top:0;bottom:0;width:3px;background:repeating-linear-gradient(180deg,var(--led) 0 10px,#1A1406 10px 20px)}
+.doors-fx .dl{left:-12px}
+.doors-fx .dl::after{right:0}
+.doors-fx .dr{right:-12px}
+.doors-fx .dr::after{left:0}
+body.doors .doors-fx .dl{transform:translateX(12px)}
+body.doors .doors-fx .dr{transform:translateX(-12px)}
+.doors-msg{display:none;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--sign-bg);color:var(--led);font:700 17px/1.1 var(--f-sign);letter-spacing:.05em;text-transform:uppercase}
+.doors-msg [lang="hi"]{text-transform:none;letter-spacing:0;font-weight:600;opacity:.8;margin-left:auto}
+body.doors .doors-msg{display:flex}
+.doors-msg .bulb{width:10px;height:10px;border-radius:50%;background:var(--led);box-shadow:0 0 10px var(--led);animation:doorbar 1.4s ease-in-out infinite}
+
+.flags{display:flex;flex-direction:column;gap:6px}
+.flags h3{font:700 15px/1 var(--f-sign);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.flag{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:10px;background:var(--warn-bg);color:var(--ink);font-size:13.5px;line-height:1.35}
+.flag .i{width:17px;height:17px;color:var(--warn);margin-top:1px}
+.flag.ok{background:var(--bed);color:var(--ink-2)}
+.flag.ok .i{color:var(--ok)}
+.con-done{padding:18px;border-radius:12px;background:var(--bed);text-align:center}
+.con-done b{display:block;font:800 26px/1.1 var(--f-sign);letter-spacing:.02em}
+.con-done p{color:var(--ink-2);font-size:14px;margin-top:4px}
+
+/* =========================================================================
+   Map view (poster C's map, coach skin)
+   ========================================================================= */
+.view-map{grid-template-columns:360px minmax(0,1fr);height:100%}
+.mp-rail{overflow:auto;border-right:1px solid var(--edge);background:var(--ceiling);background-image:var(--panel-light);padding:18px 18px 28px;display:flex;flex-direction:column;gap:16px}
+.daychips{display:flex;gap:8px;flex-wrap:wrap}
+.daychips .chip.on .dot{box-shadow:0 0 0 2px var(--coach)}
+.mp-ride{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--sign-bg);color:var(--led)}
+.mp-ride .k{font:600 13px/1 var(--f-sign);letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.mp-ride b{font:800 24px/1 var(--f-sign);letter-spacing:.02em;text-transform:uppercase;text-shadow:0 0 8px rgba(255,163,26,.6)}
+.mp-ride p{font:600 15px/1.2 var(--f-sign);letter-spacing:.03em;opacity:.85}
+.mp-ride .btn{border-color:rgba(255,177,43,.4);color:var(--led);height:34px;align-self:flex-start}
+.map-card{position:relative;padding:14px;border-radius:14px;background:var(--panel);background-image:var(--panel-light);box-shadow:var(--shadow-panel);border-top:5px solid var(--c,var(--ink-3))}
+.map-card .mc-line{font:700 14px/1 var(--f-sign);letter-spacing:.05em;color:var(--ink-2);text-transform:uppercase}
+.map-card h3{font:800 24px/1.05 var(--f-sign);margin:6px 0 4px;padding-right:30px}
+.map-card p{font-size:13.5px;color:var(--ink-2)}
+.map-card .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.map-card .acts .btn{height:36px;font-size:15px}
+.x-btn{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2)}
+.x-btn:hover{background:var(--bed);color:var(--ink)}
+.mp-legend{display:grid;gap:7px;font-size:13px;color:var(--ink-2)}
+.mp-legend span{display:flex;align-items:center;gap:9px}
+.mp-legend svg{width:34px;height:12px;flex:none}
+.mp-hint{font-size:13px;color:var(--ink-3)}
+.mp-map{position:relative;overflow:hidden;background:var(--map-land);min-height:0}
+.mp-map > svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.notmap{position:absolute;right:16px;bottom:16px;max-width:300px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:var(--shadow-panel);font-size:13px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.notmap b{display:block;font:800 18px/1 var(--f-sign);letter-spacing:.02em;margin-bottom:6px}
+.notmap ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.notmap button{display:flex;align-items:center;gap:8px;text-align:left;font-weight:700;font-size:13.5px}
+.notmap button .i{width:16px;height:16px;color:var(--ink-2)}
+.notmap small{font-weight:400;color:var(--ink-3);margin-left:2px}
+.map-illus{position:absolute;right:16px;top:14px;padding:7px 11px;border-radius:9px;background:color-mix(in srgb,var(--panel) 90%,transparent);font-size:12.5px;color:var(--ink-2);box-shadow:var(--shadow-panel)}
+
+.m-water{fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round}
+.m-flood{fill:none;stroke:var(--map-water);opacity:.45;stroke-linecap:round;stroke-linejoin:round}
+.m-park{fill:var(--map-park)}
+.m-rc{fill:none;stroke:var(--map-case);stroke-linecap:round;stroke-linejoin:round}
+.m-r{fill:none;stroke:var(--map-road);stroke-linecap:round;stroke-linejoin:round}
+.m-ul{fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.38}
+:root[data-theme="light"] .m-ul{opacity:.42}
+.m-uls{fill:var(--map-land);stroke:var(--ink-3);stroke-width:.9}
+.m-ulx{fill:var(--map-land);stroke:var(--ink-3);stroke-width:1.4}
+.m-area{font:700 14px var(--f-sign);letter-spacing:.16em;fill:var(--map-label);text-transform:uppercase}
+.m-river{font:italic 400 14px var(--f-text);fill:var(--map-label);letter-spacing:.3em}
+.m-stn-t{font:700 13px var(--f-sign);letter-spacing:.04em;fill:var(--ink-2)}
+.halo{paint-order:stroke;stroke:var(--map-land);stroke-width:4px;stroke-linejoin:round}
+.m-case{fill:none;stroke:var(--map-land);stroke-linecap:round;stroke-linejoin:round}
+.mleg{fill:none;stroke:var(--c);stroke-linecap:round;stroke-linejoin:round}
+.mleg-road{stroke-width:6}
+.mleg-est{stroke-width:4;stroke-dasharray:10 7;stroke-linecap:butt}
+.mleg-walk{stroke-width:5.5;stroke-dasharray:0 9}
+.mleg-metro{stroke-width:10}
+.mleg-metro-in{fill:none;stroke:var(--map-land);stroke-width:2.6;stroke-dasharray:3 5;stroke-linecap:round;stroke-linejoin:round}
+.m-route.dim{opacity:.2}
+.m-mk{cursor:pointer;outline:none}
+.m-mk .ring{fill:var(--c)}
+.m-mk .o{fill:var(--map-land);stroke:none}
+.m-mk .n{font:800 13px var(--f-sign);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.m-mk.punched .o{fill:var(--c)}
+.m-mk.punched .n{fill:var(--on)}
+:root[data-theme="dark"] .m-mk.punched .ring{filter:drop-shadow(0 0 6px var(--c))}
+.m-mk.sel .selr{fill:none;stroke:var(--ink);stroke-width:2.5}
+.m-mk:focus-visible .ring{stroke:var(--focus);stroke-width:3}
+.m-lab-t{font:700 16px var(--f-sign);letter-spacing:.02em;fill:var(--ink)}
+.m-lab-s{font:500 12px var(--f-text);fill:var(--ink-2)}
+.m-chip{font:700 13px var(--f-sign);letter-spacing:.03em;fill:var(--ink)}
+.m-tok{cursor:pointer}
+.m-tok .tk{fill:var(--panel-hi);stroke:var(--ink-2);stroke-width:1.2}
+.m-tok text{font:600 13px var(--f-sign);letter-spacing:.03em;fill:var(--ink-2)}
+.m-tok.missed{opacity:.5}
+.m-tok.visited .tk{fill:var(--rule)}
+.m-scale{stroke:var(--ink);stroke-width:1.5;fill:none}
+.m-scale-t{font:600 12px var(--f-text);fill:var(--ink-2)}
+.m-you .pulse{fill:var(--led);opacity:.35;transform-origin:center;transform-box:fill-box;animation:pulse 1.8s ease-out infinite}
+.m-you .core{fill:#fff;stroke:var(--led);stroke-width:4}
+@keyframes pulse{0%{transform:scale(.6);opacity:.55}100%{transform:scale(2.2);opacity:0}}
+.m-next{fill:none;stroke:var(--led);stroke-width:2.5;stroke-dasharray:4 4}
+
+/* =========================================================================
+   Platform view
+   ========================================================================= */
+.platform{padding:22px 24px 40px;display:flex;flex-direction:column;gap:18px}
+.pf-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:28px}
+.pf-head h1{font:800 46px/.95 var(--f-sign);letter-spacing:.005em}
+.pf-head .dek{display:block;font:400 14px/1.4 var(--f-text);color:var(--ink-2);margin-top:6px;letter-spacing:0}
+.quick{display:flex;gap:8px;height:48px}
+.quick input{flex:1;min-width:0;padding:0 14px;border-radius:11px;border:1.5px solid var(--edge);background:var(--bed);font-size:15px}
+.quick input:focus{outline:none;border-color:var(--focus)}
+.quick button{padding:0 18px;border-radius:11px;background:var(--ink);color:var(--coach);font:800 18px/1 var(--f-sign);letter-spacing:.03em}
+.kinds{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.kinds button{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 10px;border-radius:8px;font:700 15px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2);white-space:nowrap}
+.kinds button .i{width:17px;height:17px}
+.kinds button[aria-checked="true"]{background:var(--panel-hi);color:var(--ink)}
+.groups{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px;align-items:start}
+.group{display:flex;flex-direction:column;gap:10px;min-width:0}
+.group-title{display:flex;align-items:baseline;gap:8px;font:800 21px/1 var(--f-sign);letter-spacing:.02em;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+.group-title small{font:600 14px/1 var(--f-sign);color:var(--ink-3)}
+.group.missed .group-title,.group.punchedg .group-title{border-bottom-color:var(--edge);color:var(--ink-2)}
+.group-empty{font-size:13px;color:var(--ink-3);font-style:italic;padding:6px 2px}
+.ticket{
+  --stub:92px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--stub);min-height:112px;border-radius:14px;
+  background:var(--panel);background-image:var(--panel-light);
+  -webkit-mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 8px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 8px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+}
+:root[data-theme="light"] .ticket{background-color:#fff}
+.tk-body{padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-width:0;text-align:left}
+.tk-top{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2)}
+.tk-top .i{width:16px;height:16px}
+.tk-title{font:700 21px/1.05 var(--f-sign);letter-spacing:.01em}
+.ticket.rumour .tk-title::before{content:"\201C"}
+.ticket.rumour .tk-title::after{content:"\201D"}
+.tk-where{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--ink-2)}
+.tk-where .i{width:14px;height:14px}
+.tk-where em{color:var(--ink-3)}
+.tk-when{font-size:12.5px;color:var(--ink-3)}
+.tk-acts{border-left:2px dashed var(--rule);padding:10px 8px;display:flex;flex-direction:column;gap:6px;justify-content:center;align-items:center}
+.board-btn{height:34px;padding:0 10px;border-radius:8px;border:1.5px solid var(--edge);font:800 16px/1 var(--f-sign);letter-spacing:.04em;white-space:nowrap}
+.board-btn:hover{border-color:var(--led);background:color-mix(in srgb,var(--led) 12%,transparent)}
+.ticket.gone{opacity:.62}
+.ticket.gone .tk-title{text-decoration:line-through;text-decoration-thickness:1.5px}
+.ticket.is-punched .tk-acts{align-items:center}
+.punch-stamp{font:800 13px/1 var(--f-sign);letter-spacing:.12em;color:var(--ok);border:2px solid var(--ok);border-radius:5px;padding:3px 6px;transform:rotate(-8deg)}
+.tk-hole{width:20px;height:20px;border-radius:50%;background:var(--coach);box-shadow:inset 0 2px 4px rgba(0,0,0,.4)}
+.ticket.just-in{animation:justin 1.2s ease-out both}
+@keyframes justin{0%{transform:translateY(-6px);box-shadow:0 0 0 2px var(--led)}100%{transform:none}}
+
+/* =========================================================================
+   Sheets: B's door panel on desktop, bottom sheet on mobile
+   ========================================================================= */
+.sheet-wrap{position:fixed;inset:0;z-index:60;display:none}
+.sheet-wrap.shown{display:block}
+.scrim{position:absolute;inset:0;background:rgba(8,12,15,.42);opacity:0;transition:opacity .3s}
+.sheet-wrap.open .scrim{opacity:1}
+.sheet{
+  position:absolute;top:0;right:0;bottom:0;width:var(--sheet-w);max-width:100vw;overflow:auto;padding:0 0 32px;
+  background:var(--panel);background-image:var(--panel-light);border-left:1px solid var(--edge);box-shadow:-30px 0 60px -30px rgba(0,0,0,.6);
+  transform:translateX(102%);transition:transform .45s var(--ease-door);
+}
+.sheet-wrap.open .sheet{transform:none}
+.sheet .doors{position:absolute;inset:0;display:flex;pointer-events:none;z-index:6}
+.sheet .leaf{flex:1;background:var(--ceiling);background-image:var(--steel);transition:transform .55s var(--ease-door) .2s;position:relative}
+.sheet .leaf::after{content:"";position:absolute;top:22%;height:30%;width:46%;border-radius:10px;background:var(--bed);opacity:.8}
+.sheet .leaf-l{border-right:1px solid var(--edge)}
+.sheet .leaf-l::after{right:16%}
+.sheet .leaf-r::after{left:16%}
+.sheet-wrap.open .leaf-l{transform:translateX(-101%)}
+.sheet-wrap.open .leaf-r{transform:translateX(101%)}
+.sh-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:14px 18px 12px;border-top:6px solid var(--c,var(--ink-3));background:var(--panel)}
+.sh-top .ind{width:22px;height:6px;border-radius:3px;background:var(--led)}
+.sh-line{font:700 15px/1 var(--f-sign);letter-spacing:.05em;color:var(--ink-2);text-transform:uppercase}
+.sh-close{margin-left:auto;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2)}
+.sh-close:hover{background:var(--bed);color:var(--ink)}
+.sh-body{padding:4px 18px 0;display:flex;flex-direction:column;gap:14px}
+.sh-title{display:flex;align-items:center;gap:10px;font:800 32px/1.02 var(--f-sign);letter-spacing:.005em}
+.sh-title .i{width:24px;height:24px;color:var(--ink-2)}
+.sh-sub{font-size:14px;color:var(--ink-2)}
+.notes{padding:10px 12px;border-radius:10px;background:var(--bed);font-size:14px;color:var(--ink-2)}
+.board-times{display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;overflow:hidden;background:var(--sign-bg)}
+.board-times div{padding:10px 12px 11px;color:var(--led);text-shadow:0 0 8px rgba(255,163,26,.55)}
+.board-times div + div{border-left:1px solid rgba(255,255,255,.07)}
+.board-times span{display:block;font:600 13px/1 var(--f-sign);letter-spacing:.08em;opacity:.7;text-transform:uppercase}
+.board-times b{display:block;font:800 30px/1.05 var(--f-sign);letter-spacing:.02em;margin-top:5px;font-variant-numeric:tabular-nums}
+.board-times b small{font-size:15px;margin-left:2px}
+.board-times em{display:block;font:600 12.5px/1 var(--f-sign);font-style:normal;letter-spacing:.05em;opacity:.7;margin-top:3px}
+.board-times .lt{color:#FF6A52;text-shadow:0 0 8px rgba(255,80,50,.6)}
+.ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--rule)}
+.ctl .lbl{font:700 15px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase;min-width:92px}
+.ctl .hint{font-size:12.5px;color:var(--ink-3);flex-basis:100%;padding-left:102px}
+.ctl input[type=time],.ctl input[type=number],.ctl input[type=date]{height:38px;padding:0 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--bed);font-size:15px}
+.ctl input[type=number]{width:86px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--edge);display:grid;place-items:center}
+.stepper button:hover{border-color:var(--c,var(--ink-3))}
+.stepper output{min-width:86px;text-align:center;font:800 22px/1 var(--f-sign);letter-spacing:.02em}
+.mchip{display:inline-block;padding:2px 6px;border-radius:5px;background:var(--mc);color:#fff;font:700 12.5px/1.2 var(--f-sign);letter-spacing:.04em}
+.mchip.lt{color:#14120A}
+.sh-acts{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--rule)}
+.sh-acts .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sh-acts .btn{height:46px;font-size:18px}
+.sh-acts .link{align-self:center;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:6px}
+.day-ticket{display:grid;grid-template-columns:8px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:12px 14px 12px 0;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow);overflow:hidden;text-align:left}
+.day-ticket::before{content:"";align-self:stretch;background:var(--c)}
+.day-ticket b{display:block;font:800 21px/1 var(--f-sign);letter-spacing:.02em}
+.day-ticket .dt-line{font:700 13px/1 var(--f-sign);letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+.day-ticket .dt-meta{font-size:12.5px;color:var(--ink-2);text-align:right}
+.day-ticket.nofit{opacity:.55}
+.day-ticket:hover{box-shadow:var(--bed-shadow),inset 0 0 0 2px var(--c)}
+.board-week{display:grid;gap:8px}
+.board-week h3,.sh-h3{font:700 15px/1 var(--f-sign);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pick{display:grid;grid-template-columns:22px minmax(0,1fr) 28px;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:11px;border:1.5px solid var(--edge);text-align:left}
+.pick:hover{border-color:var(--c,var(--ink-3))}
+.pick b{display:block;font:700 18px/1.1 var(--f-sign);letter-spacing:.01em}
+.pick .muted{font-size:12.5px}
+.pick .plus{font:800 22px/1 var(--f-sign);color:var(--ink-2);text-align:center}
+.picks.nofit .pick{opacity:.6}
+.new-stop{height:48px;border-radius:12px;border:1.5px dashed var(--edge);font:800 18px/1 var(--f-sign);letter-spacing:.03em}
+.new-stop:hover{border-color:var(--c,var(--ink-3))}
+.seg{display:inline-flex;gap:3px;padding:4px;border-radius:11px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.seg button{height:34px;padding:0 12px;border-radius:8px;font:700 16px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--panel-hi);color:var(--ink)}
+.fld{display:grid;gap:6px}
+.fld label,.fld .lab{font:700 14px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase}
+.fld input,.fld textarea{min-height:44px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--edge);background:var(--bed);font-size:15px}
+.fld textarea{min-height:70px;resize:vertical}
+.fld input:focus,.fld textarea:focus{outline:none;border-color:var(--focus)}
+.fld .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kindpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kindpick button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px;border-radius:10px;border:1.5px solid var(--edge);font-size:12.5px;color:var(--ink-2)}
+.kindpick button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--bed)}
+.colophon{font-size:12.5px;color:var(--ink-3)}
+
+/* =========================================================================
+   Tab bar, toast
+   ========================================================================= */
+.tabbar{display:none}
+.toast{
+  position:fixed;left:50%;bottom:26px;z-index:80;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:12px;padding:12px 14px 12px 14px;border-radius:12px;background:var(--sign-bg);color:var(--led);
+  font:700 18px/1.15 var(--f-sign);letter-spacing:.03em;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);max-width:min(620px,92vw);
+  transition:transform .3s var(--ease-door),opacity .3s;
+}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast .ind{width:8px;height:8px;border-radius:50%;background:var(--led);box-shadow:0 0 8px var(--led);flex:none}
+.toast button{margin-left:6px;padding:6px 10px;border-radius:8px;border:1.5px solid rgba(255,177,43,.45);color:var(--led);font:800 16px/1 var(--f-sign);letter-spacing:.05em}
+
+/* =========================================================================
+   Theme transition: the train (coach B)
+   ========================================================================= */
+#vt-train{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:999;view-transition-name:vt-train;contain:layout paint}
+#vt-train svg{display:block}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-group(vt-train),::view-transition-old(vt-train),::view-transition-new(vt-train){animation:none}
+
+/* =========================================================================
+   Wide desktop (1440 to 1920): more air, not more width per column
+   ========================================================================= */
+@media (min-width: 1600px){
+  .lines-grid{--con-w:480px}
+  .view-map{grid-template-columns:400px minmax(0,1fr)}
+}
+@media (max-width: 1200px) and (min-width: 761px){
+  .ceiling{grid-template-columns:auto minmax(200px,1fr) auto;grid-template-areas:"brand sign tools" "views views views"}
+  .brand{grid-area:brand}.sign{grid-area:sign}.tools{grid-area:tools}.views{grid-area:views;justify-self:start}
+  .chime{display:none}
+  .lines-grid{grid-auto-flow:row;grid-template-columns:1fr !important}
+  .groups{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+  .pf-head{grid-template-columns:1fr}
+}
+
+/* =========================================================================
+   Mobile (390): bottom tab bar, bottom sheets, the coach in your hand
+   ========================================================================= */
+@media (max-width: 760px){
+  body{display:block;height:auto;overflow:auto;padding-top:40px;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+  .mock{position:fixed;left:0;right:0;top:0;padding:4px 8px;gap:6px;min-height:40px;font-size:11.5px}
+  .mock .mk-tag,.mock .mk-note{display:none}
+  .mock .mk-days button{padding:4px 6px}
+  .mock input[type=range]{min-width:60px}
+  .mock output{min-width:62px}
+  .ceiling{position:sticky;top:40px;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"brand wk tt menu" "sign sign sign sign";gap:10px 8px;padding:10px 12px}
+  .brand{grid-area:brand}
+  .wk{grid-area:wk;justify-self:end;height:42px}
+  .wk-btn{min-width:0;padding:0 8px}
+  .wk-v{font-size:18px}
+  .wk-k{font-size:11px}
+  .tools{display:contents}
+  .tt{grid-area:tt;width:60px}
+  .tt svg{width:58px}
+  .menu-btn{grid-area:menu}
+  .add-btn{display:none}
+  .sign{grid-area:sign;height:42px;padding:0 12px;gap:10px}
+  .sign-v{font-size:22px}
+  .sign-v[lang="hi"]{font-size:21px}
+  .sign-k,.sign-m{font-size:14px}
+  .sign-arrows,.views,.chime{display:none}
+  body.riding .sign{height:104px;padding-left:12px}
+  body.riding .sign-v{font-size:34px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  body.riding .sign-sub{font-size:15px;white-space:normal}
+  body.riding .sign-count{min-width:78px;padding:0 8px}
+  .sign-count b{font-size:42px}
+  .wm b{font-size:24px}
+  .wm span{display:none}
+  .logo{width:38px}
+  .band{height:30px}
+  .handle{height:26px}
+  .band-tag{font-size:12px;right:8px}
+  main{overflow:visible}
+  body[data-view="map"] main{overflow:visible}
+
+  .lines-top{flex-direction:column;align-items:stretch;padding:14px 12px 0;gap:10px}
+  .lines-top .demo-note{margin-left:0;max-width:none}
+  .lines-grid{grid-auto-flow:row;grid-template-columns:1fr !important;padding:12px 12px 20px;gap:12px}
+  .day{padding:12px 10px 12px}
+  .day-title,.day-title small{font-size:26px}
+  .drow{grid-template-columns:62px 34px minmax(0,1fr)}
+  .now-line i{left:calc(6px + 62px + 17px - 9px)}
+  .stn-title{font-size:19px}
+  .empty-line{grid-template-columns:62px 34px 1fr}
+
+  .console{padding:12px;border-radius:16px;gap:12px}
+  .ride-dock{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:8;padding:8px;margin:0 -8px -8px;border-radius:16px;background:color-mix(in srgb,var(--ceiling) 92%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .rbtn{min-height:68px;padding:10px 12px}
+  .rbtn b{font-size:20px}
+  .rs-track{margin:0 28px}
+  .rs-st > span:last-child{left:-36px;width:72px;font-size:11.5px}
+
+  .view-map{display:flex;flex-direction:column;height:auto}
+  body[data-view="map"] .view-map{display:flex}
+  .mp-map{order:-1;height:calc(100dvh - 40px - 160px - 30px - 76px - 56px);min-height:380px;flex:none}
+  .mp-rail{border-right:0;padding:12px 12px 20px;overflow:visible;order:-2;gap:10px}
+  .mp-rail .mp-legend,.mp-rail .mp-hint{display:none}
+  .daychips{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px}
+  .notmap{left:10px;right:10px;bottom:10px;max-width:none;padding:10px 12px}
+  .map-illus{display:none}
+  .map-card.floating{position:fixed;left:10px;right:10px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:20}
+
+  .platform{padding:16px 12px 20px;gap:14px}
+  .pf-head{grid-template-columns:1fr;gap:12px}
+  .pf-head h1{font-size:38px}
+  .kinds{overflow-x:auto}
+  .groups{grid-auto-flow:row;grid-template-columns:1fr}
+
+  .sheet-wrap .sheet{top:auto;left:0;right:0;bottom:0;width:auto;height:min(88dvh,820px);border-left:0;border-radius:22px 22px 0 0;transform:translateY(104%);box-shadow:0 -20px 50px -20px rgba(0,0,0,.6)}
+  .sheet-wrap.open .sheet{transform:none}
+  .sheet .doors{display:none}
+  .sh-top{border-top:0;border-radius:22px 22px 0 0;padding-top:20px}
+  .sh-top::before{content:"";position:absolute;left:50%;top:7px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--edge)}
+  .sh-top::after{content:"";position:absolute;left:18px;right:18px;top:0;height:4px;border-radius:0 0 3px 3px;background:var(--c,transparent)}
+  .ctl .hint{padding-left:0}
+  .kindpick{grid-template-columns:repeat(3,1fr)}
+
+  .tabbar{
+    display:grid;grid-template-columns:1fr 1fr 76px 1fr;align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:50;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--ceiling);background-image:var(--steel);border-top:1px solid var(--edge);
+  }
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;font:700 14px/1 var(--f-sign);letter-spacing:.04em;color:var(--ink-2);position:relative}
+  .tabbar button .i{width:22px;height:22px}
+  .tabbar button[aria-selected="true"]{color:var(--ink)}
+  .tabbar button[aria-selected="true"]::before{content:"";position:absolute;top:2px;left:calc(50% + 12px);width:6px;height:6px;border-radius:50%;background:var(--led);box-shadow:0 0 8px var(--led)}
+  .tabbar .fab{justify-self:center;width:58px;height:58px;margin-top:-22px;border-radius:50%;background:var(--ink);color:var(--coach);display:grid;place-items:center;box-shadow:0 8px 20px -8px rgba(0,0,0,.6),0 0 0 4px var(--ceiling)}
+  .tabbar .fab .i{width:28px;height:28px;stroke-width:2.4}
+  .tabbar .count{position:absolute;top:0;left:calc(50% + 8px);font:700 11px/1 var(--f-text);padding:2px 5px;border-radius:8px;background:var(--rule);color:var(--ink)}
+  .toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+  body.riding .toast{bottom:calc(240px + env(safe-area-inset-bottom))}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .rs-st.next .led{box-shadow:0 0 0 3px var(--sign-bg),0 0 0 5px var(--led)}
+  body.doors .chime .ch-light,body.doors .con-ind,.doors-msg .bulb{animation:none;fill:var(--led);background:var(--led)}
+}
+</style>
+</head>
+<body data-view="lines">
+
+<!-- Icon set: coach B's 24px grid, 1.8 stroke, round joins, plus the ride icons -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-lines" viewBox="0 0 24 24"><path d="M2.5 8h19M2.5 16h19"/><circle cx="7" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8" r="2.2" fill="currentColor" stroke="none"/><circle cx="11" cy="16" r="2.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="16" r="2.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-platform" viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15.5 6v2.2M15.5 10.9v2.2M15.5 15.8V18"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.2" cy="4.3" r="1.8"/><path d="M12.6 8 10.2 14l3 2.6.9 4.6M10.7 12.6 9.3 15.8 6.6 20.6M12.6 8l2.6 3.2 3 .9M12.6 8 9.6 9.6 8.2 12.6"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3.6"/><path d="M5 10.5h14M9.5 6.2h5M9 21.2l1.6-3.2M15 21.2 13.4 18"/><circle cx="8.8" cy="14.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="14.2" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M3.5 16.5V10.5a4.5 4.5 0 0 1 4.5-4.5h6l4.5 6.5h1a1 1 0 0 1 1 1v3"/><path d="M3.5 12.5H12V6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/><path d="M9 17h6.5"/></symbol>
+  <symbol id="i-punch" viewBox="0 0 24 24"><path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3z"/><circle cx="12" cy="12" r="2.1"/><path d="M12 2.5V4M16.2 3.6l-.9 1.1M7.8 3.6l.9 1.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-late" viewBox="0 0 24 24"><path d="M19.6 10.2A8 8 0 1 0 12 20"/><path d="M12 7.5V12l2.6 1.7"/><path d="M18 14.5v6M15 17.5h6"/></symbol>
+  <symbol id="i-here" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="m9.2 10.2 2 2 3.6-3.8"/></symbol>
+  <symbol id="i-leave" viewBox="0 0 24 24"><path d="M4 20.5V4.5h7.5v16"/><path d="M8.5 12.5h.01"/><path d="M13.5 12.5h7M17.5 9l3.5 3.5-3.5 3.5"/></symbol>
+  <symbol id="i-skip" viewBox="0 0 24 24"><path d="M4 12h9"/><path d="M9.5 7.5a6.5 6.5 0 1 1 0 9"/><path d="M6 5l3.5 2.5L7 11"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.5l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-directions" viewBox="0 0 24 24"><path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M9.3 14.5v-2.3a1.6 1.6 0 0 1 1.6-1.6h4M12.8 8.4l2.2 2.2-2.2 2.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.8H2.8z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.1" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M10 9v6M14 9v6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></symbol>
+  <symbol id="i-event" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/><path d="m12 12.2 1.1 2.1 2.3.4-1.7 1.6.4 2.3-2.1-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.4z" stroke-width="1.3"/></symbol>
+  <symbol id="i-space" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="10" height="10"/><path d="m7 14.5 3-3 2.5 2.5 1.6-1.6L17 15.3"/></symbol>
+  <symbol id="i-workshop" viewBox="0 0 24 24"><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M8.4 15.6 18 4M15.6 15.6 6 4"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 8.2c0-1.6 1.6-1.6 1.6-3.4M13.6 8.2c0-1.6 1.6-1.6 1.6-3.4"/></symbol>
+  <symbol id="i-other" viewBox="0 0 24 24"><path d="M12 3.2l2.4 6.4 6.4 2.4-6.4 2.4L12 20.8l-2.4-6.4L3.2 12l6.4-2.4z"/></symbol>
+  <symbol id="i-rumour" viewBox="0 0 24 24"><path d="M4 5h16v11.5h-9.5L6 20v-3.5H4z"/><path d="M8 9.3h8M8 12.5h5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15M4.5 17h15"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v7.5h14V12"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></symbol>
+</svg>
+
+<!-- Mockup only: a pretend clock so you can scrub through a day -->
+<div class="mock" id="mock" role="group" aria-label="Mockup clock, not part of the app">
+  <span class="mk-tag">MOCKUP CLOCK</span>
+  <div class="mk-days" id="mk-days"></div>
+  <button class="mk-play" id="mk-play" data-act="mk-play" aria-label="Play the clock"><svg class="i"><use href="#i-play"/></svg></button>
+  <input type="range" id="mk-range" min="300" max="1439" step="1" aria-label="Time of day">
+  <output id="mk-out" for="mk-range">10:03 am</output>
+  <span class="mk-note">drag to scrub the day</span>
+</div>
+
+<header class="ceiling">
+  <a class="brand" href="#" data-act="view" data-view="lines" aria-label="Chalo, back to Lines">
+    <!-- poster C's mark: a yellow and a blue line merge at an interchange ring, then a terminus bar -->
+    <svg class="logo" viewBox="0 0 44 32" aria-hidden="true">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.8">
+        <path class="lg-y" d="M3 7.5h9l8.5 8.5H28"/>
+        <path class="lg-b" d="M3 24.5h9l8.5-8.5H28"/>
+      </g>
+      <path class="lg-end" d="M34 16h6" stroke-width="4.8" stroke-linecap="round"/>
+      <path class="lg-end" d="M40.6 10.2v11.6" stroke-width="3" stroke-linecap="round"/>
+      <circle class="lg-ring" cx="28.5" cy="16" r="5.4" stroke-width="2.6"/>
+    </svg>
+    <span class="wm"><b>Chalo</b><span lang="hi">चलो</span></span>
+  </a>
+
+  <nav class="views" role="tablist" aria-label="Views">
+    <button role="tab" data-act="view" data-view="lines" aria-selected="true"><span class="pip"></span><svg class="i"><use href="#i-lines"/></svg>Lines</button>
+    <button role="tab" data-act="view" data-view="map" aria-selected="false"><span class="pip"></span><svg class="i"><use href="#i-map"/></svg>Map</button>
+    <button role="tab" data-act="view" data-view="platform" aria-selected="false"><span class="pip"></span><svg class="i"><use href="#i-platform"/></svg>Platform <b class="count" id="pf-count"></b></button>
+  </nav>
+
+  <div class="sign" id="sign" aria-live="polite">
+    <span class="sign-arrows" aria-hidden="true"><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg></span>
+    <span class="sign-led">
+      <span class="sign-k" id="sign-k">Next station</span>
+      <span class="sign-v" id="sign-v">Lodhi Garden</span>
+      <span class="sign-m" id="sign-m">Sat 7:30 am</span>
+      <span class="sign-sub" id="sign-sub"></span>
+    </span>
+    <span class="sign-count" id="sign-count" aria-hidden="true"><b id="sc-n">12</b><span id="sc-u">min</span></span>
+  </div>
+
+  <div class="tools">
+    <div class="chime" aria-hidden="true" title="Door indicator">
+      <svg viewBox="0 0 34 34"><rect class="ch-light" x="10" y="1" width="14" height="4" rx="2"/><g class="ch-leaf ch-l"><rect x="4" y="8" width="12.6" height="25" rx="2"/></g><g class="ch-leaf ch-r"><rect x="17.4" y="8" width="12.6" height="25" rx="2"/></g></svg>
+    </div>
+    <div class="wk" id="wk">
+      <button class="wk-step" data-act="wk-step" data-d="-1" aria-label="Earlier weekend"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="wk-btn" data-act="wk-step" data-d="0" aria-label="Weekend"><span class="wk-k" id="wk-k">This weekend</span><span class="wk-v" id="wk-v">12–13 Dec</span></button>
+      <button class="wk-step" data-act="wk-step" data-d="1" aria-label="Later weekend"><svg class="i"><use href="#i-next"/></svg></button>
+    </div>
+    <button class="add-btn" data-act="new-thing"><svg class="i"><use href="#i-add"/></svg>Add</button>
+    <button class="tt" data-act="theme" id="tt" aria-label="Switch theme">
+      <svg viewBox="0 0 72 32" aria-hidden="true">
+        <defs><clipPath id="tt-clip"><rect x="-40" y="0" width="88" height="32"/></clipPath></defs>
+        <circle class="tt-sun" cx="12" cy="9" r="3.6"/>
+        <circle class="tt-star" cx="9" cy="7" r=".9"/><circle class="tt-star" cx="21" cy="4.5" r=".8"/><circle class="tt-star" cx="30" cy="9" r=".7"/>
+        <path class="tt-hill" d="M38 27.5V17a13 13 0 0 1 26 0v10.5z"/>
+        <path class="tt-mouth" d="M47.5 27.5v-9a5.25 5.25 0 0 1 10.5 0v9z"/>
+        <ellipse class="tt-glow" cx="52.7" cy="23" rx="4" ry="2.4"/>
+        <g clip-path="url(#tt-clip)">
+          <g class="tt-train">
+            <path class="tt-body" d="M5 17.5a2.5 2.5 0 0 1 2.5-2.5H26c2.6 0 4.6 2.6 5 5.2l.6 4.3a1.6 1.6 0 0 1-1.6 1.8H7.5A2.5 2.5 0 0 1 5 23.8z"/>
+            <rect class="tt-win" x="8" y="17" width="4" height="3.2" rx=".8"/><rect class="tt-win" x="13.6" y="17" width="4" height="3.2" rx=".8"/><rect class="tt-win" x="19.2" y="17" width="4" height="3.2" rx=".8"/>
+            <path class="tt-win" d="M25 17h1.3c1.4 0 2.6 1.4 2.9 3.2H25z"/>
+            <rect class="tt-stripe" x="5" y="22.2" width="26" height="1.4"/>
+            <circle class="tt-lamp" cx="30.4" cy="24.4" r=".9"/>
+          </g>
+        </g>
+        <path class="tt-arch" d="M46 27.5V18.5a6.75 6.75 0 0 1 13.5 0v9"/>
+        <path class="tt-track" d="M1 27.8h70"/>
+        <path class="tt-sleeper" d="M4 26.3v3M11 26.3v3M18 26.3v3M25 26.3v3M32 26.3v3M39 26.3v3M66 26.3v3"/>
+      </svg>
+    </button>
+    <button class="menu-btn" data-act="menu" aria-label="Settings and backup"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<div class="band" id="band" aria-hidden="true"><div class="scenery"></div><div class="handles" id="handles"></div><span class="band-tag" id="band-tag"></span></div>
+
+<main id="main">
+  <section class="view view-lines" id="v-lines" aria-label="Lines"></section>
+  <section class="view view-map" id="v-map" aria-label="Map">
+    <div class="mp-rail" id="mp-rail"></div>
+    <div class="mp-map" id="mp-map"><div id="map-host" style="position:absolute;inset:0"></div><div class="map-illus">Illustrative map: routes follow roads and Metro tracks.</div><div class="notmap" id="notmap"></div></div>
+  </section>
+  <section class="view view-platform" id="v-platform" aria-label="Platform"></section>
+</main>
+
+<nav class="tabbar" aria-label="Views">
+  <button data-act="view" data-view="lines" aria-selected="true"><svg class="i"><use href="#i-lines"/></svg>Lines</button>
+  <button data-act="view" data-view="map" aria-selected="false"><svg class="i"><use href="#i-map"/></svg>Map</button>
+  <button class="fab" data-act="new-thing" aria-label="Add something to visit"><svg class="i"><use href="#i-plus"/></svg></button>
+  <button data-act="view" data-view="platform" aria-selected="false"><svg class="i"><use href="#i-platform"/></svg>Platform<b class="count" id="pf-count-m"></b></button>
+</nav>
+
+<div class="sheet-wrap" id="sheet-wrap">
+  <div class="scrim" data-act="close-sheet"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details"></div>
+</div>
+
+<div class="toast" id="toast" role="status"><span class="ind"></span><span id="toast-t"></span><button id="toast-b" hidden></button></div>
+<div id="vt-train" aria-hidden="true"></div>
+<script>
+'use strict';
+/* =========================================================================
+   Helpers
+   ========================================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const mobileMQ = matchMedia('(max-width: 760px)');
+const ic = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const f1 = n => Math.round(n * 10) / 10;
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const toHHMM = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.round(m) % 60).padStart(2, '0');
+function fmtT(m) { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = ((m % 60) + 60) % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')}`; }
+function fmtTime(m) { m = Math.round(m); return fmtT(m) + (Math.floor(m / 60) % 24 >= 12 ? ' pm' : ' am'); }
+function fmtS(m) { m = Math.round(m); return `${fmtT(m)}<small>${Math.floor(m / 60) % 24 >= 12 ? 'pm' : 'am'}</small>`; }
+function fmtDur(m) { m = Math.max(0, Math.round(m)); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + 'h' + (r ? ' ' + r + 'm' : ''); }
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DN_HI = ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'];
+const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const D = s => new Date(s + 'T12:00:00');
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return iso(d); };
+const dow = s => D(s).getDay();
+const fmtDay = s => `${DN[dow(s)].slice(0, 3)} ${D(s).getDate()} ${MN[D(s).getMonth()]}`;
+const dayName = s => DN[dow(s)];
+const dateShort = s => `${D(s).getDate()} ${MN[D(s).getMonth()]}`;
+
+/* =========================================================================
+   Lines and kinds (as lib/kinds.js)
+   ========================================================================= */
+const LINES = {
+  6: { name: 'Yellow', c: 'var(--l-yellow)', on: '#1A1806' },
+  0: { name: 'Blue', c: 'var(--l-blue)', on: '#FFFFFF' },
+  5: { name: 'Red', c: 'var(--l-red)', on: '#FFFFFF' },
+  1: { name: 'Green', c: 'var(--l-green)', on: '#FFFFFF' },
+  2: { name: 'Violet', c: '#8E6BB8', on: '#FFFFFF' },
+  3: { name: 'Pink', c: '#E08AB0', on: '#1A1806' },
+  4: { name: 'Aqua', c: '#1FA9A9', on: '#FFFFFF' },
+};
+const lineOf = date => LINES[dow(date)];
+const lineStyle = date => `--c:${lineOf(date).c};--on:${lineOf(date).on}`;
+const KINDS = {
+  event: { label: 'Event', icon: 'event', fixed: true, mins: 120 },
+  workshop: { label: 'Workshop', icon: 'workshop', fixed: true, mins: 150 },
+  space: { label: 'Space', icon: 'space', fixed: false, mins: 90 },
+  food: { label: 'Food', icon: 'food', fixed: false, mins: 60 },
+  other: { label: 'Other', icon: 'other', fixed: false, mins: 60 },
+};
+const kindOf = t => KINDS[t?.kind] || KINDS.other;
+const kindIcon = t => t.rumour ? 'rumour' : kindOf(t).icon;
+
+/* =========================================================================
+   Demo data (lib/demo.js, dated for the weekend of 12 Dec)
+   ========================================================================= */
+const HOME = { id: 'home', lat: 28.5880, lng: 77.2122, title: 'Home', place: 'Home', short: 'Home' };
+const THINGS = {
+  lodhi:   { id: 'lodhi', title: 'Morning walk, Lodhi Garden', kind: 'space', place: 'Lodhi Garden', short: 'Lodhi Garden', hi: 'लोधी गार्डन', lat: 28.5931, lng: 77.2197, start: '06:00', end: '19:30', mins: 75, notes: 'Bring the film camera.', lab: 'w' },
+  coffee:  { id: 'coffee', title: 'Breakfast at Khan Market', kind: 'food', place: 'Khan Market', short: 'Khan Market', hi: 'ख़ान मार्केट', lat: 28.6002, lng: 77.2270, start: '08:30', end: '23:00', mins: 60, lab: 'w' },
+  photo:   { id: 'photo', title: 'Street photography show', kind: 'space', place: 'Bikaner House', short: 'Bikaner House', hi: 'बीकानेर हाउस', lat: 28.6105, lng: 77.2295, to: '2026-12-27', start: '11:00', end: '19:00', mins: 90, url: 'https://example.com/photo-show' },
+  film:    { id: 'film', title: 'Restored classics: film night', kind: 'event', place: 'India Habitat Centre', short: 'Habitat Centre', hi: 'इंडिया हैबिटेट सेंटर', lat: 28.5893, lng: 77.2252, from: '2026-12-12', start: '19:00', end: '21:15', notes: 'Free, first come. Get there by 6:40.', lab: 's' },
+  walk:    { id: 'walk', title: 'Mehrauli heritage walk', kind: 'event', place: 'Mehrauli Archaeological Park', short: 'Mehrauli', hi: 'महरौली', lat: 28.5195, lng: 77.1869, from: '2026-12-13', start: '08:00', end: '10:30', url: 'https://example.com/heritage-walk', lab: 'w' },
+  hkv:     { id: 'hkv', title: 'Lake and ruins, Hauz Khas', kind: 'space', place: 'Hauz Khas Deer Park', short: 'Hauz Khas', hi: 'हौज़ ख़ास', lat: 28.5535, lng: 77.1940, start: '05:00', end: '19:00', mins: 60, lab: 'w' },
+  knma:    { id: 'knma', title: 'New show at KNMA', kind: 'space', place: 'Kiran Nadar Museum of Art, Saket', short: 'KNMA Saket', hi: 'केएनएमए, साकेत', lat: 28.5286, lng: 77.2195, start: '10:30', end: '18:30', mins: 90 },
+  mic:     { id: 'mic', title: 'Poetry open mic', kind: 'event', place: 'Shahpur Jat', short: 'Shahpur Jat', hi: 'शाहपुर जाट', lat: 28.5495, lng: 77.2170, from: '2026-12-18', start: '19:30', end: '22:00' },
+  pottery: { id: 'pottery', title: 'Wheel pottery for beginners', kind: 'workshop', place: 'Studio in Shahpur Jat', short: 'Pottery studio', hi: 'शाहपुर जाट', lat: 28.5489, lng: 77.2162, from: '2026-12-19', start: '11:00', end: '14:00', notes: 'Pay on the day. Wear old clothes.', lab: 'w' },
+  haat:    { id: 'haat', title: 'Dilli Haat crafts', kind: 'space', place: 'Dilli Haat, INA', short: 'Dilli Haat', hi: 'दिल्ली हाट', lat: 28.5733, lng: 77.2088, start: '10:30', end: '22:00', mins: 120 },
+  sunder:  { id: 'sunder', title: 'Sunder Nursery picnic', kind: 'space', place: 'Sunder Nursery', short: 'Sunder Nursery', hi: 'सुंदर नर्सरी', lat: 28.5933, lng: 77.2440, start: '07:00', end: '18:00', mins: 150 },
+  triveni: { id: 'triveni', title: 'Group show at Triveni', kind: 'space', place: 'Triveni Kala Sangam', short: 'Triveni', lat: 28.6247, lng: 77.2340, to: '2027-01-03', start: '10:00', end: '20:00' },
+  zine:    { id: 'zine', title: 'Zine-making workshop', kind: 'workshop', from: '2026-12-20', start: '15:00', end: '18:00', notes: 'Venue sent after RSVP.' },
+  paranthe:{ id: 'paranthe', title: 'Paranthe in Chandni Chowk', kind: 'food', place: 'Paranthe Wali Gali', short: 'Paranthe Wali Gali', lat: 28.6562, lng: 77.2300, mins: 60 },
+  jazz:    { id: 'jazz', title: 'Someone said: a rooftop jazz night', kind: 'other', rumour: true },
+  missed:  { id: 'missed', title: 'Textile fair (closed)', kind: 'space', place: 'Pragati Maidan', short: 'Pragati Maidan', lat: 28.6185, lng: 77.2433, from: '2026-11-20', to: '2026-12-07' },
+  baoli:   { id: 'baoli', title: 'Agrasen ki Baoli', kind: 'space', place: 'Hailey Road', short: 'Agrasen ki Baoli', lat: 28.6264, lng: 77.2246, visited: '2026-12-03', lab: 'w' },
+};
+let uid = 1;
+const S = (thing, extra = {}) => ({ id: 's-' + thing, thing, ...extra });
+const DAYS = {
+  '2026-12-12': { name: 'gardens & a film', leave: '07:30', stops: [S('lodhi'), S('coffee'), S('photo'), S('sunder', { via: 'metro' }), S('film')] },
+  '2026-12-13': { name: 'south side', leave: null, stops: [S('walk'), S('hkv'), S('knma')] },
+  '2026-12-18': { name: '', leave: null, stops: [S('mic')] },
+  '2026-12-19': { name: '', leave: null, stops: [S('pottery'), S('haat')] },
+};
+const EXTRA = ['2026-12-18'];
+const SATS = ['2026-12-12', '2026-12-19', '2026-12-26', '2027-01-02'];
+const WK_LABEL = ['This weekend', 'Next weekend', 'In 2 weeks', 'In 3 weeks'];
+
+/* =========================================================================
+   Delhi Metro underlay (poster C; approximate station positions)
+   ========================================================================= */
+const MET_RAW = {
+  yellow: ['var(--l-yellow)', 'Yellow', 'Samaypur Badli,28.7445,77.1383;Jahangirpuri,28.7259,77.1626;Azadpur,28.7073,77.1802;Model Town,28.7029,77.1939;GTB Nagar,28.6976,77.2069;Vishwavidyalaya,28.6950,77.2149;Civil Lines,28.6769,77.2250;Kashmere Gate,28.6675,77.2280;Chandni Chowk,28.6580,77.2301;Chawri Bazar,28.6493,77.2263;New Delhi,28.6430,77.2221;Rajiv Chowk,28.6328,77.2197;Patel Chowk,28.6229,77.2140;Central Secretariat,28.6150,77.2118;Udyog Bhawan,28.6113,77.2113;Lok Kalyan Marg,28.5975,77.2106;Jor Bagh,28.5873,77.2122;INA,28.5753,77.2095;AIIMS,28.5683,77.2079;Green Park,28.5590,77.2066;Hauz Khas,28.5434,77.2066;Malviya Nagar,28.5285,77.2056;Saket,28.5206,77.2014;Qutub Minar,28.5130,77.1862;Chhatarpur,28.5068,77.1748;Sultanpur,28.4993,77.1612;Ghitorni,28.4940,77.1490;Arjan Garh,28.4807,77.1257;Guru Dronacharya,28.4822,77.1023;Sikanderpur,28.4813,77.0930;MG Road,28.4795,77.0800;IFFCO Chowk,28.4722,77.0723'],
+  blue: ['var(--l-blue)', 'Blue', 'Dwarka Sector 21,28.5523,77.0583;Dwarka Sector 10,28.5810,77.0570;Dwarka,28.6155,77.0225;Dwarka Mor,28.6193,77.0329;Uttam Nagar East,28.6250,77.0650;Janakpuri West,28.6296,77.0779;Tilak Nagar,28.6366,77.0966;Rajouri Garden,28.6490,77.1227;Ramesh Nagar,28.6527,77.1315;Moti Nagar,28.6578,77.1426;Kirti Nagar,28.6555,77.1506;Shadipur,28.6516,77.1582;Patel Nagar,28.6448,77.1690;Rajendra Place,28.6425,77.1781;Karol Bagh,28.6440,77.1888;Jhandewalan,28.6442,77.1999;RK Ashram Marg,28.6390,77.2085;Rajiv Chowk,28.6328,77.2197;Barakhamba Road,28.6298,77.2244;Mandi House,28.6259,77.2341;Supreme Court,28.6234,77.2420;Indraprastha,28.6205,77.2497;Yamuna Bank,28.6234,77.2680;Akshardham,28.6185,77.2792;Mayur Vihar 1,28.6045,77.2894;Mayur Vihar Ext,28.5944,77.2944;New Ashok Nagar,28.5893,77.3016;Noida Sector 15,28.5848,77.3115;Noida Sector 16,28.5784,77.3176;Botanical Garden,28.5641,77.3343'],
+  violet: ['#8E6BB8', 'Violet', 'Kashmere Gate,28.6675,77.2280;Lal Qila,28.6566,77.2366;Jama Masjid,28.6505,77.2378;Delhi Gate,28.6392,77.2405;ITO,28.6276,77.2410;Mandi House,28.6259,77.2341;Janpath,28.6250,77.2190;Central Secretariat,28.6150,77.2118;Khan Market,28.6029,77.2283;JLN Stadium,28.5904,77.2337;Jangpura,28.5841,77.2381;Lajpat Nagar,28.5704,77.2368;Moolchand,28.5642,77.2342;Kailash Colony,28.5550,77.2420;Nehru Place,28.5512,77.2519;Kalkaji Mandir,28.5490,77.2590;Govind Puri,28.5440,77.2645;Okhla,28.5430,77.2750;Jasola Apollo,28.5385,77.2830;Sarita Vihar,28.5287,77.2885;Mohan Estate,28.5200,77.2990;Badarpur,28.4930,77.3030'],
+  magenta: ['#B4508C', 'Magenta', 'Janakpuri West,28.6296,77.0779;Dabri Mor,28.6150,77.0850;Dashrath Puri,28.6040,77.0890;Palam,28.5900,77.0860;Terminal 1,28.5650,77.1130;Shankar Vihar,28.5600,77.1400;Vasant Vihar,28.5579,77.1620;Munirka,28.5576,77.1740;RK Puram,28.5490,77.1840;IIT,28.5456,77.1950;Hauz Khas,28.5434,77.2066;Panchsheel Park,28.5420,77.2190;Chirag Delhi,28.5380,77.2250;Greater Kailash,28.5430,77.2390;Nehru Enclave,28.5450,77.2510;Kalkaji Mandir,28.5490,77.2590;Okhla NSIC,28.5550,77.2800;Sukhdev Vihar,28.5580,77.2900;Jamia,28.5620,77.2960;Okhla Vihar,28.5650,77.3050;Jasola Vihar,28.5530,77.3110;Kalindi Kunj,28.5450,77.3200;Botanical Garden,28.5641,77.3343'],
+  pink: ['#E08AB0', 'Pink', 'Netaji Subhash Place,28.6955,77.1525;Shakurpur,28.6860,77.1500;Punjabi Bagh West,28.6730,77.1330;ESI,28.6600,77.1280;Rajouri Garden,28.6490,77.1227;Mayapuri,28.6370,77.1290;Naraina Vihar,28.6260,77.1370;Delhi Cantt,28.6030,77.1440;South Campus,28.5890,77.1650;Moti Bagh,28.5790,77.1800;Bhikaji Cama Place,28.5700,77.1870;Sarojini Nagar,28.5720,77.1990;INA,28.5753,77.2095;South Extension,28.5690,77.2200;Lajpat Nagar,28.5704,77.2368;Vinobapuri,28.5760,77.2470;Ashram,28.5800,77.2560;Sarai Kale Khan,28.5890,77.2580;Mayur Vihar 1,28.6045,77.2894;Trilokpuri,28.6150,77.3050;East Vinod Nagar,28.6290,77.3020;Anand Vihar,28.6460,77.3160'],
+  orange: ['#D88A3D', 'Airport', 'New Delhi,28.6430,77.2221;Shivaji Stadium,28.6290,77.2120;Dhaula Kuan,28.5918,77.1615;Aerocity,28.5487,77.1210;Airport,28.5562,77.0870;Dwarka Sector 21,28.5523,77.0583'],
+  red: ['var(--l-red)', 'Red', 'Rithala,28.7208,77.1071;Rohini West,28.7151,77.1153;Pitampura,28.7031,77.1324;Netaji Subhash Place,28.6955,77.1525;Inderlok,28.6735,77.1700;Shastri Nagar,28.6700,77.1820;Pratap Nagar,28.6667,77.1990;Pul Bangash,28.6660,77.2090;Tis Hazari,28.6672,77.2160;Kashmere Gate,28.6675,77.2280;Shastri Park,28.6680,77.2500;Seelampur,28.6700,77.2670;Welcome,28.6720,77.2780;Shahdara,28.6730,77.2890;Dilshad Garden,28.6760,77.3210'],
+};
+const MET = {};
+for (const [k, [c, name, s]] of Object.entries(MET_RAW)) MET[k] = { c, name, st: s.split(';').map(x => { const [n, a, b] = x.split(','); return { n, lat: +a, lng: +b }; }) };
+const XNAMES = (() => { const cnt = {}; Object.values(MET).forEach(l => l.st.forEach(s => cnt[s.n] = (cnt[s.n] || 0) + 1)); return new Set(Object.keys(cnt).filter(k => cnt[k] > 1)); })();
+const CITY = {
+  river: [[28.76,77.222],[28.70,77.229],[28.672,77.238],[28.650,77.250],[28.625,77.258],[28.600,77.263],[28.578,77.272],[28.552,77.289],[28.522,77.304],[28.47,77.322]],
+  parks: [
+    [[28.5962,77.2168],[28.5966,77.2226],[28.5906,77.2229],[28.5900,77.2170]],
+    [[28.5962,77.2420],[28.5958,77.2466],[28.5906,77.2470],[28.5910,77.2421]],
+    [[28.6141,77.2122],[28.6141,77.2300],[28.6118,77.2300],[28.6118,77.2122]],
+    [[28.6420,77.1700],[28.6330,77.1860],[28.6120,77.1820],[28.5960,77.1660],[28.6000,77.1500],[28.6250,77.1550]],
+    [[28.5350,77.1600],[28.5385,77.1780],[28.5205,77.1900],[28.5120,77.1750],[28.5180,77.1600]],
+    [[28.5602,77.1958],[28.5588,77.2010],[28.5540,77.2002],[28.5545,77.1950]],
+    [[28.5238,77.1838],[28.5232,77.1902],[28.5168,77.1906],[28.5168,77.1850]],
+    [[28.5992,77.1888],[28.5986,77.1952],[28.5920,77.1952],[28.5928,77.1888]],
+    [[28.6575,77.2380],[28.6590,77.2440],[28.6530,77.2450],[28.6520,77.2400]],
+  ],
+  ring: [[28.672,77.236],[28.664,77.205],[28.646,77.166],[28.612,77.150],[28.578,77.158],[28.560,77.178],[28.566,77.212],[28.570,77.242],[28.586,77.257],[28.618,77.257],[28.648,77.247],[28.672,77.236]],
+  roads: [
+    [[28.5900,77.2130],[28.5700,77.2085],[28.5550,77.2060],[28.5300,77.2058],[28.5130,77.1890]],
+    [[28.5900,77.2130],[28.5893,77.2253],[28.5888,77.2350],[28.5905,77.2440]],
+    [[28.6300,77.2420],[28.6050,77.2422],[28.5900,77.2460],[28.5700,77.2560],[28.5450,77.2800]],
+    [[28.6143,77.1995],[28.6129,77.2295]],
+    [[28.6300,77.2190],[28.6130,77.2190],[28.6060,77.2230],[28.6003,77.2270]],
+    [[28.5500,77.1400],[28.5300,77.2000],[28.5350,77.2500],[28.5600,77.2700]],
+    [[28.5130,77.1890],[28.5200,77.2150],[28.5286,77.2190],[28.5300,77.2400]],
+    [[28.5900,77.1600],[28.5600,77.1300],[28.5200,77.1000]],
+    [[28.6300,77.2420],[28.6500,77.2400],[28.6650,77.2330]],
+    [[28.6562,77.2200],[28.6562,77.2400]],
+    [[28.6328,77.2197],[28.6440,77.1888],[28.6550,77.1500]],
+  ],
+  areas: [['Old Delhi', 28.6525, 77.2205], ['Connaught Place', 28.6365, 77.2120], ['Lutyens’ Delhi', 28.6050, 77.2040], ['Chanakyapuri', 28.5985, 77.1800], ['Nizamuddin', 28.5870, 77.2510], ['Mehrauli', 28.5120, 77.1720], ['Saket', 28.5215, 77.2130], ['Greater Kailash', 28.5360, 77.2420], ['Green Park', 28.5600, 77.2150], ['Delhi Ridge', 28.6200, 77.1650]],
+};
+
+/* =========================================================================
+   Legs (as lib/legs.js): walk, metro or road, each with minutes.
+   Curated routes for the demo; anything else is a rough estimate.
+   ========================================================================= */
+const mr = (line, from, to) => [line, from, to];
+const LEGS = {
+  'home>lodhi':  { walk: { mins: 14, km: 1.0, path: [[28.5880,77.2122],[28.5893,77.2150],[28.5912,77.2176],[28.5931,77.2197]] }, road: { mins: 10, km: 1.4 } },
+  'lodhi>coffee':{ walk: { mins: 16, km: 1.2, path: [[28.5931,77.2197],[28.5950,77.2224],[28.5978,77.2236],[28.5992,77.2262],[28.6002,77.2270]] }, road: { mins: 10, km: 1.6 } },
+  'coffee>photo':{ walk: { mins: 26, km: 1.9 }, road: { mins: 12, km: 2.2, path: [[28.6002,77.2270],[28.6024,77.2258],[28.6050,77.2246],[28.6074,77.2268],[28.6090,77.2290],[28.6105,77.2295]] } },
+  'photo>sunder':{ walk: { mins: 45, km: 3.4 }, road: { mins: 18, km: 3.9, path: [[28.6105,77.2295],[28.6076,77.2348],[28.6032,77.2392],[28.5984,77.2421],[28.5950,77.2433],[28.5933,77.2440]] },
+                   metro: { mins: 28, km: 4.1, rides: [mr('violet', 'Khan Market', 'Jangpura')], pre: [[28.6105,77.2295],[28.6074,77.2268],[28.6050,77.2276],[28.6029,77.2283]], post: [[28.5841,77.2381],[28.5870,77.2405],[28.5905,77.2425],[28.5933,77.2440]] } },
+  'sunder>film': { walk: { mins: 32, km: 2.4 }, road: { mins: 18, km: 2.9, path: [[28.5933,77.2440],[28.5906,77.2412],[28.5890,77.2352],[28.5890,77.2292],[28.5893,77.2252]] } },
+  'home>walk':   { walk: { mins: 150, km: 10.5 }, road: { mins: 45, km: 11.2, path: [[28.5880,77.2122],[28.5700,77.2085],[28.5550,77.2060],[28.5300,77.2058],[28.5130,77.1890],[28.5195,77.1869]] },
+                   metro: { mins: 38, km: 10.8, rides: [mr('yellow', 'Jor Bagh', 'Qutub Minar')], pre: [[28.5880,77.2122],[28.5873,77.2122]], post: [[28.5130,77.1862],[28.5165,77.1868],[28.5195,77.1869]] } },
+  'walk>hkv':    { walk: { mins: 75, km: 5.2 }, road: { mins: 22, km: 5.6 },
+                   metro: { mins: 20, km: 5.4, rides: [mr('yellow', 'Qutub Minar', 'Hauz Khas')], pre: [[28.5195,77.1869],[28.5165,77.1868],[28.5130,77.1862]], post: [[28.5434,77.2066],[28.5468,77.2040],[28.5502,77.1988],[28.5535,77.1940]] } },
+  'hkv>knma':    { walk: { mins: 48, km: 3.6 }, road: { mins: 25, km: 4.2, note: 'Sunday lunch traffic', path: [[28.5535,77.1940],[28.5506,77.1990],[28.5452,77.2036],[28.5380,77.2052],[28.5302,77.2058],[28.5292,77.2120],[28.5286,77.2195]] },
+                   metro: { mins: 34, km: 4.0, rides: [mr('yellow', 'Hauz Khas', 'Saket')] } },
+};
+const WALK_OK = 20, METRO_BIAS = 1.2;
+const hasLoc = t => t && t.lat != null && t.lng != null;
+function km(a, b) {
+  const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lng - a.lng) * r;
+  const x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function metroInfo(m) {
+  const rides = m.rides.map(([line, from, to]) => {
+    const st = MET[line].st, a = st.findIndex(s => s.n === from), b = st.findIndex(s => s.n === to);
+    return { line, name: MET[line].name, c: MET[line].c, from, to, stops: Math.abs(b - a) };
+  });
+  return { ...m, rides, changes: rides.length - 1 };
+}
+/** Every way of making a leg, with minutes. */
+function legOptions(a, b) {
+  const L = LEGS[`${a.id}>${b.id}`];
+  if (L) {
+    const o = { walk: { mode: 'walk', ...L.walk }, road: { mode: 'road', ...L.road }, metro: L.metro ? { mode: 'metro', ...metroInfo(L.metro) } : null };
+    return o;
+  }
+  const d = km(a, b);
+  if (d < 0.08) return { same: { mode: 'same', mins: 0, km: 0 } };
+  const to5 = m => Math.max(5, Math.ceil(m / 5) * 5);
+  return { walk: { mode: 'walk', mins: Math.max(1, Math.round(((d * 1.35) / 4.5) * 60)), km: d * 1.35, est: true }, road: { mode: 'road', mins: to5(((d * 1.35) / 18) * 60 + 10), km: d * 1.35, est: true }, metro: null };
+}
+/** Your choice if you made one, else: walk if short, metro unless the road is clearly quicker. */
+function pickLeg(o, via = 'auto') {
+  if (o.same) return o.same;
+  if (via && via !== 'auto' && o[via]) return { ...o[via], chosen: true };
+  if (o.walk.mins <= WALK_OK) return o.walk;
+  if (o.metro && o.metro.mins <= o.road.mins * METRO_BIAS) return o.metro;
+  return o.road;
+}
+/** "Violet · Khan Market → Jangpura · 2 stops" */
+function metroText(m) {
+  if (!m) return '';
+  const lines = m.rides.map(r => r.name).join(' → ');
+  const n = m.rides.reduce((a, r) => a + r.stops, 0);
+  const ch = m.changes ? ` · ${m.changes} change${m.changes > 1 ? 's' : ''}` : '';
+  return `${lines} · ${m.rides[0].from} → ${m.rides.at(-1).to} · ${n} stop${n === 1 ? '' : 's'}${ch}`;
+}
+/** For the LED sign: "Violet line from Khan Market, 2 stops" */
+function legSignText(row) {
+  if (!row) return '';
+  if (row.mode === 'metro') {
+    const m = row.leg, n = m.rides.reduce((a, r) => a + r.stops, 0);
+    return `${m.rides.map(r => r.name).join(' then ')} line from ${m.rides[0].from}, ${n} stop${n === 1 ? '' : 's'}`;
+  }
+  if (row.mode === 'walk') return `Walk, ${fmtDur(row.mins)}`;
+  if (row.mode === 'road') return `Auto or cab, ${fmtDur(row.mins)}`;
+  if (row.mode === 'set') return `${fmtDur(row.mins)}, your estimate`;
+  if (row.mode === 'same') return 'Next door';
+  return 'Add a place to estimate';
+}
+const MODE_LABEL = { walk: 'walk', road: 'by road', metro: 'metro', set: 'your estimate', same: 'next door', unknown: 'add a place to estimate' };
+const MODE_ICON = { walk: 'walk', road: 'road', metro: 'metro', set: 'clock', same: 'walk', unknown: 'pin' };
+
+/* =========================================================================
+   Timeline (as lib/timeline.js). Nothing is reordered or suggested: stops run
+   in your order. Ride mode only adds what you told it: when you got somewhere,
+   when you left, and minutes you're running late.
+   ========================================================================= */
+function availableOn(t, date) {
+  if (t.from && t.to) return date >= t.from && date <= t.to;
+  if (t.from) return date === t.from;
+  if (t.to) return date <= t.to;
+  return true;
+}
+function whenText(t) {
+  const time = t.start ? (kindOf(t).fixed ? `, ${fmtTime(toMin(t.start))}` : `, ${fmtTime(toMin(t.start))}–${fmtTime(toMin(t.end || '23:59'))}`) : '';
+  if (t.rumour) return 'No date or place yet';
+  if (t.from && t.to) return `${fmtDay(t.from)} – ${fmtDay(t.to)}${time}`;
+  if (t.from) return `${fmtDay(t.from)}${time}`;
+  if (t.to) return `Until ${fmtDay(t.to)}${time}`;
+  return t.start ? `Any day${time}` : 'Any day';
+}
+function stayMins(stop, t) {
+  if (stop?.mins != null) return stop.mins;
+  if (kindOf(t).fixed && t.start && t.end) return Math.max(15, toMin(t.end) - toMin(t.start));
+  return t.mins || kindOf(t).mins;
+}
+const RIDE = {};
+const rideOf = date => (RIDE[date] ||= { setOff: null, setLate: 0, arr: {}, dep: {}, xStay: {}, xLeg: {} });
+
+function planDay(date, bare = false) {
+  const day = DAYS[date] || { stops: [] };
+  const R = bare ? null : RIDE[date];
+  const rows = [];
+  let clock = day.leave ? toMin(day.leave) : null;
+  if (R && R.setOff != null) clock = R.setOff;
+  let leave = clock, prev = HOME, transit = 0, free = 0, late = 0;
+  const list = day.stops.map(stop => ({ stop, thing: THINGS[stop.thing] })).filter(x => x.thing);
+  list.forEach(({ stop, thing }, i) => {
+    const k = kindOf(thing);
+    const opts = prev && hasLoc(thing) ? legOptions(prev, thing) : null;
+    const est = opts ? pickLeg(opts, stop.via) : null;
+    const xLeg = R?.xLeg[stop.id] || 0;
+    const legMins = (stop.travel != null ? stop.travel : (est?.mins ?? 0)) + xLeg;
+    const pinned = stop.at ? toMin(stop.at) : k.fixed && thing.start ? toMin(thing.start) : null;
+    const opens = !k.fixed && thing.start ? toMin(thing.start) : null;
+    const closes = !k.fixed && thing.end ? toMin(thing.end) : null;
+    if (clock == null) { clock = (pinned ?? Math.max(opens ?? 0, 11 * 60)) - legMins; leave = clock; if (R && R.setOff != null) { clock = R.setOff; leave = clock; } }
+    let arrive = clock + legMins;
+    if (R && R.arr[stop.id] != null) arrive = R.arr[stop.id];
+    const mode = stop.travel != null ? 'set' : !hasLoc(thing) ? 'unknown' : est.mode;
+    rows.push({ type: 'leg', start: Math.min(clock, arrive), end: arrive, mins: Math.max(0, arrive - Math.min(clock, arrive)), xLeg, mode, leg: est, opts, from: prev, to: thing, stopId: stop.id, fromHome: prev.id === 'home' });
+    transit += legMins;
+    const target = pinned ?? opens;
+    let start = target != null ? Math.max(arrive, target) : arrive;
+    if (start > arrive) { rows.push({ type: 'free', start: arrive, end: start, mins: start - arrive }); free += start - arrive; }
+    const xStay = R?.xStay[stop.id] || 0;
+    let end = start + stayMins(stop, thing) + xStay;
+    if (R && R.dep[stop.id] != null) { end = R.dep[stop.id]; if (start > end) start = end; }
+    const warnings = [];
+    if (pinned != null && arrive > pinned + 5) { warnings.push(`Starts ${fmtTime(pinned)}, you’d get there ${fmtDur(arrive - pinned)} late`); late += arrive - pinned; }
+    if (opens != null && opens >= end) warnings.push(`Opens only at ${fmtTime(opens)}`);
+    if (closes != null && end > closes) { warnings.push(start >= closes ? `Closed by then (shuts ${fmtTime(closes)})` : `Shuts at ${fmtTime(closes)}, before you’re done`); late += Math.min(end - closes, end - start); }
+    if (!availableOn(thing, date)) warnings.push(`Not on this day (${whenText(thing)})`);
+    rows.push({ type: 'stop', n: i + 1, stop, thing, arrive, start, end, mins: end - start, xStay, pinned: pinned != null, warnings });
+    clock = end;
+    if (hasLoc(thing)) prev = thing;
+  });
+  const stops = rows.filter(r => r.type === 'stop');
+  return { date, rows, stops, leave, end: clock, transit, free, late, warnings: stops.reduce((n, r) => n + r.warnings.length, 0) };
+}
+/** How far the stop ahead has moved from your plan as you made it (before the ride). */
+function behindBy(date, stopIdx) {
+  const p = planDay(date), r = p.stops[stopIdx];
+  if (!r) return 0;
+  const b = planDay(date, true).stops.find(x => x.stop.id === r.stop.id);
+  return b ? r.start - b.start : 0;
+}
+const legInto = (p, i) => p.stops[i] ? p.rows.find(r => r.type === 'leg' && r.stopId === p.stops[i].stop.id) : null;
+function inWhich(names) {
+  if (!names.length) return '';
+  return `In which I go to ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`;
+}
+Object.values(THINGS).forEach(t => { t.short ||= t.place || t.title; });
+const placedOn = id => Object.keys(DAYS).find(d => DAYS[d].stops.some(s => s.thing === id)) || null;
+const platformThings = () => Object.values(THINGS).filter(t => !placedOn(t.id) && !t.visited);
+</script>
+<script>
+'use strict';
+/* =========================================================================
+   State
+   ========================================================================= */
+const state = {
+  view: 'lines', wk: 0,
+  simDate: '2026-12-12', t: 10 * 60 + 3,     // the mockup clock
+  rideOn: {}, rideOff: {}, autoRide: true,
+  mapDay: null, mapPlat: true, mapSel: null, mapFollow: true,
+  kind: 'all', sheet: null, signHi: false, demo: true,
+};
+// Before the mockup opens, you set off at 7:30 and punched Lodhi Garden at 7:44.
+rideOf('2026-12-12').arr['s-lodhi'] = 7 * 60 + 44;
+THINGS.lodhi.visited = '2026-12-12'; THINGS.lodhi.punchedAt = 7 * 60 + 44;
+
+const MOCK_DAYS = ['2026-12-10', '2026-12-12', '2026-12-13', '2026-12-18', '2026-12-19'];
+const weekendDates = i => {
+  const sat = SATS[i], sun = addDays(sat, 1);
+  const ds = [sat, sun, ...EXTRA.filter(d => d === addDays(sat, -1) || d === addDays(sat, 2))];
+  return ds.sort();
+};
+const ridingDate = () => (rideActive(state.simDate) ? state.simDate : null);
+function rideActive(date) {
+  if (state.simDate !== date || state.rideOff[date]) return false;
+  const p = planDay(date);
+  if (!p.stops.length) return false;
+  if (state.rideOn[date]) return true;
+  return state.autoRide && state.t >= p.leave - 90 && state.t <= p.end + 60;
+}
+
+/** Where you are on your own plan, at time t. Arithmetic only. */
+function rideState(date, t) {
+  const p = planDay(date);
+  if (!p.stops.length) return null;
+  if (t < p.leave) return { p, phase: 'before', next: 0, leaveAt: p.leave, legNext: legInto(p, 0) };
+  for (let i = 0; i < p.stops.length; i++) {
+    const r = p.stops[i], lr = legInto(p, i);
+    if (t < r.arrive) return { p, phase: 'enroute', next: i, legRow: lr, arriveAt: r.arrive, frac: lr && lr.end > lr.start ? clamp((t - lr.start) / (lr.end - lr.start), 0, 1) : 1 };
+    if (t < r.end) return { p, phase: 'at', at: i, next: i + 1 < p.stops.length ? i + 1 : null, leaveAt: r.end, waiting: t < r.start, legNext: legInto(p, i + 1) };
+  }
+  return { p, phase: 'done' };
+}
+const doorsClosing = rs => rs && (rs.phase === 'at' || rs.phase === 'before') && rs.leaveAt - state.t <= 5 && rs.leaveAt - state.t >= 0;
+
+/* =========================================================================
+   Header: sign, weekend, counts
+   ========================================================================= */
+let signKey = '';
+function setSign(k, v, m, sub, count, unit, hi) {
+  const key = [k, v, m, sub, count, unit, hi].join('|');
+  if (key === signKey) return;
+  const vChanged = $('#sign-v').textContent !== v;
+  signKey = key;
+  $('#sign-k').textContent = k; $('#sign-v').textContent = v; $('#sign-m').textContent = m || ''; $('#sign-sub').textContent = sub || '';
+  $('#sign-k').lang = $('#sign-v').lang = hi ? 'hi' : 'en';
+  $('#sc-n').textContent = count ?? '';
+  $('#sc-u').textContent = /:/.test(String(count)) ? (unit || '').replace(/^min /, '') : (unit || '');
+  $('#sign-count').classList.toggle('long', String(count).length > 3);
+  if (vChanged && !reduceMQ.matches) $('#sign-v').animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,.7,.3,1)' });
+}
+const countOf = m => m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : String(Math.max(0, m));
+function renderSign() {
+  const rd = ridingDate();
+  const hi = state.signHi;
+  document.body.classList.toggle('riding', !!rd);
+  const band = $('#band'), sign = $('#sign');
+  if (!rd) {
+    document.body.classList.remove('doors');
+    band.classList.remove('moving'); sign.classList.remove('moving');
+    // planning: the next station anywhere ahead
+    let nx = null;
+    for (const d of Object.keys(DAYS).sort()) {
+      if (d < state.simDate) continue;
+      const p = planDay(d);
+      const r = p.stops.find(r => !r.thing.visited && (d > state.simDate || r.start >= state.t));
+      if (r) { nx = { d, r }; break; }
+    }
+    if (!nx) return setSign(hi ? 'अभी कोई स्टेशन नहीं' : 'No trains yet', hi ? 'प्लेटफ़ॉर्म से चढ़ाएँ' : 'Board something from the platform', '', '', '', '', hi);
+    const when = nx.d === state.simDate ? (hi ? 'आज' : 'Today') : (hi ? DN_HI[dow(nx.d)] : fmtDay(nx.d).slice(0, 3));
+    if (hi && nx.r.thing.hi) return setSign('अगला स्टेशन', nx.r.thing.hi, `${when} ${fmtT(nx.r.start)}`, '', '', '', true);
+    return setSign('Next station', nx.r.thing.short || nx.r.thing.place, `${when} ${fmtTime(nx.r.start)}`, '', '', '', false);
+  }
+  const rs = rideState(rd, state.t), p = rs.p, t = state.t;
+  const doors = doorsClosing(rs);
+  document.body.classList.toggle('doors', doors);
+  band.classList.toggle('moving', rs.phase === 'enroute');
+  sign.classList.toggle('moving', rs.phase === 'enroute');
+  const nm = r => (hi && r.thing.hi ? r.thing.hi : (r.thing.short || r.thing.place));
+  const H = hi;
+  const kNext = doors ? (H ? 'दरवाज़े बंद हो रहे हैं' : 'Doors closing') : (H ? 'अगला स्टेशन' : 'Next station');
+  if (rs.phase === 'before') {
+    const r = p.stops[0], n = rs.leaveAt - t;
+    return setSign(kNext, nm(r), '', `Set off ${doors ? 'now' : `in ${fmtDur(n)}`} · ${legSignText(rs.legNext)}`, countOf(n), 'min to go', H && !!r.thing.hi);
+  }
+  if (rs.phase === 'enroute') {
+    const r = p.stops[rs.next], n = rs.arriveAt - t;
+    return setSign(H ? 'अगला स्टेशन' : 'Next station', nm(r), '', `Arriving ${fmtTime(rs.arriveAt)} · ${legSignText(rs.legRow)}`, countOf(n), 'min away', H && !!r.thing.hi);
+  }
+  if (rs.phase === 'at') {
+    const here = p.stops[rs.at], n = rs.leaveAt - t;
+    const hereName = here.thing.short || here.thing.place;
+    if (rs.next == null) return setSign(H ? 'अंतिम स्टेशन' : 'Last station', nm(here), '', `Done for the day at ${fmtTime(here.end)}`, countOf(n), 'min to go', H && !!here.thing.hi);
+    const r = p.stops[rs.next];
+    const sub = rs.waiting ? `${hereName} opens ${fmtTime(here.start)} · leave ${fmtTime(here.end)}` : `Leave ${hereName} ${doors ? 'now' : `in ${fmtDur(n)}`} · ${legSignText(rs.legNext)}`;
+    return setSign(kNext, nm(r), '', sub, countOf(n), 'min to go', H && !!r.thing.hi);
+  }
+  const punched = p.stops.filter(r => r.thing.visited).length;
+  return setSign(H ? 'यात्रा पूरी' : 'End of the line', H ? 'आज के लिए बस' : 'Done for the day', '', `${punched} of ${p.stops.length} punched · in at ${fmtTime(p.end)}`, '✓', 'done', H);
+}
+function renderHeader() {
+  const ds = weekendDates(state.wk);
+  $('#wk-k').textContent = WK_LABEL[state.wk];
+  const a = ds[0], b = ds.at(-1);
+  $('#wk-v').textContent = `${D(a).getDate()}–${dateShort(b)}`;
+  $$('.wk-step[data-d="-1"]')[0].disabled = state.wk === 0;
+  $$('.wk-step[data-d="1"]')[0].disabled = state.wk === SATS.length - 1;
+  $$('[data-act="view"][role="tab"], .tabbar [data-act="view"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
+  document.body.dataset.view = state.view;
+  const n = platformThings().length;
+  $('#pf-count').textContent = n || ''; $('#pf-count-m').textContent = n || '';
+  const dark = root.dataset.theme === 'dark';
+  $('#tt').setAttribute('aria-label', dark ? 'Switch to day: out into daylight' : 'Switch to night: into the tunnel');
+  $('#tt').title = dark ? 'Out into daylight' : 'Into the tunnel';
+  const rd = ridingDate();
+  $('#band-tag').textContent = rd ? `Riding the ${lineOf(rd).name} line` : '';
+}
+
+/* =========================================================================
+   Mockup clock
+   ========================================================================= */
+function renderMock() {
+  $('#mk-days').innerHTML = MOCK_DAYS.map(d => `<button data-act="mk-day" data-date="${d}" aria-pressed="${d === state.simDate}">${fmtDay(d).replace(/ Dec$/, '')}</button>`).join('');
+  $('#mk-range').value = state.t;
+  $('#mk-out').textContent = fmtTime(state.t);
+}
+
+/* =========================================================================
+   Lines view
+   ========================================================================= */
+function balanceOf(date, p, rs) {
+  if (!p.stops.length) return { v: 'open', s: 'whole day', cls: '' };
+  if (p.late > 0) return { v: `−${fmtDur(p.late)}`, s: 'late', cls: 'late', n: -p.late };
+  let free = p.free, s = 'free';
+  if (rs && rs.phase !== 'before') { // in ride mode the card counts what's left of today
+    free = p.rows.filter(r => r.type === 'free').reduce((n, r) => n + Math.max(0, r.end - Math.max(r.start, state.t)), 0);
+    s = 'free left';
+  }
+  return { v: free ? fmtDur(free) : '0 min', s, cls: free < 20 ? 'tight' : '', n: free };
+}
+const lastBal = {};
+let quietBal = false;
+function balanceHTML(date, p, rs) {
+  const b = balanceOf(date, p, rs);
+  return `<span class="card-bal ${b.cls}" data-bal="${date}" data-n="${b.n ?? ''}" title="Free time on this day: gaps between your stops">
+    <span class="cb-card" aria-hidden="true"></span><span class="cb-k">Card balance</span><span class="cb-v">${b.v}</span><span class="cb-s">${b.s}</span></span>`;
+}
+function summaryHTML(ds) {
+  const ps = ds.map(planDay);
+  const stops = ps.reduce((n, p) => n + p.stops.length, 0);
+  const transit = ps.reduce((n, p) => n + p.transit, 0);
+  const pills = ds.map((d, i) => `${i ? (i === ds.length - 1 ? ' and ' : ', ') : ''}<span class="pill" style="${lineStyle(d)}">${dayName(d)}</span>`).join('');
+  const label = WK_LABEL[state.wk];
+  if (!stops) return `<p class="summary"><b>${label}</b> is wide open: ${pills}, and not a single stop yet.</p>`;
+  return `<p class="summary"><b>${label}</b>: ${stops} stop${stops > 1 ? 's' : ''} across ${pills}, about <b>${fmtDur(transit)}</b> getting around. Each line’s card shows what’s free.</p>`;
+}
+function renderLines() {
+  const ds = weekendDates(state.wk);
+  const rd = ridingDate();
+  const con = rd && ds.includes(rd);
+  const long = !con;
+  const cols = [con ? (mobileMQ.matches ? '' : 'var(--con-w,440px)') : '', `repeat(${ds.length}, minmax(0,1fr))`, long ? '210px' : ''].filter(Boolean).join(' ');
+  $('#v-lines').innerHTML = `
+    <div class="lines-top">${summaryHTML(ds)}${state.demo ? `<aside class="demo-note"><span><b>Demo plans</b>, to show how a weekend looks.</span><button class="chip" data-act="clear-demo">Clear demo</button></aside>` : ''}</div>
+    <div class="lines-grid" style="grid-template-columns:${cols}">
+      ${con ? consoleHTML(rd) : ''}
+      ${ds.map(dayCardHTML).join('')}
+      ${long ? longWeekendHTML(ds) : ''}
+    </div>`;
+  placeNowLines();
+  animateBalances();
+}
+function longWeekendHTML(ds) {
+  const sat = SATS[state.wk], opts = [addDays(sat, -1), addDays(sat, 2)].filter(d => !ds.includes(d));
+  return `<div class="longwknd-col"><h3>Long weekend?</h3><p>Add a day and it gets its own line.</p>
+    ${opts.map(d => `<button class="chip" style="${lineStyle(d)}" data-act="add-day" data-date="${d}"><span class="dot"></span>+ ${fmtDay(d)}</button>`).join('')}
+    <label class="chip ghost add-date">+ another day<input type="date" min="${state.simDate}" data-chg="add-day" aria-label="Add another day"></label></div>`;
+}
+function dayCardHTML(date) {
+  const day = DAYS[date] || { stops: [], name: '' };
+  const p = planDay(date);
+  const past = date < state.simDate;
+  const extra = EXTRA.includes(date);
+  const riding = rideActive(date);
+  const rs = riding ? rideState(date, state.t) : null;
+  const names = p.stops.map(r => r.thing.short || r.thing.title);
+  return `<article class="day ${past ? 'past' : ''}" style="${lineStyle(date)}" data-date="${date}" aria-label="${dayName(date)} ${dateShort(date)}, ${lineOf(date).name} line">
+    <header class="day-head">
+      <div class="day-top"><span class="badge">${lineOf(date).name} line</span>${past ? '<span class="tag">gone by</span>' : ''}${riding ? '<span class="tag now">riding now</span>' : ''}
+        ${p.stops.length && !past ? `<button class="ride-tg" data-act="ride" data-date="${date}" aria-pressed="${riding}">${ic(riding ? 'stop' : 'play')}${riding ? 'Stop riding' : 'Ride'}</button>` : ''}
+        ${extra && !past ? `<button class="x" data-act="remove-day" data-date="${date}" aria-label="Remove ${fmtDay(date)}">${ic('close')}</button>` : ''}</div>
+      <div class="day-tl"><h2 class="day-title">${dayName(date)}<small>${dateShort(date)}</small></h2>${balanceHTML(date, p, rs)}</div>
+      <input class="day-name" value="${esc(day.name || '')}" placeholder="name this line…" aria-label="Name for ${fmtDay(date)}" data-chg="day-name" data-date="${date}">
+      ${names.length ? `<p class="inwhich">${esc(inWhich(names))}</p>` : ''}
+    </header>
+    ${p.stops.length ? diagramHTML(date, p, rs, past) : `<div class="empty-line"><span></span><span class="trk"></span><p>${past ? 'Nothing went on this line.' : `Nothing on the ${lineOf(date).name} line yet.`}</p></div>`}
+    ${!past ? `<button class="add-stop" data-act="add-stop" data-date="${date}"><i>+</i> Add a stop</button>` : ''}
+    ${p.stops.length ? `<footer class="day-actions">
+      <button class="btn" data-act="share" data-date="${date}">${ic('share')}Share the day</button>
+      <a class="btn" href="${gmapsRoute(p)}" target="_blank" rel="noreferrer">${ic('directions')}Directions ↗</a>
+      <button class="btn" data-act="on-map" data-date="${date}">${ic('map')}On the map</button></footer>` : ''}
+  </article>`;
+}
+const PX = 0.85;
+function diagramHTML(date, p, rs, past) {
+  const day = DAYS[date] || {};
+  const t = state.t;
+  let h = `<ol class="diagram" ${rs ? `data-ride="${date}"` : ''} aria-label="Stops on ${fmtDay(date)}">`;
+  h += `<li class="drow depart" style="--h:46px" data-s="${p.leave}" data-e="${p.leave}"><div class="t"><input type="time" class="leave-in" value="${toHHMM(p.leave)}" ${past || rs ? 'disabled' : ''} aria-label="Set off at" data-chg="leave" data-date="${date}"></div>
+    <div class="trk"><span class="terminal"></span></div><div class="c"><span>Set off from home</span>${day.leave ? (rs ? '' : `<button class="linkbtn" data-act="leave-auto" data-date="${date}">auto</button>`) : '<span class="small"> · just in time</span>'}</div></li>`;
+  p.rows.forEach(r => {
+    if (r.type === 'leg') {
+      const hh = clamp(r.mins * PX, 30, 90);
+      const txt = r.mode === 'unknown' ? MODE_LABEL.unknown : `${r.mins ? fmtDur(r.mins) : ''} ${MODE_LABEL[r.mode]}`;
+      const sub = r.mode === 'metro' ? ` · ${metroText(r.leg)}` : r.leg?.km ? ` · ${r.leg.km.toFixed(1)} km` : '';
+      h += `<li class="drow leg ${r.mode}" style="--h:${hh}px" data-s="${r.start}" data-e="${r.end}"><div class="t"></div><div class="trk"></div>
+        <div class="c"><span class="leg-label">${ic(MODE_ICON[r.mode])}<span>${txt}<span class="muted">${esc(sub)}${r.fromHome ? ' · from home' : ''}</span>${r.xLeg ? ` <span class="x15">+${r.xLeg} late</span>` : ''}</span></span></div></li>`;
+    } else if (r.type === 'free') {
+      const hh = clamp(r.mins * PX, 28, 110);
+      h += `<li class="drow free" style="--h:${hh}px" data-s="${r.start}" data-e="${r.end}"><div class="t"></div><div class="trk"></div><div class="c"><span class="free-t">${fmtDur(r.mins)} to spare</span></div></li>`;
+    } else {
+      const th = r.thing, hh = clamp(r.mins * PX, 70, 190);
+      const cls = ['drow', 'stop'];
+      if (th.visited) cls.push('punched');
+      if (r.warnings.length) cls.push('warn');
+      if (rs && !th.visited && r.end <= t) cls.push('passed');
+      if (rs && rs.phase === 'at' && p.stops[rs.at] === r) cls.push('here');
+      h += `<li class="${cls.join(' ')}" style="--h:${hh}px" data-s="${r.start}" data-e="${r.end}" data-arr="${r.arrive}">
+        <div class="t"><span class="tt-time">${fmtT(r.start)}</span><span class="till">till ${fmtTime(r.end)}</span>${r.pinned ? '<span class="pinned-dot" title="Fixed time">●</span>' : ''}</div>
+        <div class="trk"><span class="station"><b>${th.visited ? '✓' : r.n}</b><span class="hole"></span></span></div>
+        <button class="c stn-btn" data-act="open-stop" data-date="${date}" data-stop="${r.stop.id}" aria-label="${esc(th.title)}, ${fmtTime(r.start)}. Open details">
+          <span class="stn-title">${ic(kindIcon(th))}${esc(th.title)}</span>
+          ${th.place && th.place !== th.title ? `<span class="stn-place">${esc(th.place)}</span>` : ''}
+          <span class="stn-meta"><b>${fmtDur(r.mins)}</b> here${r.xStay ? ` <span style="color:var(--warn);font-weight:700">+${r.xStay} late</span>` : ''}</span>
+          ${th.visited ? `<span class="punch-mark">${ic('punch')}Punched${th.punchedAt != null && th.visited === date ? ' ' + fmtTime(th.punchedAt) : ''}</span>` : ''}
+          ${r.warnings.map(w => `<span class="warning">${ic('warn')}${esc(w)}</span>`).join('')}
+        </button></li>`;
+    }
+  });
+  h += `<li class="drow arrive" style="--h:42px" data-s="${p.end}" data-e="${p.end}"><div class="t"><span class="tt-time">${fmtT(p.end)}</span></div><div class="trk"><span class="terminal"></span></div><div class="c"><span>Done for the day</span></div></li>`;
+  if (rs) h += `<div class="now-line" aria-hidden="true"><span>NOW ${fmtT(t)}</span><i></i></div>`;
+  return h + '</ol>';
+}
+/** Put the "now" line on each riding diagram, where the time falls between rows. */
+function placeNowLines() {
+  $$('.diagram[data-ride]').forEach(ol => {
+    const line = $('.now-line', ol); if (!line) return;
+    const t = state.t, rows = $$('[data-s]', ol);
+    let y = null;
+    for (const r of rows) {
+      const s = +r.dataset.s, e = +r.dataset.e;
+      if (t < s) { y = r.offsetTop + (r.classList.contains('depart') ? r.offsetHeight / 2 : 0); break; }
+      if (t < e && e > s) { y = r.offsetTop + ((t - s) / (e - s)) * r.offsetHeight; break; }
+    }
+    if (y == null) { const last = rows.at(-1); y = last.offsetTop + last.offsetHeight / 2; }
+    line.style.top = y.toFixed(1) + 'px';
+    $('span', line).textContent = 'NOW ' + fmtT(t);
+  });
+}
+function animateBalances() {
+  $$('[data-bal]').forEach(el => {
+    const d = el.dataset.bal, n = el.dataset.n === '' ? null : +el.dataset.n;
+    if (!quietBal && n != null && lastBal[d] != null && n !== lastBal[d] && !reduceMQ.matches && Math.abs(n - lastBal[d]) >= 5) {
+      const diff = n - lastBal[d];
+      el.insertAdjacentHTML('beforeend', `<span class="cb-delta ${diff > 0 ? 'up' : ''}">${diff > 0 ? '+' : '−'}${fmtDur(Math.abs(diff))}</span>`);
+    }
+    lastBal[d] = n;
+  });
+}
+
+/* =========================================================================
+   Ride console: the inside of the coach, in your hand
+   ========================================================================= */
+function consoleHTML(date) {
+  const rs = rideState(date, state.t), p = rs.p, ln = lineOf(date);
+  const t = state.t;
+  let ticket = '', dock = '', flags = '';
+  if (rs.phase === 'done') {
+    const punched = p.stops.filter(r => r.thing.visited).length;
+    ticket = `<div class="con-done"><b>End of the line</b><p>${punched} of ${p.stops.length} tickets punched. In at ${fmtTime(p.end)}.</p></div>`;
+  } else {
+    const cur = rs.phase === 'at' ? rs.at : rs.next;
+    const r = p.stops[cur], th = r.thing;
+    const kicker = rs.phase === 'at' ? `You’re at · stop ${cur + 1} of ${p.stops.length}` : rs.phase === 'enroute' ? `Heading to · stop ${cur + 1} of ${p.stops.length}` : `First stop · set off ${fmtTime(p.leave)}`;
+    const sub = rs.phase === 'at' && rs.waiting ? `Opens ${fmtTime(r.start)} · ${fmtDur(r.start - t)} to spare` : `${fmtTime(r.start)} – ${fmtTime(r.end)} · ${fmtDur(r.mins)} here`;
+    ticket = `<div class="hand-tkt ${th.visited ? 'punched' : ''}" id="hand-tkt">
+      <div class="ht-main"><span class="ht-k">${kicker}</span><h3>${esc(th.short || th.place)}</h3><p>${esc(th.title)}</p><p>${sub}</p></div>
+      <div class="ht-stub"><span class="target"></span><span class="hole"></span><span class="chad"></span></div>
+      <span class="ht-stamp">PUNCHED ${th.punchedAt != null ? fmtT(th.punchedAt) : ''}</span></div>`;
+
+    // the four thumb buttons. The same places every time, so your thumb learns them.
+    const hereIdx = rs.phase === 'at' && !th.visited ? rs.at : (rs.phase === 'at' ? rs.next : rs.next);
+    const hereR = hereIdx != null ? p.stops[hereIdx] : null;
+    const canHere = hereR && !hereR.thing.visited;
+    const canLeave = rs.phase === 'at' || rs.phase === 'before';
+    const skipIdx = rs.phase === 'at' ? rs.next : rs.next;
+    const skipR = skipIdx != null ? p.stops[skipIdx] : null;
+    const primHere = rs.phase === 'enroute' || (rs.phase === 'at' && !th.visited);
+    const lateSub = rs.phase === 'at' ? `Stay 15 min more at ${esc(th.short)}; later stops shift` : rs.phase === 'enroute' ? 'Arrive 15 min later; later stops shift' : 'Set off 15 min later; later stops shift';
+    dock = `<div class="ride-dock" role="group" aria-label="Ride controls">
+      <button class="rbtn ${primHere ? 'primary' : ''}" data-act="r-here" data-date="${date}" ${canHere ? '' : 'disabled'}><b>${ic('here')}I’m here</b><small>${canHere ? `${esc(hereR.thing.short)} · punch the ticket` : 'Ticket punched'}</small></button>
+      <button class="rbtn leaving ${!primHere && canLeave ? 'primary' : ''}" data-act="r-leave" data-date="${date}" ${canLeave ? '' : 'disabled'}><b>${ic('leave')}Leaving now</b><small>${rs.phase === 'at' ? `Leave ${esc(th.short)} at ${fmtTime(t)}` : rs.phase === 'before' ? `Set off at ${fmtTime(t)}` : 'On the way'}</small></button>
+      <button class="rbtn skip" data-act="r-skip" data-date="${date}" ${skipR ? '' : 'disabled'}><b>${ic('skip')}Skip this stop</b><small>${skipR ? `${esc(skipR.thing.short)} goes back to the platform` : 'Nothing after this'}</small></button>
+      <button class="rbtn late" data-act="r-late" data-date="${date}"><b>${ic('late')}Running late +15</b><small>${lateSub}</small></button>
+    </div>`;
+
+    // flags: only arithmetic about your own plan
+    const ahead = p.stops.slice(rs.phase === 'at' ? rs.at : rs.next);
+    const warns = ahead.flatMap(r => r.warnings.map(w => ({ r, w })));
+    const nIdx = rs.phase === 'at' ? rs.next : rs.next;
+    const by = nIdx != null ? behindBy(date, nIdx) : 0;
+    flags = `<div class="flags"><h3>Up the line</h3>
+      ${by > 0 ? `<p class="flag ok">${ic('clock')}<span>${esc(p.stops[nIdx].thing.short)} is ${fmtDur(by)} later than you planned. Everything after has moved with it.</span></p>` : by < 0 ? `<p class="flag ok">${ic('clock')}<span>${esc(p.stops[nIdx].thing.short)} is ${fmtDur(-by)} earlier than you planned.</span></p>` : ''}
+      ${warns.map(({ r, w }) => `<p class="flag">${ic('warn')}<span><b>${esc(r.thing.short)}</b>: ${esc(w)}</span></p>`).join('')}
+      ${!warns.length ? `<p class="flag ok">${ic('check')}<span>Every stop ahead is still on time. In at ${fmtTime(p.end)}.</span></p>` : ''}
+    </div>`;
+  }
+  return `<section class="console" style="${lineStyle(date)}" aria-label="Ride mode, ${ln.name} line">
+    <div class="doors-fx" aria-hidden="true"><i class="dl"></i><i class="dr"></i></div>
+    <div class="con-head"><span class="con-ind" aria-hidden="true"></span><h2>Riding the ${ln.name} line</h2>
+      <button class="con-off" data-act="ride" data-date="${date}">${ic('stop')}Stop riding</button></div>
+    ${stripHTML(date, rs)}
+    <div class="doors-msg" role="status"><span class="bulb"></span>Doors closing<span lang="hi">दरवाज़े बंद हो रहे हैं</span></div>
+    ${ticket}
+    ${dock}
+    ${flags}
+  </section>`;
+}
+function stripPos(rs) {
+  if (rs.phase === 'before') return 0;
+  if (rs.phase === 'enroute') return rs.next + rs.frac;
+  if (rs.phase === 'at') return rs.at + 1;
+  return rs.p.stops.length;
+}
+function stripHTML(date, rs) {
+  const p = rs.p, n = p.stops.length, pos = stripPos(rs);
+  const nextIdx = rs.phase === 'at' ? rs.next : rs.phase === 'done' ? null : rs.next;
+  let h = `<div class="rs-st term" style="left:0%"><span class="led"></span><span>Home</span></div>`;
+  // labels alternate below and above the line, so neighbours never collide on a phone
+  p.stops.forEach((r, i) => {
+    const cls = ['rs-st'];
+    if (r.thing.visited) cls.push('lit');
+    else if (pos > i + 1 || (rs.phase === 'at' && rs.at > i)) cls.push('passed');
+    if (rs.phase === 'at' && rs.at === i) cls.push('here');
+    if (nextIdx === i) cls.push('next');
+    if (i % 2 === 0) cls.push('up');
+    h += `<div class="${cls.join(' ')}" data-i="${i}" style="left:${((i + 1) / n * 100).toFixed(3)}%"><span class="led"></span><span>${esc(r.thing.short)}</span></div>`;
+  });
+  return `<div class="rstrip" aria-label="Route: ${p.stops.map(r => r.thing.short).join(', ')}">
+    <div class="rs-track"><span class="rs-line"></span><span class="rs-done" style="width:${(pos / n * 100).toFixed(2)}%"></span>${h}
+      <span class="rs-car" style="left:${(pos / n * 100).toFixed(2)}%" aria-hidden="true"></span></div>
+    <div class="rs-cap"><span>Set off ${fmtT(p.leave)}</span><span>${fmtDur(Math.max(0, p.end - Math.max(state.t, p.leave)))} of line left</span><span>In ${fmtTime(p.end)}</span></div></div>`;
+}
+
+/* =========================================================================
+   Platform view
+   ========================================================================= */
+const goneBy = (t, day) => (t.to || t.from) && (t.to || t.from) < day;
+function ticketHTML(t, gone) {
+  const k = kindOf(t);
+  return `<article class="ticket ${t.rumour ? 'rumour' : ''} ${gone ? 'gone' : ''} ${t.visited ? 'is-punched' : ''}" data-id="${t.id}">
+    <button class="tk-body" data-act="edit-thing" data-id="${t.id}" aria-label="Edit ${esc(t.title)}">
+      <span class="tk-top">${ic(kindIcon(t))}<span>${t.rumour ? 'Someone said' : k.label}</span></span>
+      <span class="tk-title">${esc(t.rumour ? t.title.replace(/^Someone said: /, '') : t.title)}</span>
+      <span class="tk-where">${t.place ? ic('pin') + esc(t.place) : '<em>no place yet</em>'}</span>
+      <span class="tk-when">${t.visited ? `Punched ${fmtDay(t.visited)}${t.punchedAt != null ? ', ' + fmtTime(t.punchedAt) : ''}` : esc(whenText(t))}</span>
+    </button>
+    <div class="tk-acts">
+      ${t.visited ? `<span class="punch-stamp">PUNCHED</span><button class="linkbtn" data-act="unpunch" data-id="${t.id}">Unpunch</button>`
+        : gone ? `<button class="linkbtn" data-act="let-go" data-id="${t.id}">Let it go</button>`
+        : `<button class="board-btn" data-act="board" data-id="${t.id}">Board ▸</button>`}
+    </div></article>`;
+}
+function renderPlatform() {
+  const day = state.simDate;
+  const wk = weekendDates(state.wk).filter(d => d >= day);
+  const list = platformThings().filter(t => state.kind === 'all' || t.kind === state.kind);
+  const groups = [
+    [`Works ${WK_LABEL[state.wk].toLowerCase()}`, list.filter(t => !goneBy(t, day) && (t.from || t.to) && wk.some(d => availableOn(t, d))), ''],
+    ['Later on', list.filter(t => !goneBy(t, day) && (t.from || t.to) && !wk.some(d => availableOn(t, d))), ''],
+    ['Whenever', list.filter(t => !t.from && !t.to), ''],
+    ['Missed the train', list.filter(t => goneBy(t, day)), 'missed'],
+  ];
+  const punched = Object.values(THINGS).filter(t => t.visited && (state.kind === 'all' || t.kind === state.kind)).sort((a, b) => (b.visited + (b.punchedAt ?? 0)).localeCompare(a.visited + (a.punchedAt ?? 0)));
+  const kinds = [['all', 'All', 'platform'], ...Object.entries(KINDS).map(([k, v]) => [k, v.label, v.icon])];
+  $('#v-platform').innerHTML = `<div class="platform">
+    <div class="pf-head">
+      <h1>On the platform<span class="dek">Everything you want to get to, waiting for a line.</span></h1>
+      <form class="quick" data-form="quick"><input name="q" placeholder="Heard about something? Name it or paste a link…" aria-label="Add something"><button type="submit">Add</button></form>
+      <div class="kinds" role="radiogroup" aria-label="Show">${kinds.map(([k, l, i]) => `<button role="radio" aria-checked="${state.kind === k}" data-act="kind" data-k="${k}">${ic(i)}${l}</button>`).join('')}</div>
+    </div>
+    <div class="groups">
+      ${groups.map(([title, items, cls]) => `<section class="group ${cls}"><h3 class="group-title">${esc(title)}<small>${items.length}</small></h3>
+        ${items.length ? items.map(t => ticketHTML(t, goneBy(t, day))).join('') : '<p class="group-empty">Nothing here.</p>'}</section>`).join('')}
+      <section class="group punchedg"><h3 class="group-title">Punched tickets<small>${punched.length}</small></h3>${punched.map(t => ticketHTML(t)).join('') || '<p class="group-empty">Nothing punched yet.</p>'}</section>
+    </div></div>`;
+}
+</script>
+<script>
+'use strict';
+/* =========================================================================
+   Map (poster C's illustrative Delhi, coach skin)
+   ========================================================================= */
+function dedupe(pts) { return pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.3); }
+function roundPath(pts, r) {
+  pts = dedupe(pts);
+  if (pts.length < 2) return '';
+  let d = `M${f1(pts[0][0])} ${f1(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+    const l1 = Math.hypot(x1 - x0, y1 - y0), l2 = Math.hypot(x2 - x1, y2 - y1);
+    const rr = Math.min(r, l1 / 2, l2 / 2);
+    if (rr < 0.6) { d += `L${f1(x1)} ${f1(y1)}`; continue; }
+    const ax = x1 - (x1 - x0) / l1 * rr, ay = y1 - (y1 - y0) / l1 * rr, bx = x1 + (x2 - x1) / l2 * rr, by = y1 + (y2 - y1) / l2 * rr;
+    d += `L${f1(ax)} ${f1(ay)}Q${f1(x1)} ${f1(y1)} ${f1(bx)} ${f1(by)}`;
+  }
+  const l = pts.at(-1);
+  return d + `L${f1(l[0])} ${f1(l[1])}`;
+}
+const polyD = pts => 'M' + dedupe(pts).map(p => `${f1(p[0])} ${f1(p[1])}`).join('L');
+function pointAt(pts, frac) {
+  const segs = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); tot += l; }
+  if (!tot) return pts[0];
+  let t = tot * clamp(frac, 0, 1);
+  for (let i = 0; i < segs.length; i++) {
+    if (t <= segs[i] || i === segs.length - 1) { const u = segs[i] ? Math.min(1, t / segs[i]) : 0; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; }
+    t -= segs[i];
+  }
+  return pts[0];
+}
+function makeProj(pts, W, H, pad, minSpan = .014) {
+  const cxk = 0.878;
+  const la0 = Math.min(...pts.map(p => p[0])), la1 = Math.max(...pts.map(p => p[0]));
+  const lo0 = Math.min(...pts.map(p => p[1])), lo1 = Math.max(...pts.map(p => p[1]));
+  const sy = Math.max(la1 - la0, minSpan), sx = Math.max((lo1 - lo0) * cxk, minSpan);
+  const s = Math.min((W - 2 * pad.x) / sx, (H - pad.t - pad.b) / sy, 30000);
+  const latC = (la0 + la1) / 2, lonC = (lo0 + lo1) / 2, oy = (pad.t - pad.b) / 2;
+  return { s, P: (lat, lng) => [f1(W / 2 + (lng - lonC) * cxk * s), f1(H / 2 + oy - (lat - latC) * s)] };
+}
+/** Geometry of one leg: walking bits, metro rides along the track, roads along roads. */
+function legGeom(row, PP) {
+  const a = row.from, b = row.to, L = LEGS[`${a.id}>${b.id}`];
+  const m = row.mode, parts = [];
+  const straight = [PP([a.lat, a.lng]), PP([b.lat, b.lng])];
+  if (m === 'metro' && row.leg?.rides) {
+    const src = L?.metro || {};
+    const firstSt = MET[row.leg.rides[0].line].st.find(s => s.n === row.leg.rides[0].from);
+    const r0 = row.leg.rides.at(-1), lastSt = MET[r0.line].st.find(s => s.n === r0.to);
+    parts.push({ k: 'walk', pts: (src.pre || [[a.lat, a.lng], [firstSt.lat, firstSt.lng]]).map(PP) });
+    row.leg.rides.forEach(rd => {
+      const ls = MET[rd.line].st, ia = ls.findIndex(s => s.n === rd.from), ib = ls.findIndex(s => s.n === rd.to);
+      const sl = (ia <= ib ? ls.slice(ia, ib + 1) : ls.slice(ib, ia + 1).reverse()).map(s => PP([s.lat, s.lng]));
+      parts.push({ k: 'metro', pts: sl, from: rd.from, to: rd.to });
+    });
+    parts.push({ k: 'walk', pts: (src.post || [[lastSt.lat, lastSt.lng], [b.lat, b.lng]]).map(PP) });
+  } else if (m === 'road') {
+    parts.push(L?.road?.path ? { k: 'road', pts: L.road.path.map(PP) } : { k: 'est', pts: straight });
+  } else if (m === 'walk') {
+    parts.push({ k: 'walk', pts: L?.walk?.path ? L.walk.path.map(PP) : straight });
+  } else parts.push({ k: 'est', pts: straight });
+  const all = parts.flatMap(p => p.pts);
+  return { parts, all, main: parts.find(p => p.k === 'metro')?.pts || all };
+}
+function renderMap() {
+  const host = $('#map-host'), W = host.clientWidth, H = host.clientHeight;
+  if (!W || !H) return;
+  const mobile = W < 700;
+  const ds = weekendDates(state.wk);
+  const rd = ridingDate();
+  const rs = rd ? rideState(rd, state.t) : null;
+  const follow = rd && state.mapFollow && rs && rs.phase !== 'done';
+  let days = ds.filter(d => planDay(d).stops.length);
+  if (rd && !days.includes(rd)) days = [rd, ...days];
+  const focus = follow ? rd : (state.mapDay && days.includes(state.mapDay) ? state.mapDay : null);
+  const showPlat = state.mapPlat;
+  const plat = Object.values(THINGS).filter(t => hasLoc(t) && !placedOn(t.id));
+
+  // what to fit: you and the next leg while riding, else the day or the weekend
+  let pts = [];
+  if (follow && rs) {
+    const p = rs.p;
+    const you = youLatLng(rs);
+    pts.push(you);
+    const ni = rs.phase === 'at' ? rs.next : rs.next;
+    if (ni != null && p.stops[ni]) pts.push([p.stops[ni].thing.lat, p.stops[ni].thing.lng]);
+    if (rs.phase === 'at') pts.push([p.stops[rs.at].thing.lat, p.stops[rs.at].thing.lng]);
+  } else {
+    days.filter(d => !focus || d === focus).forEach(d => { const p = planDay(d); p.stops.forEach(r => hasLoc(r.thing) && pts.push([r.thing.lat, r.thing.lng])); pts.push([HOME.lat, HOME.lng]); });
+    if (!focus && showPlat) plat.forEach(t => pts.push([t.lat, t.lng]));
+  }
+  if (pts.length < 2) pts.push([28.55, 77.20], [28.62, 77.25]);
+  const pr = makeProj(pts, W, H, mobile ? { x: 56, t: 70, b: 110 } : { x: 150, t: 70, b: 90 }, follow ? .02 : .014);
+  const PP = ([a, b]) => pr.P(a, b);
+  const kmPx = pr.s / 111;
+  let g = '';
+  const riv = CITY.river.map(PP);
+  g += `<path class="m-flood" d="${roundPath(riv, 40)}" style="stroke-width:${f1(Math.max(14, kmPx * 1.6))}"/><path class="m-water" d="${roundPath(riv, 40)}" style="stroke-width:${f1(Math.max(5, kmPx * .38))}"/>`;
+  const rm = pr.P(28.612, 77.262);
+  g += `<text class="m-river" transform="translate(${rm[0] + 14} ${rm[1]}) rotate(-72)">Yamuna</text>`;
+  CITY.parks.forEach(pg => { g += `<path class="m-park" d="${polyD(pg.map(PP))}Z"/>`; });
+  const roadW = Math.max(2.4, Math.min(6, kmPx * .05));
+  const roads = [CITY.ring, ...CITY.roads];
+  roads.forEach((r, i) => { g += `<path class="m-rc" d="${roundPath(r.map(PP), 30)}" style="stroke-width:${f1(roadW * (i === 0 ? 1.9 : 1.5) + 2)}"/>`; });
+  roads.forEach((r, i) => { g += `<path class="m-r" d="${roundPath(r.map(PP), 30)}" style="stroke-width:${f1(roadW * (i === 0 ? 1.9 : 1.5))}"/>`; });
+  Object.values(MET).forEach(l => { g += `<path class="m-ul" d="${roundPath(l.st.map(s => pr.P(s.lat, s.lng)), 14)}" style="stroke:${l.c}"/>`; });
+  const seen = new Set();
+  Object.values(MET).forEach(l => l.st.forEach(s => {
+    if (seen.has(s.n)) return; seen.add(s.n);
+    const [x, y] = pr.P(s.lat, s.lng);
+    if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return;
+    g += XNAMES.has(s.n) ? `<circle class="m-ulx" cx="${x}" cy="${y}" r="4"/>` : `<circle class="m-uls" cx="${x}" cy="${y}" r="2.1"/>`;
+  }));
+  CITY.areas.forEach(([n, a, b]) => { const [x, y] = pr.P(a, b); if (x > 40 && x < W - 40 && y > 40 && y < H - 40) g += `<text class="m-area" x="${x}" y="${y}" text-anchor="middle">${esc(n)}</text>`; });
+
+  // platform tokens
+  let tok = '';
+  if (showPlat && !follow) plat.forEach(t => {
+    const [x, y] = pr.P(t.lat, t.lng), west = t.lab === 'w';
+    const st = t.visited ? 'visited' : goneBy(t, state.simDate) ? 'missed' : 'waiting';
+    tok += `<g class="m-tok ${st}" data-act="map-thing" data-id="${t.id}" tabindex="0" role="button" aria-label="${esc(t.title)}, on the platform" transform="translate(${x} ${y})">
+      <path class="tk" d="M-12 -8H12V-2.5A2.5 2.5 0 0 0 12 2.5V8H-12V2.5A2.5 2.5 0 0 0 -12 -2.5Z"/>
+      <use href="#i-${t.visited ? 'punch' : kindIcon(t)}" x="-6" y="-6" width="12" height="12" style="fill:none;stroke:var(--ink-2);stroke-width:2"/>
+      <text class="halo" x="${west ? -17 : 17}" y="4" text-anchor="${west ? 'end' : 'start'}">${esc(t.short || t.title)}${t.visited ? ', visited' : st === 'missed' ? ', missed' : ''}</text></g>`;
+  });
+
+  // routes and stations
+  let routes = '', marks = '', chips = '', rides = '', youG = '';
+  days.forEach(d => {
+    const p = planDay(d), dim = focus && focus !== d;
+    let seg = '';
+    p.rows.filter(r => r.type === 'leg').forEach(r => {
+      if (!hasLoc(r.to) || !hasLoc(r.from)) return;
+      const gm = legGeom(r, PP);
+      gm.parts.forEach(pt => {
+        const dd = pt.k === 'est' ? polyD(pt.pts) : roundPath(pt.pts, pt.k === 'metro' ? 12 : 9);
+        if (pt.k === 'metro') {
+          seg += `<path class="m-case" d="${dd}" style="stroke-width:15"/><path class="mleg mleg-metro" d="${dd}"/><path class="mleg-metro-in" d="${dd}"/>`;
+          if (!dim) { const A = pt.pts[0], B = pt.pts.at(-1); rides += `<text class="m-stn-t halo" x="${A[0] + 9}" y="${A[1] + 15}">${esc(pt.from)}</text><text class="m-stn-t halo" x="${B[0] + 9}" y="${B[1] - 8}">${esc(pt.to)}</text>`; }
+        } else if (pt.k === 'road') seg += `<path class="m-case" d="${dd}" style="stroke-width:11"/><path class="mleg mleg-road" d="${dd}"/>`;
+        else if (pt.k === 'walk') seg += `<path class="mleg mleg-walk" d="${dd}"/>`;
+        else seg += `<path class="mleg mleg-est" d="${dd}"/>`;
+      });
+      if (!dim && focus) {
+        const mp = pointAt(gm.main, .5);
+        chips += `<g style="color:var(--ink)"><circle cx="${mp[0]}" cy="${mp[1]}" r="12" style="fill:var(--map-land);stroke:${lineOf(d).c};stroke-width:2"/><use href="#i-${MODE_ICON[r.mode]}" x="${mp[0] - 7.5}" y="${mp[1] - 7.5}" width="15" height="15" style="fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"/><text class="m-chip halo" x="${f1(mp[0] + 17)}" y="${f1(mp[1] + 4)}">${fmtDur(r.mins)}</text></g>`;
+      }
+    });
+    routes += `<g class="m-route${dim ? ' dim' : ''}" style="${lineStyle(d)}">${seg}</g>`;
+    const two = !!focus;
+    p.stops.forEach(r => {
+      const t = r.thing; if (!hasLoc(t)) return;
+      const [x, y] = pr.P(t.lat, t.lng);
+      const sel = state.mapSel?.stopId === r.stop.id;
+      const lab = t.lab || 'e';
+      const [lx, ly, anc] = lab === 'w' ? [-18, two ? -2 : 5, 'end'] : lab === 's' ? [0, 30, 'middle'] : [18, two ? -2 : 5, 'start'];
+      marks += `<g class="m-mk${t.visited ? ' punched' : ''}${sel ? ' sel' : ''}" style="${lineStyle(d)};${dim ? 'opacity:.25' : ''}" data-act="map-stop" data-date="${d}" data-stop="${r.stop.id}" tabindex="${dim ? -1 : 0}" role="button" aria-label="${esc(t.title)}, ${fmtDay(d)} ${fmtTime(r.start)}" transform="translate(${x} ${y})">
+        <circle class="selr" r="17"/><circle class="ring" r="12"/><circle class="o" r="8.5"/><text class="n">${t.visited ? '✓' : r.n}</text>
+        ${dim ? '' : `<text class="m-lab-t halo" x="${lx}" y="${ly}" text-anchor="${anc}">${esc(t.short || t.title)}</text>${two ? `<text class="m-lab-s halo" x="${lx}" y="${ly + 15}" text-anchor="${anc}">${fmtT(r.start)}–${fmtTime(r.end)}</text>` : ''}`}</g>`;
+    });
+  });
+  if (rs && rs.phase !== 'done') {
+    const [x, y] = PP(youLatLng(rs));
+    const ni = rs.next;
+    if (ni != null) { const nt = rs.p.stops[ni].thing; const [nx, ny] = pr.P(nt.lat, nt.lng); youG += `<circle class="m-next" cx="${nx}" cy="${ny}" r="20"/>`; }
+    youG += `<g class="m-you" transform="translate(${x} ${y})"><circle class="pulse" r="14"/><circle class="core" r="7"/><text class="m-lab-t halo" x="0" y="-16" text-anchor="middle" style="font-size:13px">YOU</text></g>`;
+  }
+  const kmB = kmPx > 120 ? 1 : 2, bw = kmB * kmPx, sx = mobile ? 14 : 24, sy = H - (mobile ? 92 : 28);
+  const scale = `<g transform="translate(${sx} ${f1(sy)})"><path class="m-scale" d="M0 -5V0H${f1(bw)}V-5M${f1(bw / 2)} -3V0"/><text class="m-scale-t" x="${f1(bw + 8)}" y="0">${kmB} km</text>
+    <g transform="translate(0 -48)"><path d="M10 0 16 22 10 17 4 22Z" style="fill:var(--ink)"/><text class="m-scale-t" x="10" y="36" text-anchor="middle">N</text></g></g>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Routes on an illustrative map of Delhi">${g}${tok}${routes}${rides}${chips}${marks}${youG}${scale}</svg>`;
+
+  // rail
+  const chipsHTML = `<div class="daychips" role="group" aria-label="Which days">
+    <button class="chip ${!focus ? 'on' : ''}" data-act="map-day" data-date="">Whole weekend</button>
+    ${days.map(d => `<button class="chip ${focus === d ? 'on' : ''}" style="${lineStyle(d)}" data-act="map-day" data-date="${d}"><span class="dot"></span>${fmtDay(d)}</button>`).join('')}
+    <button class="chip ${showPlat ? 'on' : ''}" aria-pressed="${showPlat}" data-act="map-plat">◌ Platform</button></div>`;
+  let rideCard = '';
+  if (rd && rs) {
+    const p = rs.p, ni = rs.next;
+    const last = rs.phase === 'at' && ni == null;
+    const nxt = rs.phase === 'done' ? 'Done for the day' : last ? p.stops[rs.at].thing.short : p.stops[ni].thing.short;
+    const line = last ? `Last station · done at ${fmtTime(rs.leaveAt)}` : rs.phase === 'enroute' ? `Arriving ${fmtTime(rs.arriveAt)} · ${legSignText(rs.legRow)}` : rs.phase === 'at' || rs.phase === 'before' ? `Leave in ${fmtDur(rs.leaveAt - state.t)} · ${legSignText(rs.legNext) || 'last stop'}` : 'Done for the day';
+    rideCard = `<div class="mp-ride" style="${lineStyle(rd)}"><span class="k">Riding the ${lineOf(rd).name} line · ${last ? 'last station' : 'next station'}</span><b>${esc(nxt)}</b><p>${esc(line)}</p>
+      <button class="btn" data-act="map-follow" ${follow ? 'disabled' : ''}>${ic('locate')}${follow ? 'Following you and the next leg' : 'Centre on me'}</button></div>`;
+  }
+  $('#mp-rail').innerHTML = chipsHTML + rideCard + mapCardHTML() + `
+    <div class="mp-legend" aria-hidden="true">
+      <span><svg viewBox="0 0 34 12"><path d="M3 6h28" style="stroke:var(--ink-2)" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 9"/></svg>Walk</span>
+      <span><svg viewBox="0 0 34 12"><path d="M3 6h28" style="stroke:var(--ink-2)" stroke-width="5" stroke-linecap="round"/></svg>Road, auto or cab</span>
+      <span><svg viewBox="0 0 34 12"><path d="M3 6h28" style="stroke:var(--ink-2)" stroke-width="9" stroke-linecap="round"/><path d="M3 6h28" style="stroke:var(--map-land)" stroke-width="2.4" stroke-dasharray="3 4"/></svg>Metro ride, along the track</span>
+      <span><svg viewBox="0 0 34 12"><path d="M3 6h28" stroke="#8E6BB8" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></svg>Delhi Metro network</span>
+    </div><p class="mp-hint">Tap a station for its times. Platform tickets with a place show up as ticket stubs.</p>`;
+  const nop = Object.values(THINGS).filter(t => !hasLoc(t) && !t.visited);
+  $('#notmap').innerHTML = nop.length ? `<b>Not on the map yet</b><ul>${nop.map(t => `<li><button data-act="edit-thing" data-id="${t.id}">${ic(kindIcon(t))}${esc(t.rumour ? t.title.replace(/^Someone said: /, '') : t.title)} <small>${esc(whenText(t))}</small></button></li>`).join('')}</ul>` : '';
+  $('#notmap').hidden = !nop.length;
+}
+function youLatLng(rs) {
+  const p = rs.p;
+  if (rs.phase === 'before') return [HOME.lat, HOME.lng];
+  if (rs.phase === 'at') { const t = p.stops[rs.at].thing; return [t.lat, t.lng]; }
+  if (rs.phase === 'done') { const t = p.stops.at(-1).thing; return [t.lat, t.lng]; }
+  const r = rs.legRow;
+  if (!r || !hasLoc(r.from) || !hasLoc(r.to)) { const t = p.stops[rs.next].thing; return [t.lat, t.lng]; }
+  // walk along the real leg geometry in lat/lng space
+  const g = legGeom(r, ([la, ln]) => [ln, -la]);
+  const q = pointAt(g.all, rs.frac);
+  return [-q[1], q[0]];
+}
+function mapCardHTML() {
+  const s = state.mapSel;
+  if (!s) return '';
+  if (s.stopId) {
+    const p = planDay(s.date), r = p.stops.find(x => x.stop.id === s.stopId);
+    if (!r) return '';
+    const t = r.thing;
+    return `<div class="map-card ${mobileMQ.matches ? 'floating' : ''}" style="${lineStyle(s.date)}"><button class="x-btn" data-act="map-close" aria-label="Close">${ic('close')}</button>
+      <p class="mc-line">${lineOf(s.date).name} line · ${fmtDay(s.date)} · ${fmtTime(r.start)}</p><h3>${esc(t.title)}</h3><p>${esc(t.place || '')} · ${fmtTime(r.start)}–${fmtTime(r.end)}</p>
+      <div class="acts"><button class="btn primary" data-act="open-stop" data-date="${s.date}" data-stop="${s.stopId}">Stop details</button><a class="btn" href="${gmapsPlace(t)}" target="_blank" rel="noreferrer">Directions ↗</a><button class="btn" data-act="edit-thing" data-id="${t.id}">Edit</button></div></div>`;
+  }
+  const t = THINGS[s.thingId]; if (!t) return '';
+  return `<div class="map-card ${mobileMQ.matches ? 'floating' : ''}"><button class="x-btn" data-act="map-close" aria-label="Close">${ic('close')}</button>
+    <p class="mc-line">On the platform</p><h3>${esc(t.title)}</h3><p>${esc([t.place, whenText(t)].filter(Boolean).join(' · '))}</p>
+    <div class="acts">${t.visited ? '' : `<button class="btn primary" data-act="board" data-id="${t.id}">Board ▸</button>`}<a class="btn" href="${gmapsPlace(t)}" target="_blank" rel="noreferrer">Directions ↗</a><button class="btn" data-act="edit-thing" data-id="${t.id}">Edit</button></div></div>`;
+}
+const gmapsPlace = t => hasLoc(t) ? `https://www.google.com/maps/search/?api=1&query=${t.lat},${t.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.place || t.title)}`;
+function gmapsRoute(p) {
+  const pts = p.stops.map(r => r.thing).filter(hasLoc);
+  if (!pts.length) return '#';
+  const last = pts.at(-1), via = pts.slice(0, -1).map(t => `${t.lat},${t.lng}`).join('|');
+  return `https://www.google.com/maps/dir/?api=1&origin=${HOME.lat},${HOME.lng}&destination=${last.lat},${last.lng}${via ? `&waypoints=${encodeURIComponent(via)}` : ''}&travelmode=transit`;
+}
+
+/* =========================================================================
+   Sheets
+   ========================================================================= */
+function openSheet(s) {
+  state.sheet = s;
+  renderSheet();
+  const w = $('#sheet-wrap');
+  if (!w.classList.contains('open')) {
+    w.classList.add('shown');
+    void w.offsetWidth;
+    w.classList.add('open');
+    setTimeout(() => $('#sheet .sh-close')?.focus({ preventScroll: true }), 80);
+  }
+}
+function closeSheet() {
+  state.sheet = null;
+  const w = $('#sheet-wrap');
+  w.classList.remove('open');
+  setTimeout(() => { if (!state.sheet) w.classList.remove('shown'); }, reduceMQ.matches ? 0 : 460);
+}
+const shTop = (line, style = '') => `<div class="doors" aria-hidden="true"><div class="leaf leaf-l"></div><div class="leaf leaf-r"></div></div>
+  <div class="sh-top" style="${style}"><span class="ind" aria-hidden="true"></span><span class="sh-line">${line}</span><button class="sh-close" data-act="close-sheet" aria-label="Close">${ic('close')}</button></div>`;
+function renderSheet() {
+  const s = state.sheet, el = $('#sheet');
+  if (!s) return;
+  let html = '';
+  if (s.type === 'stop') html = stopSheet(s.date, s.stopId);
+  if (s.type === 'board') html = boardSheet(s.id);
+  if (s.type === 'add') html = addStopSheet(s.date);
+  if (s.type === 'thing') html = thingSheet(s);
+  if (s.type === 'menu') html = menuSheet();
+  const sc = el.scrollTop;
+  el.innerHTML = html;
+  el.scrollTop = sc;
+  el.style.cssText = s.date ? lineStyle(s.date) : '';
+}
+function stopSheet(date, stopId) {
+  const p = planDay(date), i = p.stops.findIndex(r => r.stop.id === stopId), r = p.stops[i];
+  if (!r) return shTop('Gone') + '<div class="sh-body"><p class="muted">That stop has moved on.</p></div>';
+  const t = r.thing, stop = r.stop, legIn = legInto(p, i);
+  const others = [...weekendDates(0), ...weekendDates(1)].filter(d => d !== date && d >= state.simDate);
+  const mins = stayMins(stop, t);
+  const o = legIn?.opts;
+  const via = stop.via || 'auto';
+  const modeChip = (k, l) => o && o[k] ? `<button class="chip ${via === k ? 'on' : ''}" aria-pressed="${via === k}" data-act="via" data-v="${k}">${l} · ${fmtDur(o[k].mins)}</button>` : '';
+  return shTop(`${lineOf(date).name} line · stop ${r.n} · ${fmtDay(date)}`) + `<div class="sh-body">
+    <h2 class="sh-title">${ic(kindIcon(t))}${esc(t.title)}</h2>
+    <p class="sh-sub">${t.place ? esc(t.place) + ' · ' : ''}${esc(whenText(t))}</p>
+    ${t.notes ? `<p class="notes">${esc(t.notes)}</p>` : ''}
+    ${r.warnings.map(w => `<p class="warning">${ic('warn')}${esc(w)}</p>`).join('')}
+    <div class="board-times" aria-label="Times">
+      <div><span>Get there</span><b class="${r.warnings.some(w => /late/.test(w)) ? 'lt' : ''}">${fmtS(r.arrive)}</b>${RIDE[date]?.arr[stop.id] != null ? '<em>you said</em>' : ''}</div>
+      <div><span>Start</span><b>${fmtS(r.start)}</b>${r.pinned ? '<em>fixed time</em>' : ''}</div>
+      <div><span>Leave</span><b>${fmtS(r.end)}</b>${RIDE[date]?.dep[stop.id] != null ? '<em>you said</em>' : r.xStay ? `<em>+${r.xStay} late</em>` : ''}</div>
+    </div>
+    <div class="ctl"><span class="lbl">Stay</span><div class="stepper"><button data-act="stay" data-d="-15" aria-label="15 minutes less">${ic('minus')}</button><output>${fmtDur(mins)}</output><button data-act="stay" data-d="15" aria-label="15 minutes more">${ic('plus')}</button></div>
+      ${stop.mins != null ? '<button class="linkbtn" data-act="stay-reset">reset</button>' : ''}</div>
+    <label class="ctl"><span class="lbl">Start at</span><input type="time" value="${stop.at || ''}" data-chg="stop-at"><span class="hint">${stop.at ? 'pinned by you' : kindOf(t).fixed && t.start ? `its own time, ${fmtTime(r.start)}` : 'whenever you get there'}</span></label>
+    ${legIn && o && !o.same && stop.travel == null ? `<div class="ctl"><span class="lbl">Getting here</span>
+      <button class="chip ${via === 'auto' ? 'on' : ''}" aria-pressed="${via === 'auto'}" data-act="via" data-v="auto">Auto (${legIn.mode === 'road' ? 'road' : legIn.mode})</button>${modeChip('walk', 'Walk')}${modeChip('metro', 'Metro')}${modeChip('road', 'Road')}
+      ${legIn.mode === 'metro' ? `<span class="hint">${esc(metroText(legIn.leg))}</span>` : ''}${!o.metro ? '<span class="hint">No metro station within walking distance of both ends.</span>' : ''}</div>` : ''}
+    ${legIn ? `<label class="ctl"><span class="lbl">${stop.travel != null ? 'Getting here' : 'Or say'}</span><input type="number" min="0" step="5" inputmode="numeric" value="${stop.travel ?? ''}" placeholder="${legIn.mins}" data-chg="travel"><span class="hint">min ${stop.travel != null ? '(yours)' : '(rough guess)'}</span></label>` : ''}
+    <div class="ctl"><span class="lbl">Order</span><button class="chip" data-act="move" data-d="-1" ${i === 0 ? 'disabled' : ''}>${ic('up')}Earlier</button><button class="chip" data-act="move" data-d="1" ${i === p.stops.length - 1 ? 'disabled' : ''}>${ic('down')}Later</button></div>
+    ${others.length ? `<div class="ctl"><span class="lbl">Move to</span>${others.map(d => `<button class="chip" style="${lineStyle(d)};${availableOn(t, d) ? '' : 'opacity:.55'}" data-act="move-day" data-to="${d}"><span class="dot"></span>${fmtDay(d)}</button>`).join('')}</div>` : ''}
+    <div class="sh-acts">
+      <button class="btn primary" data-act="punch">${ic(t.visited ? 'check' : 'punch')}${t.visited ? 'Punched. Tap to undo' : 'Punch ticket'}</button>
+      <div class="row2"><a class="btn" href="${gmapsPlace(t)}" target="_blank" rel="noreferrer">${ic('directions')}Directions ↗</a>${t.url ? `<a class="btn" href="${esc(t.url)}" target="_blank" rel="noreferrer">${ic('link')}Link ↗</a>` : `<button class="btn" data-act="edit-thing" data-id="${t.id}">${ic('edit')}Edit</button>`}</div>
+      ${t.url ? `<button class="btn" data-act="edit-thing" data-id="${t.id}">${ic('edit')}Edit</button>` : ''}
+      <button class="link" data-act="unboard">Back to the platform</button>
+    </div></div>`;
+}
+function boardSheet(id) {
+  const t = THINGS[id]; if (!t) return '';
+  const weeks = [0, 1].map(w => [w, weekendDates(w).filter(d => d >= state.simDate)]).filter(([, ds]) => ds.length);
+  return shTop('Board') + `<div class="sh-body"><h2 class="sh-title">${ic(kindIcon(t))}Which line?</h2><p class="sh-sub">${esc(t.title)} · ${esc(whenText(t))}</p>
+    ${weeks.map(([w, ds]) => `<div class="board-week"><h3>${WK_LABEL[w]}</h3>${ds.map(d => {
+      const fit = availableOn(t, d), p = planDay(d), b = balanceOf(d, p, null);
+      return `<button class="day-ticket ${fit ? '' : 'nofit'}" style="${lineStyle(d)}" data-act="board-to" data-id="${id}" data-date="${d}"><span><span class="dt-line">${lineOf(d).name} line</span><b>${fmtDay(d)}</b></span>
+        <span class="dt-meta">${fit ? (p.stops.length ? `${p.stops.length} stop${p.stops.length > 1 ? 's' : ''} so far<br>card balance ${b.v}` : 'empty line') : 'not on, by its dates'}</span></button>`;
+    }).join('')}</div>`).join('')}
+    <label class="chip ghost add-date" style="align-self:flex-start">+ another day<input type="date" min="${state.simDate}" data-chg="board-other" aria-label="Board onto another day"></label></div>`;
+}
+function addStopSheet(date) {
+  const waiting = platformThings();
+  const fit = waiting.filter(t => availableOn(t, date)), nofit = waiting.filter(t => !availableOn(t, date));
+  const elsewhere = Object.keys(DAYS).filter(d => d !== date && d >= state.simDate).flatMap(d => DAYS[d].stops.map(s => ({ t: THINGS[s.thing], d }))).filter(x => x.t);
+  const item = (t, note) => `<li><button class="pick" data-act="add-to" data-id="${t.id}" data-date="${date}">${ic(kindIcon(t))}<span><b>${esc(t.title)}</b><span class="muted">${esc(note || [t.place, whenText(t)].filter(Boolean).join(' · '))}</span></span><span class="plus">+</span></button></li>`;
+  return shTop(`${lineOf(date).name} line · ${fmtDay(date)}`) + `<div class="sh-body"><h2 class="sh-title">Add a stop</h2>
+    <button class="new-stop" data-act="new-thing" data-date="${date}">+ Something new</button>
+    ${fit.length ? `<h3 class="sh-h3">From the platform</h3><ul class="picks">${fit.map(t => item(t)).join('')}</ul>` : ''}
+    ${nofit.length ? `<h3 class="sh-h3">Not on ${fmtDay(date)}, by their dates</h3><ul class="picks nofit">${nofit.map(t => item(t)).join('')}</ul>` : ''}
+    ${elsewhere.length ? `<h3 class="sh-h3">Already on another line</h3><ul class="picks">${elsewhere.map(({ t, d }) => item(t, `moves here from ${fmtDay(d)}`)).join('')}</ul>` : ''}</div>`;
+}
+function thingSheet(s) {
+  const t = s.draft || {};
+  const k = t.kind || 'event';
+  return shTop(t.id ? 'Edit' : s.boardTo ? `New stop · ${fmtDay(s.boardTo)}` : 'New, onto the platform', s.boardTo ? lineStyle(s.boardTo) : '') + `<form class="sh-body" data-form="thing">
+    <h2 class="sh-title">${t.id ? 'Edit' : 'Heard about something?'}</h2>
+    <div class="fld"><label for="f-title">What is it?</label><input id="f-title" name="title" value="${esc(t.title || '')}" placeholder="Qawwali at Nizamuddin, a new bakery, a show…" required></div>
+    <div class="fld"><span class="lab">Kind</span><div class="kindpick" role="radiogroup">${Object.entries(KINDS).map(([kk, v]) => `<button type="button" data-act="pick-kind" data-k="${kk}" aria-pressed="${k === kk}">${ic(v.icon)}${v.label}</button>`).join('')}</div><input type="hidden" name="kind" value="${k}"></div>
+    <div class="fld"><label for="f-place">Where?</label><input id="f-place" name="place" value="${esc(t.place || '')}" placeholder="Leave empty if you don’t know yet"></div>
+    <div class="fld"><span class="lab">Which days</span><div class="two"><input type="date" name="from" value="${t.from || ''}" aria-label="From"><input type="date" name="to" value="${t.to || ''}" aria-label="Until"></div></div>
+    <div class="fld"><span class="lab">${KINDS[k].fixed ? 'Starts and ends' : 'Open between'}</span><div class="two"><input type="time" name="start" value="${t.start || ''}" aria-label="Start"><input type="time" name="end" value="${t.end || ''}" aria-label="End"></div></div>
+    <div class="fld"><label for="f-link">Link</label><input id="f-link" name="url" value="${esc(t.url || '')}" placeholder="https://"></div>
+    <div class="fld"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes">${esc(t.notes || '')}</textarea></div>
+    <div class="sh-acts"><button class="btn primary" type="submit">${ic(s.boardTo ? 'plus' : 'platform')}${t.id ? 'Save' : s.boardTo ? `Add to ${fmtDay(s.boardTo)}` : 'Put it on the platform'}</button>
+      ${t.id ? '<button class="link" type="button" data-act="delete-thing">Delete it</button>' : ''}</div></form>`;
+}
+function menuSheet() {
+  const dark = root.dataset.theme === 'dark';
+  return shTop('Settings') + `<div class="sh-body"><h2 class="sh-title">Settings</h2>
+    <div class="ctl"><span class="lbl">Look</span><div class="seg"><button aria-pressed="${!dark}" data-act="theme-to" data-t="light">Day ride</button><button aria-pressed="${dark}" data-act="theme-to" data-t="dark">Last metro</button></div></div>
+    <div class="ctl"><span class="lbl">Ride mode</span><div class="seg"><button aria-pressed="${state.autoRide}" data-act="auto-ride" data-v="1">On by itself</button><button aria-pressed="${!state.autoRide}" data-act="auto-ride" data-v="0">Only when I ask</button></div>
+      <span class="hint">On a day you’ve planned, from 90 minutes before you set off. It follows your plan and does the sums; it never adds or reorders stops.</span></div>
+    <div class="ctl"><span class="lbl">Set off from</span><span>Home is pinned, near Jor Bagh</span><button class="chip" data-act="toast" data-msg="In the app this opens the map to move the pin.">Move home</button></div>
+    <div class="ctl"><span class="lbl">Demo</span>${state.demo ? '<button class="chip" data-act="clear-demo">Clear demo plans</button>' : '<span class="muted">Demo note hidden</span>'}</div>
+    <p class="hint" style="padding:0">Everything lives in this browser only. Keep a backup if you switch phones.</p>
+    <div class="ctl"><span class="lbl">Backup</span><button class="chip" data-act="toast" data-msg="Backup downloaded (in the mockup, nothing is saved).">Download</button><button class="chip" data-act="toast" data-msg="In the app this loads a backup file.">Load a backup</button></div>
+    <p class="colophon">Time-scaled lines after The Pudding’s 24 hours in an invisible epidemic; “In which I go to…” after Walkachusetts; the departure board after Data Clocks.</p></div>`;
+}
+</script>
+<script>
+'use strict';
+/* =========================================================================
+   Render
+   ========================================================================= */
+let rideSig = '';
+function renderAll() {
+  renderHeader();
+  renderMock();
+  renderSign();
+  if (state.view === 'lines') renderLines();
+  if (state.view === 'map') renderMap();
+  if (state.view === 'platform') renderPlatform();
+  if (state.sheet) renderSheet();
+  rideSig = sigOf();
+}
+/** What the ride looks like, coarsely. When it changes the Lines view redraws; otherwise only the live bits move. */
+function sigOf() {
+  const rd = ridingDate();
+  if (!rd) return 'plan|' + state.simDate + '|' + Math.floor(state.t / 30);
+  const rs = rideState(rd, state.t);
+  return [rd, rs.phase, rs.at, rs.next, doorsClosing(rs), Math.floor(state.t / 10)].join('|');
+}
+function tick() {
+  renderMock();
+  renderSign();
+  renderHeader();
+  const sig = sigOf();
+  if (sig !== rideSig) {
+    rideSig = sig;
+    quietBal = true;
+    if (state.view === 'lines') renderLines();
+    quietBal = false;
+    if (state.view === 'platform') renderPlatform();
+  } else if (state.view === 'lines') {
+    placeNowLines();
+    const rd = ridingDate();
+    if (rd) {
+      const rs = rideState(rd, state.t), pos = stripPos(rs), n = rs.p.stops.length;
+      const car = $('.rs-car'), done = $('.rs-done');
+      if (car) car.style.left = (pos / n * 100).toFixed(2) + '%';
+      if (done) done.style.width = (pos / n * 100).toFixed(2) + '%';
+    }
+  }
+  if (state.view === 'map') renderMap();
+}
+
+/* =========================================================================
+   Toast, handles
+   ========================================================================= */
+let toastT;
+function toast(msg, action) {
+  $('#toast-t').textContent = msg;
+  const b = $('#toast-b');
+  b.hidden = !action;
+  if (action) { b.textContent = action.label; b.onclick = () => { action.run(); $('#toast').classList.remove('show'); }; }
+  $('#toast').classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('#toast').classList.remove('show'), action ? 5200 : 3200);
+}
+function buildHandles() {
+  const n = Math.max(5, Math.floor(innerWidth / 74));
+  $('#handles').innerHTML = Array.from({ length: n }, () =>
+    `<span class="handle"><svg viewBox="0 0 16 34"><path d="M8 3v14" stroke-width="2.4"/><path d="M8 17.5 3 28.2a2 2 0 0 0 1.8 2.8h6.4a2 2 0 0 0 1.8-2.8z" stroke-width="2.6"/></svg></span>`).join('');
+}
+function swayHandles() {
+  if (reduceMQ.matches) return;
+  const band = $('#band');
+  $$('.handle', band).forEach((h, i) => h.style.setProperty('--d', (i * 35) + 'ms'));
+  band.classList.remove('sway'); void band.offsetWidth; band.classList.add('sway');
+  setTimeout(() => band.classList.remove('sway'), 1800);
+}
+
+/* =========================================================================
+   Plan edits (the current app's flows)
+   ========================================================================= */
+function board(id, date) {
+  const from = placedOn(id);
+  if (from) DAYS[from].stops = DAYS[from].stops.filter(s => s.thing !== id);
+  DAYS[date] ||= { name: '', leave: null, stops: [] };
+  DAYS[date].stops.push({ id: 's-' + id + '-' + (uid++), thing: id });
+}
+function unboard(id) { const d = placedOn(id); if (d) DAYS[d].stops = DAYS[d].stops.filter(s => s.thing !== id); }
+function findStop(date, stopId) { return DAYS[date]?.stops.find(s => s.id === stopId); }
+function patchStop(date, stopId, patch) { const s = findStop(date, stopId); if (s) Object.assign(s, patch); renderAll(); }
+function addDay(d) {
+  if (!d) return;
+  if (!EXTRA.includes(d) && !SATS.some(s => s === d || addDays(s, 1) === d)) EXTRA.push(d);
+  DAYS[d] ||= { name: '', leave: null, stops: [] };
+  const i = SATS.findIndex(s => d >= addDays(s, -1) && d <= addDays(s, 2));
+  if (i >= 0) state.wk = i;
+  renderAll();
+  toast(`Added ${fmtDay(d)}, the ${lineOf(d).name} line`);
+}
+function punch(id, date, at) {
+  const t = THINGS[id];
+  t.visited = date; t.punchedAt = at;
+}
+
+/* =========================================================================
+   Ride actions. Each one is something you tell the app; it redoes the sums.
+   ========================================================================= */
+function warnSet(p) { return new Set(p.stops.flatMap(r => r.warnings.map(w => r.thing.short + ': ' + w))); }
+const ride = {
+  here(date) {
+    const rs = rideState(date, state.t), p = rs.p, R = rideOf(date), t = state.t;
+    const idx = rs.phase === 'at' && !p.stops[rs.at].thing.visited ? rs.at : rs.next;
+    if (idx == null) return;
+    const r = p.stops[idx];
+    if (rs.phase === 'at' && idx === rs.at) R.arr[r.stop.id] = r.arrive; // you were already here by the plan: keep its times
+    else {
+      R.arr[r.stop.id] = t; // you got here now
+      const lr = legInto(p, idx), prev = p.stops[idx - 1];
+      // still at the previous stop by the plan: you left it early
+      if (rs.phase === 'at' && prev && rs.at === idx - 1 && R.dep[prev.stop.id] == null) R.dep[prev.stop.id] = Math.max(prev.start, t - (lr?.mins || 0));
+      if (idx === 0 && t < p.leave + (lr?.mins || 0)) R.setOff = Math.min(p.leave, t - (lr?.mins || 0));
+    }
+    punch(r.thing.id, date, t);
+    renderAll();
+    swayHandles();
+    // the punch: a hole in the ticket in your hand, and the station lights up on the strip
+    const tk = $('#hand-tkt');
+    if (tk && !reduceMQ.matches) { tk.classList.add('just'); setTimeout(() => tk.classList.remove('just'), 1200); }
+    const st = $(`.rs-st[data-i="${idx}"]`);
+    if (st && !reduceMQ.matches) st.classList.add('just');
+    const row = $(`.diagram [data-act="open-stop"][data-stop="${r.stop.id}"]`)?.closest('.stop');
+    if (row && !reduceMQ.matches) row.querySelector('.station').animate([{ transform: 'translateX(-50%) scale(1.25)' }, { transform: 'translateX(-50%)' }], { duration: 500, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    toast(`Punched · ${r.thing.short}, ${fmtTime(t)}`, { label: 'Undo', run: () => { delete THINGS[r.thing.id].visited; delete THINGS[r.thing.id].punchedAt; delete R.arr[r.stop.id]; renderAll(); } });
+  },
+  leave(date) {
+    const rs = rideState(date, state.t), p = rs.p, R = rideOf(date), t = state.t;
+    if (rs.phase === 'at') {
+      const r = p.stops[rs.at];
+      R.dep[r.stop.id] = t;
+      renderAll();
+      const nx = rs.next != null ? planDay(date).stops[rs.next] : null;
+      toast(nx ? `Doors closed. ${nx.thing.short} at ${fmtTime(nx.arrive)}` : `Off the line. In at ${fmtTime(t)}`, { label: 'Undo', run: () => { delete R.dep[r.stop.id]; renderAll(); } });
+    } else if (rs.phase === 'before') {
+      const was = R.setOff;
+      R.setOff = t;
+      renderAll();
+      toast(`Set off ${fmtTime(t)}. ${p.stops[0].thing.short} at ${fmtTime(planDay(date).stops[0].arrive)}`, { label: 'Undo', run: () => { R.setOff = was; renderAll(); } });
+    }
+  },
+  skip(date) {
+    const rs = rideState(date, state.t), p = rs.p;
+    const idx = rs.next;
+    if (idx == null) return;
+    const r = p.stops[idx], day = DAYS[date], pos = day.stops.indexOf(r.stop);
+    const before = planDay(date).end;
+    day.stops.splice(pos, 1);
+    renderAll();
+    const after = planDay(date);
+    toast(`${r.thing.short} is back on the platform. In at ${fmtTime(after.end)}${after.end !== before ? ` (was ${fmtTime(before)})` : ''}`, { label: 'Undo', run: () => { day.stops.splice(pos, 0, r.stop); renderAll(); } });
+  },
+  late(date) {
+    const rs = rideState(date, state.t), p = rs.p, R = rideOf(date);
+    const w0 = warnSet(p);
+    let undo;
+    if (rs.phase === 'at') { const id = p.stops[rs.at].stop.id; R.xStay[id] = (R.xStay[id] || 0) + 15; undo = () => { R.xStay[id] -= 15; }; }
+    else if (rs.phase === 'enroute') { const id = p.stops[rs.next].stop.id; R.xLeg[id] = (R.xLeg[id] || 0) + 15; undo = () => { R.xLeg[id] -= 15; }; }
+    else if (rs.phase === 'before') { const was = R.setOff; R.setOff = p.leave + 15; R.setLate = (R.setLate || 0) + 15; undo = () => { R.setOff = was; R.setLate -= 15; }; }
+    else return;
+    renderAll();
+    const p2 = planDay(date);
+    const fresh = [...warnSet(p2)].filter(w => !w0.has(w));
+    const msg = fresh.length ? `15 min later. ${fresh[0]}` : `15 min later. Later stops moved; nothing clashes. In at ${fmtTime(p2.end)}`;
+    toast(msg, { label: 'Undo', run: () => { undo(); renderAll(); } });
+  },
+};
+
+/* =========================================================================
+   Click actions
+   ========================================================================= */
+const actions = {
+  view(b) {
+    state.view = b.dataset.view;
+    if (mobileMQ.matches) scrollTo(0, 0);
+    renderAll();
+  },
+  'wk-step'(b) {
+    const d = +b.dataset.d;
+    const i = d === 0 ? 0 : clamp(state.wk + d, 0, SATS.length - 1);
+    if (i === state.wk) return;
+    state.wk = i; state.mapSel = null;
+    renderAll();
+    if (!reduceMQ.matches) $('#wk-v').animate([{ transform: `translateY(${(d || -1) * 100}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.3,.7,.2,1)' });
+  },
+  theme() { toggleTheme(); },
+  'theme-to'(b) { if (root.dataset.theme !== b.dataset.t) toggleTheme(); },
+  menu() { openSheet({ type: 'menu' }); },
+  'close-sheet'() { closeSheet(); },
+  toast(b) { toast(b.dataset.msg); },
+  'new-thing'(b) { openSheet({ type: 'thing', draft: { kind: 'event' }, boardTo: b.dataset.date || null }); },
+  'edit-thing'(b) { openSheet({ type: 'thing', draft: { ...THINGS[b.dataset.id] } }); },
+  'pick-kind'(b) { $$('.kindpick button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('input[name=kind]').value = b.dataset.k; },
+  'delete-thing'() { const id = state.sheet?.draft?.id; if (!id) return; unboard(id); const t = THINGS[id]; delete THINGS[id]; closeSheet(); renderAll(); toast(`Deleted ${t.title}`, { label: 'Undo', run: () => { THINGS[id] = t; renderAll(); } }); },
+  'open-stop'(b) { openSheet({ type: 'stop', date: b.dataset.date, stopId: b.dataset.stop }); },
+  'add-stop'(b) { openSheet({ type: 'add', date: b.dataset.date }); },
+  'add-to'(b) { board(b.dataset.id, b.dataset.date); closeSheet(); renderAll(); toast(`All aboard the ${lineOf(b.dataset.date).name} line · ${fmtDay(b.dataset.date)}`); },
+  board(b) { openSheet({ type: 'board', id: b.dataset.id }); },
+  'board-to'(b) {
+    const d = b.dataset.date;
+    board(b.dataset.id, d); closeSheet();
+    renderAll();
+    toast(`All aboard the ${lineOf(d).name} line · ${fmtDay(d)}`, { label: 'Show', run: () => { state.view = 'lines'; state.wk = Math.max(0, SATS.findIndex(s => d >= addDays(s, -1) && d <= addDays(s, 2))); renderAll(); } });
+  },
+  unpunch(b) { const t = THINGS[b.dataset.id]; delete t.visited; delete t.punchedAt; renderAll(); toast(`Unpunched ${t.short || t.title}`); },
+  'let-go'(b) { const t = THINGS[b.dataset.id]; delete THINGS[t.id]; renderAll(); toast(`Let go of ${t.title}`, { label: 'Undo', run: () => { THINGS[t.id] = t; renderAll(); } }); },
+  kind(b) { state.kind = b.dataset.k; renderPlatform(); },
+  'clear-demo'() { state.demo = false; renderAll(); toast('In the mockup the demo plans stay, so there is something to ride.'); },
+  'add-day'(b) { addDay(b.dataset.date); },
+  'remove-day'(b) { const d = b.dataset.date; const i = EXTRA.indexOf(d); if (i >= 0) EXTRA.splice(i, 1); const st = DAYS[d]?.stops || []; DAYS[d] = { ...(DAYS[d] || {}), stops: [] }; renderAll(); toast(`Removed ${fmtDay(d)}`, { label: 'Undo', run: () => { EXTRA.push(d); DAYS[d].stops = st; renderAll(); } }); },
+  'leave-auto'(b) { DAYS[b.dataset.date].leave = null; renderAll(); },
+  share(b) {
+    const d = b.dataset.date, p = planDay(d);
+    const text = `${lineOf(d).name} line · ${fmtDay(d)}${DAYS[d].name ? ' · ' + DAYS[d].name : ''}\n` + p.stops.map(r => `${fmtTime(r.start)}  ${r.thing.title}${r.thing.place ? ', ' + r.thing.place : ''}`).join('\n');
+    (navigator.clipboard?.writeText(text) || Promise.reject()).then(() => toast('Copied the day. Paste it anywhere.'), () => toast('Copied the day. Paste it anywhere.'));
+  },
+  'on-map'(b) { state.mapDay = b.dataset.date; state.mapFollow = false; state.view = 'map'; renderAll(); },
+  // ride mode
+  ride(b) {
+    const d = b.dataset.date;
+    if (rideActive(d)) { state.rideOff[d] = true; delete state.rideOn[d]; renderAll(); toast(`Ride mode off for ${fmtDay(d)}. Your plan is as it was left.`); return; }
+    delete state.rideOff[d]; state.rideOn[d] = true;
+    if (state.simDate !== d) {
+      state.simDate = d;
+      state.t = Math.max(300, planDay(d).leave - 20);
+      toast(`Mockup clock moved to ${fmtDay(d)}, ${fmtTime(state.t)}`);
+    }
+    state.mapFollow = true;
+    renderAll();
+  },
+  'r-here'(b) { ride.here(b.dataset.date); },
+  'r-leave'(b) { ride.leave(b.dataset.date); },
+  'r-skip'(b) { ride.skip(b.dataset.date); },
+  'r-late'(b) { ride.late(b.dataset.date); },
+  // stop sheet
+  stay(b) { const s = state.sheet, st = findStop(s.date, s.stopId), t = THINGS[st.thing]; patchStop(s.date, s.stopId, { mins: Math.max(15, stayMins(st, t) + +b.dataset.d) }); },
+  'stay-reset'() { const s = state.sheet; patchStop(s.date, s.stopId, { mins: null }); },
+  via(b) { const s = state.sheet; patchStop(s.date, s.stopId, { via: b.dataset.v === 'auto' ? null : b.dataset.v }); },
+  move(b) {
+    const s = state.sheet, list = DAYS[s.date].stops, i = list.findIndex(x => x.id === s.stopId), j = i + +b.dataset.d;
+    if (j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    renderAll();
+  },
+  'move-day'(b) {
+    const s = state.sheet, st = findStop(s.date, s.stopId), to = b.dataset.to;
+    board(st.thing, to); closeSheet(); renderAll(); toast(`Moved to ${fmtDay(to)}, the ${lineOf(to).name} line`);
+  },
+  punch() {
+    const s = state.sheet, st = findStop(s.date, s.stopId), t = THINGS[st.thing];
+    if (t.visited) { delete t.visited; delete t.punchedAt; } else punch(t.id, s.date, s.date === state.simDate ? state.t : planDay(s.date).stops.find(r => r.stop.id === s.stopId).start);
+    renderAll();
+    toast(t.visited ? `Ticket punched. ${t.short || t.title} marked visited.` : `Unpunched ${t.short || t.title}`);
+  },
+  unboard() {
+    const s = state.sheet, st = findStop(s.date, s.stopId), t = THINGS[st.thing];
+    unboard(t.id); closeSheet(); renderAll(); toast(`${t.short || t.title} is back on the platform`);
+  },
+  // map
+  'map-day'(b) { state.mapDay = b.dataset.date || null; state.mapFollow = false; state.mapSel = null; renderMap(); },
+  'map-plat'() { state.mapPlat = !state.mapPlat; renderMap(); },
+  'map-follow'() { state.mapFollow = true; renderMap(); },
+  'map-stop'(b) { state.mapSel = { date: b.dataset.date, stopId: b.dataset.stop }; renderMap(); },
+  'map-thing'(b) { state.mapSel = { thingId: b.dataset.id }; renderMap(); },
+  'map-close'() { state.mapSel = null; renderMap(); },
+  'auto-ride'(b) { state.autoRide = b.dataset.v === '1'; renderAll(); },
+  // mockup clock
+  'mk-day'(b) { state.simDate = b.dataset.date; const p = planDay(state.simDate); if (p.stops.length) state.t = clamp(p.leave - 20, 300, 1439); stopPlay(); quietBal = true; renderAll(); quietBal = false; },
+  'mk-play'() { playing ? stopPlay() : startPlay(); },
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = actions[b.dataset.act];
+  if (!fn) return;
+  if (b.tagName === 'A') e.preventDefault();
+  fn(b, e);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.sheet) closeSheet();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('svg [data-act]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+});
+const changes = {
+  'day-name'(el) { DAYS[el.dataset.date].name = el.value.trim(); },
+  leave(el) { if (el.value) { DAYS[el.dataset.date].leave = el.value; renderAll(); } },
+  'add-day'(el) { addDay(el.value); el.value = ''; },
+  'board-other'(el) { const d = el.value; if (!d || !state.sheet) return; addDay(d); board(state.sheet.id, d); closeSheet(); renderAll(); },
+  'stop-at'(el) { const s = state.sheet; patchStop(s.date, s.stopId, { at: el.value || null }); },
+  travel(el) { const s = state.sheet; patchStop(s.date, s.stopId, { travel: el.value === '' ? null : Math.max(0, +el.value) }); },
+};
+document.addEventListener('change', e => { const el = e.target.closest('[data-chg]'); if (el && changes[el.dataset.chg]) changes[el.dataset.chg](el); });
+document.addEventListener('submit', e => {
+  const form = e.target;
+  if (form.dataset.form === 'quick') {
+    e.preventDefault();
+    const q = form.q.value.trim();
+    openSheet({ type: 'thing', draft: /^https?:\/\//i.test(q) ? { url: q, kind: 'event' } : { title: q, kind: 'event' } });
+    form.reset();
+  }
+  if (form.dataset.form === 'thing') {
+    e.preventDefault();
+    const fd = new FormData(form), s = state.sheet;
+    const v = k => String(fd.get(k) || '').trim() || undefined;
+    const id = s.draft.id || 'n' + (uid++);
+    const prev = THINGS[id] || {};
+    THINGS[id] = { ...prev, id, title: v('title'), kind: v('kind') || 'other', place: v('place'), short: v('place') || v('title'), from: v('from'), to: v('to'), start: v('start'), end: v('end'), url: v('url'), notes: v('notes') };
+    if (s.boardTo) board(id, s.boardTo);
+    closeSheet(); renderAll();
+    toast(s.draft.id ? 'Saved' : s.boardTo ? `Added to ${fmtDay(s.boardTo)}` : `On the platform: ${THINGS[id].title}`);
+  }
+});
+
+/* mockup clock: drag, or play it through */
+let playing = 0;
+function startPlay() {
+  playing = setInterval(() => {
+    state.t = Math.min(1439, state.t + 1);
+    tick();
+    if (state.t >= 1439) stopPlay();
+  }, 110);
+  $('#mk-play').innerHTML = ic('pause'); $('#mk-play').setAttribute('aria-label', 'Pause the clock');
+}
+function stopPlay() {
+  clearInterval(playing); playing = 0;
+  $('#mk-play').innerHTML = ic('play'); $('#mk-play').setAttribute('aria-label', 'Play the clock');
+}
+$('#mk-range').addEventListener('input', e => { state.t = +e.target.value; tick(); });
+
+/* =========================================================================
+   Theme: into the tunnel / out into daylight (coach B's train)
+   A train streaks across the viewport; the new theme is revealed in its wake.
+   ========================================================================= */
+let switching = false;
+function setTheme(t) {
+  root.dataset.theme = t;
+  try { localStorage.setItem('chalo-v4-theme', t); } catch (e) {}
+  renderHeader();
+  if (state.sheet?.type === 'menu') renderSheet();
+}
+function buildTrain(dir) {
+  const vw = innerWidth, small = vw < 700;
+  const H = small ? 78 : 118;
+  const S = Math.round(vw * .26), B = Math.round(vw * .58), Bm = Math.round(vw * .12);
+  const W = S + B + Bm;
+  const top = Math.round(H * .14), bot = Math.round(H * .82), bh = bot - top;
+  const x0 = S, x1 = S + B, nose = Math.round(bh * 1.05);
+  let streaks = '';
+  [.08, .2, .33, .45, .52, .64, .76, .9].forEach((fr, i) => {
+    const y = top + bh * fr, len = S * (.55 + ((i * 37) % 40) / 100), th = (i % 3 === 0 ? 4 : i % 3 === 1 ? 2 : 1.5) * (small ? .7 : 1);
+    streaks += `<rect x="${(x0 + 8 - len).toFixed(1)}" y="${(y - th / 2).toFixed(1)}" width="${len.toFixed(1)}" height="${th}" fill="url(#tb-${i % 4 === 1 ? 'stry' : 'str'})"/>`;
+  });
+  let wins = '';
+  const slot = small ? 40 : 62, ww = small ? 24 : 38, wy = top + bh * .14, wh = bh * .3;
+  let n = 0;
+  for (let x = x0 + (small ? 14 : 24); x + ww < x1 - nose; x += slot, n++) {
+    if (n % 4 === 2) {
+      const dw = small ? 18 : 30;
+      wins += `<rect x="${x + (ww - dw) / 2}" y="${top + bh * .08}" width="${dw}" height="${bh * .74}" rx="2" fill="none" stroke="#6F7B86" stroke-width="1.4"/><rect x="${x + ww / 2 - .5}" y="${top + bh * .08}" width="1" height="${bh * .74}" fill="#6F7B86"/><rect x="${x + (ww - dw) / 2 + 3}" y="${wy}" width="${dw / 2 - 5}" height="${wh * .9}" rx="2" fill="url(#tb-win)"/><rect x="${x + ww / 2 + 2}" y="${wy}" width="${dw / 2 - 5}" height="${wh * .9}" rx="2" fill="url(#tb-win)"/><rect x="${x + ww / 2 - 4}" y="${top + 2}" width="8" height="3" rx="1.5" fill="#FF4A3A"/>`;
+    } else {
+      wins += `<rect x="${x - 3}" y="${wy - 3}" width="${ww + 6}" height="${wh + 6}" rx="6" fill="#FFC966" opacity=".5" filter="url(#tb-glow)"/><rect x="${x}" y="${wy}" width="${ww}" height="${wh}" rx="${small ? 3 : 5}" fill="url(#tb-win)"/>`;
+      if (n % 3 === 0) wins += `<circle cx="${x + ww * .35}" cy="${wy + wh * .55}" r="${wh * .17}" fill="#3A2C1C" opacity=".45"/><rect x="${x + ww * .35 - wh * .26}" y="${wy + wh * .72}" width="${wh * .52}" height="${wh * .28}" rx="${wh * .2}" fill="#3A2C1C" opacity=".45"/>`;
+    }
+  }
+  const body = `M${x0 + 12} ${top} H${x1 - nose} C${x1 - nose * .3} ${top} ${x1} ${top + bh * .38} ${x1} ${top + bh * .72} V${bot - 6} Q${x1} ${bot} ${x1 - 6} ${bot} H${x0 + 12} Q${x0} ${bot} ${x0} ${bot - 12} V${top + 12} Q${x0} ${top} ${x0 + 12} ${top} Z`;
+  const screen = `M${x1 - nose + 6} ${top + bh * .1} H${x1 - nose * .42} C${x1 - nose * .16} ${top + bh * .12} ${x1 - 7} ${top + bh * .3} ${x1 - 5} ${top + bh * .5} H${x1 - nose + 6} Z`;
+  const flip = dir === 'rtl' ? `transform="translate(${W} 0) scale(-1 1)"` : '';
+  $('#vt-train').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <linearGradient id="tb-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6F8"/><stop offset=".55" stop-color="#C6CED5"/><stop offset="1" stop-color="#7D8994"/></linearGradient>
+      <linearGradient id="tb-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DC"/><stop offset="1" stop-color="#FFC45E"/></linearGradient>
+      <linearGradient id="tb-str" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE7AE" stop-opacity="0"/><stop offset="1" stop-color="#FFE7AE" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="tb-stry" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7C52A" stop-opacity="0"/><stop offset="1" stop-color="#F7C52A" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="tb-ghost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9C3CB" stop-opacity="0"/><stop offset="1" stop-color="#B9C3CB" stop-opacity=".6"/></linearGradient>
+      <linearGradient id="tb-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF7DE" stop-opacity=".8"/><stop offset="1" stop-color="#FFF7DE" stop-opacity="0"/></linearGradient>
+      <filter id="tb-blur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9 .8"/></filter>
+      <filter id="tb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+      <filter id="tb-soft" x="-2%" y="-10%" width="104%" height="120%"><feGaussianBlur stdDeviation="1.1 0"/></filter>
+    </defs>
+    <g ${flip}>
+      <rect x="${S * .3}" y="${top + 3}" width="${S * .7 + 14}" height="${bh - 6}" rx="10" fill="url(#tb-ghost)" filter="url(#tb-blur)"/>
+      <g filter="url(#tb-blur)">${streaks}</g>
+      <path d="M${x1 - 8} ${top + bh * .68} L${W} ${top + bh * .2} L${W} ${H} L${x1 - 8} ${top + bh * .86} Z" fill="url(#tb-beam)"/>
+      <g filter="url(#tb-soft)">
+        <path d="${body}" fill="url(#tb-body)"/>
+        <rect x="${x0}" y="${top + bh * .58}" width="${B - 14}" height="${bh * .085}" fill="#F7C52A"/>
+        <rect x="${x0}" y="${top + bh * .69}" width="${B - 22}" height="${bh * .035}" fill="#4C8DFF"/>
+        ${wins}
+        <path d="${screen}" fill="#1C2730"/>
+        <path d="M${x1 - nose * .55} ${top + bh * .16} L${x1 - nose * .4} ${top + bh * .16} L${x1 - nose * .62} ${top + bh * .46} L${x1 - nose * .77} ${top + bh * .46} Z" fill="#fff" opacity=".18"/>
+        <rect x="${x0 + 14}" y="${bot - 1}" width="${B - nose * .6 - 14}" height="${H * .06}" rx="2" fill="#3B434B"/>
+        <circle cx="${x1 - 9}" cy="${top + bh * .8}" r="${small ? 2.6 : 4}" fill="#FFF9E6"/>
+        <circle cx="${x1 - 9}" cy="${top + bh * .8}" r="${small ? 7 : 11}" fill="#FFF3C4" opacity=".55" filter="url(#tb-glow)"/>
+      </g>
+    </g></svg>`;
+  $('#vt-train').style.width = W + 'px'; $('#vt-train').style.height = H + 'px';
+  return { W, H, S, B, Bm };
+}
+function swingHandles(dir, duration) {
+  const band = $('#band'), vw = innerWidth;
+  $$('.handle', band).forEach(h => {
+    const x = h.getBoundingClientRect().left;
+    const fr = dir === 'ltr' ? x / vw : (vw - x) / vw;
+    h.style.setProperty('--d', Math.round(80 + fr * duration * .8) + 'ms');
+    h.style.setProperty('--s', dir === 'ltr' ? '1' : '-1');
+  });
+  band.classList.remove('swing'); void band.offsetWidth; band.classList.add('swing');
+  setTimeout(() => band.classList.remove('swing'), duration + 2100);
+}
+function toggleTheme() {
+  if (switching) return;
+  const to = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (reduceMQ.matches) { setTheme(to); if (state.view === 'map') renderMap(); return; }
+  switching = true;
+  const dir = to === 'dark' ? 'ltr' : 'rtl';
+  const g = buildTrain(dir);
+  const vw = innerWidth, vh = innerHeight;
+  const y = Math.round(vh * .47 - g.H / 2);
+  const duration = vw < 700 ? 1000 : 1300;
+  const easing = 'cubic-bezier(.42,0,.22,1)';
+  const a = Math.round(Math.min(90, vw * .05));
+  let xA, xB, tailA, tailB, clip;
+  if (dir === 'ltr') { xA = -g.W; xB = vw; tailA = xA + g.S; tailB = xB + g.S; clip = T => `polygon(0px 0px, ${T + a}px 0px, ${T - a}px 100%, 0px 100%)`; }
+  else { xA = vw; xB = -g.W; tailA = xA + g.Bm + g.B; tailB = xB + g.Bm + g.B; clip = T => `polygon(${T - a}px 0px, 100% 0px, 100% 100%, ${T + a}px 100%)`; }
+  const train = $('#vt-train');
+  const done = () => { train.style.display = 'none'; train.style.transform = ''; switching = false; };
+  if (!document.startViewTransition) {
+    train.style.display = 'block';
+    const anim = train.animate([{ transform: `translate(${xA}px, ${y}px)` }, { transform: `translate(${xB}px, ${y}px)` }], { duration, easing, fill: 'both' });
+    setTimeout(() => setTheme(to), duration * .45);
+    swingHandles(dir, duration);
+    anim.finished.then(done, done);
+    return;
+  }
+  const vt = document.startViewTransition(() => { setTheme(to); train.style.display = 'block'; swingHandles(dir, duration); });
+  vt.ready.then(() => {
+    root.animate({ transform: [`translate(${xA}px, ${y}px)`, `translate(${xB}px, ${y}px)`] }, { duration, easing, fill: 'both', pseudoElement: '::view-transition-group(vt-train)' });
+    root.animate({ clipPath: [clip(tailA), clip(tailB)] }, { duration, easing, fill: 'both', pseudoElement: '::view-transition-new(root)' });
+    root.animate({ filter: to === 'dark' ? ['brightness(.45) saturate(.6)', 'brightness(.5) saturate(.7)', 'brightness(1) saturate(1)'] : ['brightness(1.9) saturate(.45)', 'brightness(1.5) saturate(.7)', 'brightness(1) saturate(1)'] },
+      { duration: duration * 1.35, easing: 'ease-out', fill: 'both', pseudoElement: '::view-transition-new(root)' });
+  }).catch(done);
+  vt.finished.then(done, done);
+}
+
+/* =========================================================================
+   Init
+   ========================================================================= */
+buildHandles();
+renderAll();
+addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(() => { buildHandles(); if (state.view === 'map') renderMap(); else if (state.view === 'lines') placeNowLines(); }, 150); });
+mobileMQ.addEventListener('change', () => renderAll());
+// the sign alternates English and Hindi, like the real thing
+setInterval(() => { state.signHi = !state.signHi; renderSign(); }, 6000);
+if (document.fonts) document.fonts.ready.then(() => { if (state.view === 'lines') placeNowLines(); });
+</script>
+</body>
+</html>

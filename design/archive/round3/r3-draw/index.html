@@ -1,0 +1,2616 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chalo, draw your line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- One link per family, so a missing family can't take the others down with it -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Khand:wght@500;600;700&display=swap">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('chalo-r3d-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      if (localStorage.getItem('chalo-r3d-crt') === 'on') document.documentElement.dataset.crt = 'on';
+    } catch (e) {}
+  })();
+</script>
+<style>
+/* =========================================================================
+   Tokens (coach B, plus a map palette and a CRT override)
+   ========================================================================= */
+:root{
+  --f-sign: "Big Shoulders Display", "Khand", "Arial Narrow", sans-serif;
+  --f-text: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  --f-deva: "Khand", "Big Shoulders Display", sans-serif;
+  --r-panel: 18px;
+  --ease-door: cubic-bezier(.65,0,.25,1);
+  --side: 400px;
+  --dock-h: 214px;
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --coach:#1A1F25; --ceiling:#232930; --panel:#242A31; --panel-hi:#2F363E; --edge:#38414A;
+  --bed:#14181C; --bed-shadow: inset 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.035);
+  --ink:#ECEFF1; --ink-2:#A9B2BB; --ink-3:#717C87; --rule:#323A42;
+  --led:#FFB12B; --led-dim:#6B4C17; --sign-bg:#0D1013;
+  --warn:#FF5E48; --ok:#58D18E; --focus:#FFB12B;
+  --l-yellow:#F7C52A; --l-blue:#4C8DFF; --l-red:#F2553F; --l-green:#38C06F;
+  --handle:#7D8893; --rail:#4D5761;
+  --panel-light: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 38%);
+  --steel: repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
+  --shadow-panel: inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(0,0,0,.5), 0 22px 40px -28px rgba(0,0,0,.8);
+  --led-glow: 0 0 14px 2px;
+  --map-bg:#171C21; --map-dot:#262E36; --map-road:#262E36; --map-major:#2E3740; --map-water:#1A3141; --map-park:#1B2A24; --map-label:#5F6A74;
+  --band-bg: linear-gradient(180deg,#0E1215 0%,#161B20 100%);
+  --scenery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='40' viewBox='0 0 520 40'%3E%3Cg stroke='%232B333B' stroke-width='1.5' fill='none'%3E%3Cpath d='M0 9.5H520M0 13.5H520M0 33.5H520'/%3E%3C/g%3E%3Cellipse cx='262' cy='22' rx='46' ry='12' fill='%23C98A2B' fill-opacity='.10'/%3E%3Crect x='250' y='19' width='24' height='5' rx='2.5' fill='%23E3A443' fill-opacity='.7'/%3E%3Crect x='0' y='0' width='4' height='40' fill='%23212830'/%3E%3C/svg%3E");
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --coach:#DCE1DC; --ceiling:#EDF0EC; --panel:#F8F9F5; --panel-hi:#FFFFFF; --edge:#C5CDC7;
+  --bed:#FFFFFF; --bed-shadow: inset 0 0 0 1px #D9DFDA, inset 0 -3px 0 #EEF1ED;
+  --ink:#1B232A; --ink-2:#4A5661; --ink-3:#7A8590; --rule:#D5DBD6;
+  --led:#FFB12B; --led-dim:#6B4C17; --sign-bg:#161A1D;
+  --warn:#D63A25; --ok:#16884A; --focus:#1E6EEB;
+  --l-yellow:#EBB300; --l-blue:#1E6EEB; --l-red:#D9391F; --l-green:#159A4B;
+  --handle:#97A3AC; --rail:#AEB8BF;
+  --panel-light: linear-gradient(104deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 58%, rgba(255,247,226,.65) 70%, rgba(255,255,255,0) 84%);
+  --steel: repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 1px, transparent 1px 4px);
+  --shadow-panel: inset 0 1px 0 #fff, 0 1px 0 rgba(40,55,50,.10), 0 18px 34px -26px rgba(40,60,55,.45);
+  --led-glow: 0 0 0 0;
+  --map-bg:#F7F8F3; --map-dot:#DCE1DA; --map-road:#FFFFFF; --map-major:#FBF1D2; --map-water:#C3DAE6; --map-park:#D6E7CF; --map-label:#8C969D;
+  --band-bg: linear-gradient(180deg,#B9D6E6 0%,#DCE6E2 62%,#EDE4CB 100%);
+  --scenery: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='40' viewBox='0 0 1200 40'%3E%3Cg fill='%238FA6B1' fill-opacity='.55'%3E%3Crect x='0' y='26' width='60' height='14'/%3E%3Crect x='62' y='19' width='34' height='21'/%3E%3Crect x='98' y='28' width='50' height='12'/%3E%3Ccircle cx='170' cy='31' r='9'/%3E%3Ccircle cx='184' cy='29' r='10'/%3E%3Crect x='205' y='22' width='44' height='18'/%3E%3Cpath d='M300 40 L303.5 5 L306.5 5 L310 40Z'/%3E%3Crect x='299' y='17' width='12' height='2'/%3E%3Crect x='300' y='27' width='10' height='2'/%3E%3Crect x='330' y='29' width='70' height='11'/%3E%3Cpath d='M420 40v-9a16 16 0 0 1 32 0v9z'/%3E%3Crect x='434.5' y='9' width='3' height='7'/%3E%3Crect x='414' y='31' width='44' height='9'/%3E%3Ccircle cx='492' cy='30' r='10'/%3E%3Ccircle cx='508' cy='32' r='8'/%3E%3Crect x='530' y='14' width='26' height='26'/%3E%3Crect x='558' y='22' width='40' height='18'/%3E%3Crect x='620' y='30' width='90' height='10'/%3E%3Cpath d='M730 40v-6a10 10 0 0 1 20 0v6zM760 40v-6a10 10 0 0 1 20 0v6z'/%3E%3Ccircle cx='812' cy='30' r='11'/%3E%3Crect x='840' y='18' width='30' height='22'/%3E%3Crect x='872' y='25' width='22' height='15'/%3E%3Crect x='930' y='12' width='18' height='28'/%3E%3Crect x='950' y='27' width='60' height='13'/%3E%3Ccircle cx='1040' cy='31' r='9'/%3E%3Crect x='1070' y='22' width='50' height='18'/%3E%3Crect x='1130' y='28' width='70' height='12'/%3E%3C/g%3E%3Cg stroke='%238FA6B1' stroke-opacity='.45' fill='none'%3E%3Cpath d='M0 36.5H1200'/%3E%3Cpath d='M0 8 Q150 13 300 8 T600 8 T900 8 T1200 8'/%3E%3C/g%3E%3C/svg%3E");
+}
+/* CRT: a green phosphor tube over either theme */
+:root[data-crt="on"]{
+  color-scheme: dark;
+  --coach:#030805; --ceiling:#06100A; --panel:#071209; --panel-hi:#0C1B11; --edge:#15402A;
+  --bed:#020604; --bed-shadow: inset 0 0 0 1px rgba(120,255,170,.12), inset 0 2px 10px rgba(0,0,0,.6);
+  --ink:#C8FFD9; --ink-2:#7EE0A6; --ink-3:#3F8F62; --rule:#10301D;
+  --led:#9DFFB9; --led-dim:#1D4A2C; --sign-bg:#010402;
+  --warn:#FF8A66; --ok:#7CFFB0; --focus:#9DFFB9;
+  --l-yellow:#FFE45E; --l-blue:#6FC1FF; --l-red:#FF7A66; --l-green:#7CFF9E;
+  --handle:#2F7A4E; --rail:#1D4A2C;
+  --panel-light: none; --steel: repeating-linear-gradient(180deg, rgba(120,255,170,.025) 0 1px, transparent 1px 3px);
+  --shadow-panel: inset 0 0 0 1px rgba(120,255,170,.10);
+  --led-glow: 0 0 14px 2px;
+  --map-bg:#020704; --map-dot:#0E2A19; --map-road:#0B2014; --map-major:#0F2C1B; --map-water:#062421; --map-park:#061A0D; --map-label:#3F8F62;
+  --band-bg: linear-gradient(180deg,#010402 0%,#041009 100%);
+}
+
+/* =========================================================================
+   Base
+   ========================================================================= */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--coach);color:var(--ink);
+  font:400 15px/1.45 var(--f-text);-webkit-font-smoothing:antialiased;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh;overflow:hidden;
+}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:not-allowed;opacity:.4}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[lang="hi"]{font-family:var(--f-deva)}
+.muted{color:var(--ink-2)}
+
+/* =========================================================================
+   Ceiling bar (the home banner)
+   ========================================================================= */
+.ceiling{
+  display:grid;grid-template-columns:auto auto minmax(260px,1fr) minmax(220px,340px) auto auto;
+  align-items:center;gap:16px;padding:10px 22px;
+  background:var(--ceiling);background-image:var(--panel-light),var(--steel);
+  border-bottom:1px solid var(--edge);position:relative;z-index:30;
+}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);--y:var(--l-yellow);--b:var(--l-blue);--hole:var(--ceiling)}
+.bm{height:34px;width:auto;flex:none;overflow:visible}
+.bm .ln{stroke-dasharray:1 1.01;stroke-dashoffset:0}
+.brand.draw .ln{animation:draw .7s var(--ease-door) both}
+.brand.draw .l2{animation-delay:.12s}.brand.draw .tm{animation-delay:.42s}
+.brand.draw .rg{animation:pop .4s .3s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes pop{from{transform:scale(0)}to{transform:none}}
+:root[data-theme="dark"] .bm .glow,:root[data-crt="on"] .bm .glow{filter:drop-shadow(0 0 3px rgba(255,190,60,.18))}
+.wm{display:flex;align-items:baseline;gap:7px;line-height:1;white-space:nowrap}
+.wm b{font:800 27px/1 var(--f-sign);letter-spacing:.015em}
+.wm span{font:600 19px/1 var(--f-deva);color:var(--l-yellow)}
+
+/* LED destination sign */
+.sign{
+  position:relative;display:flex;align-items:center;gap:16px;height:48px;padding:0 18px;
+  border-radius:10px;background:var(--sign-bg);overflow:hidden;min-width:0;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 10px 24px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.05);
+}
+.sign-led{
+  display:flex;align-items:baseline;gap:14px;min-width:0;flex:1;color:var(--led);
+  text-shadow:0 0 8px rgba(255,163,26,.65);
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+          mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);
+}
+:root[data-crt="on"] .sign-led{text-shadow:0 0 8px rgba(120,255,170,.7)}
+.sign-k{font:600 16px/1 var(--f-sign);letter-spacing:.05em;opacity:.72;white-space:nowrap}
+.sign-v{font:800 27px/1 var(--f-sign);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sign-m{font:600 16px/1 var(--f-sign);letter-spacing:.04em;opacity:.72;white-space:nowrap;margin-left:auto}
+.sign-v[lang="hi"]{font-weight:600;font-size:25px;letter-spacing:0}
+.sign-arrows{display:flex;gap:2px;color:var(--led);opacity:.9}
+.sign-arrows svg{width:9px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:chev .9s steps(1) infinite}
+.sign-arrows svg:nth-child(2){animation-delay:.3s}.sign-arrows svg:nth-child(3){animation-delay:.6s}
+@keyframes chev{0%{opacity:1}33%{opacity:.25}}
+:root[data-theme="light"] .sign::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 0 55%,rgba(255,255,255,.10) 55% 64%,transparent 64% 68%,rgba(255,255,255,.06) 68% 71%,transparent 71%)}
+
+/* weekend roller */
+.wk{position:relative;display:flex;align-items:stretch;height:48px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.wk-step{width:30px;display:grid;place-items:center;color:var(--ink-2)}
+.wk-step:hover{color:var(--ink)}
+.wk-step .i{width:16px;height:16px}
+.wk-btn{display:flex;flex-direction:column;justify-content:center;padding:0 10px;min-width:128px;overflow:hidden;border-inline:1px solid var(--rule)}
+.wk-k{font:500 12px/1.1 var(--f-text);color:var(--ink-3)}
+.wk-v{font:800 21px/1 var(--f-sign);letter-spacing:.02em;display:block;white-space:nowrap}
+.wk-list{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:60;margin:0;padding:6px;list-style:none;background:var(--panel-hi);border:1px solid var(--edge);border-radius:12px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6)}
+.wk-list button{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:9px 10px;border-radius:8px;gap:10px}
+.wk-list button:hover,.wk-list button[aria-selected="true"]{background:var(--bed)}
+.wk-list b{font:700 18px/1 var(--f-sign)}
+.wk-list span{font-size:13px;color:var(--ink-3)}
+
+/* search: find or add */
+.find{position:relative;min-width:0}
+.find-box{display:flex;align-items:center;gap:8px;height:46px;padding:0 12px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.find-box .i{color:var(--ink-3)}
+.find-box input{flex:1;min-width:0;height:100%;border:0;background:none;font-size:15px;outline:none}
+.find-box input::placeholder{color:var(--ink-3)}
+.find-box kbd{font:600 12px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-3);border:1px solid var(--rule);border-radius:5px;padding:4px 6px}
+.find-box:focus-within{box-shadow:var(--bed-shadow),0 0 0 2px var(--focus)}
+.find-res{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:60;margin:0;padding:6px;list-style:none;background:var(--panel-hi);border:1px solid var(--edge);border-radius:12px;box-shadow:0 20px 40px -18px rgba(0,0,0,.6);max-height:420px;overflow:auto}
+.find-res h4{margin:8px 8px 4px;font:700 13px/1 var(--f-sign);letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+.find-res button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left}
+.find-res button[aria-selected="true"],.find-res button:hover{background:var(--bed)}
+.find-res b{font:700 17px/1.1 var(--f-sign);letter-spacing:.01em;display:block}
+.find-res small{font-size:12.5px;color:var(--ink-3)}
+.find-res .ring{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink-2);flex:none}
+.find-res .dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.find-btn{display:none}
+
+/* theme toggle: train + tunnel portal (B) */
+.tt{width:74px;height:42px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow);display:grid;place-items:center;overflow:hidden}
+.tt svg{width:72px;height:32px;overflow:visible}
+.tt-sun{fill:#F6B52A;transition:transform .5s var(--ease-door), opacity .4s}
+.tt-star{fill:#C9D3DC;opacity:0;transition:opacity .4s}
+.tt-hill{fill:var(--panel-hi);stroke:var(--edge);stroke-width:1}
+.tt-mouth{fill:#0C0F12}
+.tt-glow{fill:#FFB12B;opacity:0;transition:opacity .4s .35s}
+.tt-train{transition:transform .7s var(--ease-door)}
+.tt-body{fill:var(--ink)}
+.tt-win{fill:var(--bed)}
+.tt-stripe{fill:var(--l-yellow)}
+.tt-lamp{fill:#FFE7A6}
+.tt-track{stroke:var(--ink-3);stroke-width:1.5;fill:none}
+.tt-sleeper{stroke:var(--ink-3);stroke-width:1.2}
+.tt-arch{fill:none;stroke:var(--ink-2);stroke-width:2}
+:root[data-theme="dark"] .tt-train{transform:translateX(27px)}
+:root[data-theme="dark"] .tt-sun{transform:translateY(14px);opacity:0}
+:root[data-theme="dark"] .tt-star{opacity:1}
+:root[data-theme="dark"] .tt-glow{opacity:.75}
+.tt:hover .tt-train{transform:translateX(3px)}
+:root[data-theme="dark"] .tt:hover .tt-train{transform:translateX(23px)}
+.tools{display:flex;gap:8px;align-items:center}
+.crt-btn{position:relative;width:46px;height:42px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow);display:grid;place-items:center;color:var(--ink-2)}
+.crt-btn:hover{color:var(--ink)}
+.crt-btn small{position:absolute;bottom:3px;left:0;right:0;text-align:center;font:700 9px/1 var(--f-sign);letter-spacing:.12em}
+.crt-btn .i{width:20px;height:20px;margin-top:-8px}
+.crt-btn::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--rule)}
+.crt-btn[aria-pressed="true"]{color:var(--led)}
+.crt-btn[aria-pressed="true"]::after{background:var(--led);box-shadow:0 0 6px var(--led)}
+
+/* =========================================================================
+   Window band with grab handles (B)
+   ========================================================================= */
+.band{position:relative;height:42px;background:var(--band-bg);border-bottom:1px solid var(--edge);overflow:hidden;z-index:4}
+.scenery{position:absolute;inset:0;background:var(--scenery) 0 100%/auto 100% repeat-x}
+.band.moving .scenery{animation:scroll 2.4s linear infinite}
+@keyframes scroll{to{background-position:-520px 100%}}
+.band::before{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--rail);box-shadow:0 1px 0 rgba(0,0,0,.2);z-index:1}
+.handles{position:absolute;inset:0;display:flex;justify-content:space-around;z-index:2;pointer-events:none}
+.handle{width:16px;height:34px;transform-origin:50% 4px}
+.handle svg{width:16px;height:34px;display:block;fill:none;stroke:var(--handle);stroke-linecap:round;stroke-linejoin:round}
+.band.swing .handle{animation:swing 1.9s cubic-bezier(.25,.6,.35,1) var(--d,0ms) both}
+@keyframes swing{0%{transform:rotate(0)} 14%{transform:rotate(calc(var(--s,1)*22deg))} 34%{transform:rotate(calc(var(--s,1)*-13deg))} 54%{transform:rotate(calc(var(--s,1)*7deg))} 74%{transform:rotate(calc(var(--s,1)*-3deg))} 100%{transform:rotate(0)}}
+
+/* =========================================================================
+   Stage: map | side, dock under the map
+   ========================================================================= */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) var(--side);grid-template-rows:minmax(0,1fr) var(--dock-h);min-height:0}
+@media (min-width:1760px){:root{--side:440px;--dock-h:228px}}
+
+/* ---- the map ---- */
+.mapwrap{position:relative;overflow:hidden;background:var(--map-bg);min-width:0;min-height:0;grid-column:1;grid-row:1;border-bottom:1px solid var(--edge)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab}
+#map.panning{cursor:grabbing}
+body.dropping #map{cursor:crosshair}
+.m-bg{fill:transparent}
+.m-water{fill:none;stroke:var(--map-water);stroke-linecap:round;stroke-linejoin:round}
+.m-flood{fill:none;stroke:var(--map-water);opacity:.45;stroke-linecap:round;stroke-linejoin:round}
+.m-park{fill:var(--map-park)}
+.m-road{fill:none;stroke:var(--map-road);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.m-road.major{stroke:var(--map-major)}
+.m-area{font:700 13px var(--f-sign);letter-spacing:.18em;fill:var(--map-label);text-anchor:middle;text-transform:uppercase}
+.m-river{font:italic 400 13px var(--f-text);fill:var(--map-label);letter-spacing:.2em}
+.ul{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.26}
+:root[data-theme="light"] .ul{opacity:.34}
+.ul-x{fill:var(--map-bg);stroke:var(--ink-3);stroke-width:1.2;opacity:.55}
+.ul-t{font:600 11.5px var(--f-sign);letter-spacing:.06em;fill:var(--ink-2);paint-order:stroke;stroke:var(--map-bg);stroke-width:4px;stroke-linejoin:round}
+.lg-case{fill:none;stroke:var(--map-bg);stroke-linecap:round;stroke-linejoin:round}
+.lg{fill:none;stroke:var(--c);stroke-linecap:round;stroke-linejoin:round}
+.lg.m-walk{stroke-width:6;stroke-dasharray:0 10.5}
+.lg.m-auto,.lg.m-road{stroke-width:7}
+.lg.m-metro{stroke-width:11}
+.lg-in{fill:none;stroke:var(--map-bg);stroke-width:3;stroke-dasharray:3 5;stroke-linecap:butt}
+.lg.planb{stroke-width:5;stroke-dasharray:10 7;stroke-linecap:butt}
+.lg-glow{fill:none;stroke:var(--c);stroke-width:24;opacity:.22;stroke-linecap:round;stroke-linejoin:round}
+.lg-hit{fill:none;stroke:transparent;stroke-width:26;cursor:copy;pointer-events:stroke}
+.leg:hover .lg{filter:brightness(1.15)}
+.leg:hover .lg-glow{opacity:.3}
+.lg-draw{fill:none;stroke:var(--c);stroke-width:7;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .55s var(--ease-door) forwards}
+.leg.fresh .lg,.leg.fresh .lg-in{animation:appear .01s .55s both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+.chip-bg{fill:var(--map-bg);stroke:var(--c);stroke-width:1.8}
+.chip-t{font:700 12.5px var(--f-sign);letter-spacing:.04em;fill:var(--ink)}
+.chip-ic{fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.legchip{cursor:pointer}
+.legchip:hover .chip-bg{stroke-width:2.6}
+.stub{fill:none;stroke:var(--c);stroke-width:5;stroke-dasharray:3 7;stroke-linecap:round;opacity:.75}
+.stub-end{cursor:pointer}
+.stub-end circle{fill:var(--map-bg);stroke:var(--c);stroke-width:2.2;stroke-dasharray:3.5 3}
+.stub-end path{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.stub-end.ins circle{stroke-dasharray:none;stroke-width:3}
+.ins-mark circle{fill:var(--c)}
+.ins-mark path{stroke:var(--on-c,#111);stroke-width:2.4;stroke-linecap:round}
+.ins-pulse{fill:none;stroke:var(--c);stroke-width:2;animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{transform:scale(.7);opacity:.9}to{transform:scale(1.9);opacity:0}}
+
+.stn{cursor:pointer;outline:none}
+.stn .hit{fill:transparent}
+.stn .disc{fill:var(--c);stroke:var(--map-bg);stroke-width:3.2}
+.stn .glint{fill:rgba(255,255,255,.45)}
+:root[data-theme="dark"] .stn.stop .disc{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 60%,transparent))}
+.stn .num{font:700 12.5px var(--f-deva);fill:var(--on-c);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.stn .selring{fill:none;stroke:var(--ink);stroke-width:2.6}
+.stn.hollow .disc{fill:var(--map-bg);stroke:var(--ink-2);stroke-width:2.8}
+.stn.hollow:hover .disc,.stn.hollow.hl .disc{stroke:var(--ink);stroke-width:3.4}
+.stn.hollow.cand .disc{stroke:var(--c)}
+.stn.hollow.cand:hover .disc{fill:color-mix(in srgb,var(--c) 22%,var(--map-bg))}
+.stn.bstop .disc{fill:var(--map-bg);stroke:var(--c);stroke-width:3;stroke-dasharray:4.2 2.6}
+.stn.bstop .num{fill:var(--ink)}
+.stn.missed .disc{fill:var(--map-bg);stroke:var(--ink-3);stroke-width:2;stroke-dasharray:3 3}
+.stn.punched .disc{fill:var(--ink-3);stroke:var(--map-bg)}
+.stn.punched .hole{fill:var(--map-bg)}
+.stn.other .disc,.stn.ghost .disc{fill:var(--ink-3);stroke:var(--map-bg);stroke-width:2.5;filter:none}
+.stn.ghost{opacity:.75}
+.stn.home .disc{fill:var(--map-bg);stroke:var(--ink);stroke-width:3}
+.stn.home .hi{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.stn:focus-visible .disc{stroke:var(--focus);stroke-width:3.6}
+.stn.hl .halo-ring{fill:none;stroke:var(--led);stroke-width:2.5;animation:pulse 1.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.stn.dragging{opacity:.25}
+.stn.pending .disc{stroke:var(--led);stroke-width:3;stroke-dasharray:4 3}
+.lbl{font:700 16px/1 var(--f-sign);letter-spacing:.012em;fill:var(--ink);paint-order:stroke;stroke:var(--map-bg);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+.lbl.soft{fill:var(--ink-2);font-size:15px}
+.lbl.faint{fill:var(--ink-3);font-size:14px;font-weight:600}
+.lbl.strike{text-decoration:line-through;fill:var(--ink-3)}
+.lbl2{font:500 11.5px var(--f-text);fill:var(--ink-2);paint-order:stroke;stroke:var(--map-bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.lbl2.warn{fill:var(--warn);font-weight:700}
+.tag-bg{fill:var(--ink-3)}
+.tag-t{font:700 10.5px var(--f-sign);letter-spacing:.06em;fill:var(--map-bg)}
+.ghost-drag circle{fill:var(--c);stroke:var(--map-bg);stroke-width:3;opacity:.95}
+.ghost-drag.off circle{fill:var(--map-bg);stroke:var(--ink-2);stroke-dasharray:4 3}
+.ghost-drag text{font:700 13px var(--f-sign);letter-spacing:.04em;fill:var(--ink);paint-order:stroke;stroke:var(--map-bg);stroke-width:4px}
+.m-scale{stroke:var(--ink-2);stroke-width:1.5;fill:none}
+.m-scale-t{font:600 12px var(--f-sign);letter-spacing:.06em;fill:var(--ink-2)}
+.m-north{fill:var(--ink-2)}
+:root[data-crt="on"] #map .crt-glow{filter:url(#crtglow)}
+
+/* map overlays */
+.map-top{position:absolute;left:16px;right:16px;top:14px;display:flex;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
+.map-top > *{pointer-events:auto}
+.chips{display:flex;gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bed) 92%,transparent);box-shadow:var(--bed-shadow),0 10px 24px -16px rgba(0,0,0,.6);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{display:flex;align-items:center;gap:8px;height:36px;padding:0 13px 0 11px;border-radius:9px;font:700 16.5px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2);white-space:nowrap;flex:none}
+.chip:hover{color:var(--ink)}
+.chip .dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.chip .ring{width:11px;height:11px;border-radius:50%;border:2.2px solid currentColor;flex:none}
+.chip .cnt{font:600 13px/1 var(--f-text);color:var(--ink-3)}
+.chip[aria-pressed="true"]{background:var(--panel-hi);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06)}
+.chip.day[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--c),0 1px 0 rgba(0,0,0,.2)}
+.chip.add{border:1.5px dashed var(--edge);height:32px;margin:2px 0 2px 4px;color:var(--ink-3);font-size:15px}
+.chip.add:hover{border-color:var(--c);color:var(--ink)}
+.chip.add .i{width:15px;height:15px}
+.chips .sep{width:1px;background:var(--rule);margin:6px 2px;flex:none}
+.morph{margin-left:auto;display:flex;gap:3px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bed) 92%,transparent);box-shadow:var(--bed-shadow),0 10px 24px -16px rgba(0,0,0,.6);position:relative;flex:none}
+.morph button{position:relative;z-index:1;display:flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 10px;border-radius:9px;font:700 16.5px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink-2);white-space:nowrap}
+.morph button[aria-pressed="true"]{color:var(--ink)}
+.morph .knob{position:absolute;top:4px;bottom:4px;left:4px;border-radius:9px;background:var(--panel-hi);box-shadow:0 1px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06);transition:transform .85s var(--ease-door), width .85s var(--ease-door)}
+.hint{
+  position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:4;max-width:calc(100% - 40px);
+  display:flex;align-items:center;gap:12px;padding:8px 10px 8px 14px;border-radius:10px;background:var(--sign-bg);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 12px 28px -14px rgba(0,0,0,.7);
+}
+.hint[hidden]{display:none}
+.hint-led{display:flex;align-items:center;gap:10px;min-width:0;color:var(--led);font:700 15.5px/1.15 var(--f-sign);letter-spacing:.04em;text-shadow:0 0 7px rgba(255,163,26,.55);
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.6) 2px 3px);mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.6) 2px 3px)}
+:root[data-crt="on"] .hint-led{text-shadow:0 0 7px rgba(120,255,170,.6)}
+.hint-led i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none;font-style:normal}
+.hint-led span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint-led em{font-style:normal;opacity:.7}
+.hint button{flex:none;height:28px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.08);color:#F2F2F2;font:700 14px/1 var(--f-sign);letter-spacing:.05em}
+.hint button:hover{background:rgba(255,255,255,.16)}
+.nomap{position:absolute;right:16px;top:64px;z-index:4;width:250px;padding:10px 12px 10px;border-radius:12px;background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:var(--shadow-panel);border:1px dashed var(--edge);font-size:13px}
+.nomap h3{font:700 15px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-2);margin-bottom:6px;text-transform:uppercase}
+.nomap ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.nomap li{display:flex;align-items:center;gap:8px}
+.nomap li > span{flex:1;min-width:0}
+.nomap b{display:block;font:700 15.5px/1.1 var(--f-sign);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nomap small{color:var(--ink-3)}
+.nomap button{flex:none;height:28px;padding:0 9px;border-radius:7px;border:1.5px solid var(--edge);font:700 13.5px/1 var(--f-sign);letter-spacing:.04em;display:flex;align-items:center;gap:5px}
+.nomap button:hover{border-color:var(--ink-3)}
+.nomap button .i{width:14px;height:14px}
+.zoom{position:absolute;right:16px;bottom:16px;z-index:4;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--bed) 92%,transparent);box-shadow:var(--bed-shadow)}
+.zoom button{width:36px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
+.zoom button:hover{background:var(--panel-hi);color:var(--ink)}
+.zoom .i{width:18px;height:18px}
+.crt-fx{position:absolute;inset:0;pointer-events:none;display:none;z-index:3;
+  background:repeating-linear-gradient(180deg,rgba(0,0,0,.32) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.62) 100%)}
+:root[data-crt="on"] .crt-fx{display:block}
+:root[data-crt="on"] .mapwrap{animation:flicker 5s steps(1) infinite}
+@keyframes flicker{0%{opacity:1}97%{opacity:1}97.5%{opacity:.93}98%{opacity:1}}
+.newstn{position:absolute;z-index:8;width:300px;padding:12px;border-radius:14px;background:var(--panel-hi);border:1px solid var(--edge);box-shadow:0 24px 50px -20px rgba(0,0,0,.7);display:grid;gap:9px}
+.newstn[hidden]{display:none}
+.newstn label{font:700 14px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-2);text-transform:uppercase}
+.newstn input{height:42px;padding:0 12px;border-radius:10px;border:1.5px solid var(--edge);background:var(--bed);font-size:15.5px;outline:none}
+.newstn input:focus{border-color:var(--focus)}
+.ns-near{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.ns-near .i{width:15px;height:15px}
+.ns-kinds{display:flex;gap:4px}
+.ns-kinds button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:9px;border:1.5px solid var(--edge);font:500 11.5px/1 var(--f-text);color:var(--ink-2)}
+.ns-kinds button .i{width:18px;height:18px}
+.ns-kinds button[aria-pressed="true"]{border-color:var(--ink);color:var(--ink);background:var(--bed)}
+.ns-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+/* ---- the dock: the line in time ---- */
+.dock{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--ceiling);background-image:var(--panel-light),var(--steel)}
+.dk-head{display:flex;align-items:center;gap:16px;padding:10px 20px 6px;min-width:0;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px 0 8px;border-radius:7px;background:var(--c);color:var(--on-c);font:800 14.5px/1 var(--f-sign);letter-spacing:.05em;white-space:nowrap;flex:none}
+.badge::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--on-c);opacity:.85;box-shadow:inset 0 0 0 2.5px var(--c)}
+.badge.b{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+.badge.b::before{background:var(--c);box-shadow:none}
+.dk-title{font:800 25px/1 var(--f-sign);letter-spacing:.01em}
+.dk-title small{font:600 25px/1 var(--f-sign);color:var(--ink-3);margin-left:6px}
+.dk-name{font:italic 400 15px/1.2 var(--f-text);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dk-stats{display:flex;align-items:center;gap:18px;font-size:13.5px;color:var(--ink-2);margin-left:auto}
+.dk-stats b{font:700 18px/1 var(--f-sign);color:var(--ink);margin-right:4px;letter-spacing:.02em}
+.dk-stats .warnc{display:flex;align-items:center;gap:6px;color:var(--warn);font-weight:500}
+.dk-stats .warnc .i{width:17px;height:17px}
+.setoff{display:flex;align-items:center;gap:6px;height:34px;padding:0 4px 0 10px;border-radius:9px;background:var(--bed);box-shadow:var(--bed-shadow);font-size:13px;color:var(--ink-2)}
+.setoff b{font:800 18px/1 var(--f-sign);letter-spacing:.02em;color:var(--ink);min-width:64px;text-align:center}
+.setoff button{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--ink-2)}
+.setoff button:hover{background:var(--panel-hi);color:var(--ink)}
+.setoff .i{width:16px;height:16px}
+.strip{position:relative;flex:1;min-height:0;margin:0 14px 12px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow);overflow:hidden}
+.tl{position:absolute;inset:0}
+.tl-hr{position:absolute;top:0;bottom:0;width:1px;background:var(--rule);opacity:.7}
+.tl-hr span{position:absolute;top:6px;left:4px;font:600 12px/1 var(--f-sign);letter-spacing:.06em;color:var(--ink-3);white-space:nowrap}
+.tl-stop{position:absolute;height:34px;border-radius:7px;background:color-mix(in srgb,var(--c) 22%,var(--bed));box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent);padding:0 8px 0 9px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;text-align:left;min-width:6px}
+.tl-stop b{font:700 15px/1.05 var(--f-sign);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.tl-stop small{font:500 11px/1.2 var(--f-text);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-variant-numeric:tabular-nums}
+.tl-stop:hover{background:color-mix(in srgb,var(--c) 32%,var(--bed))}
+.tl-stop.sel{box-shadow:inset 3px 0 0 var(--c),inset 0 0 0 2px var(--ink)}
+.tl-stop.planb{background:transparent;box-shadow:inset 0 0 0 2px var(--c);background-image:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--c) 14%,transparent) 0 4px,transparent 4px 9px)}
+.tl-stop.late::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--late);background:repeating-linear-gradient(-45deg,var(--warn) 0 3px,transparent 3px 6px);opacity:.9}
+.tl-stop.compact{height:22px;padding:0 4px;align-items:center;justify-content:center}
+.tl-stop.compact b{font:700 13px/1 var(--f-deva)}
+.tl-leg{position:absolute;height:22px;display:flex;align-items:center;justify-content:center}
+.tl-leg::before{content:"";position:absolute;left:1px;right:1px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--c);opacity:.85}
+.tl-leg.m-walk::before{height:5px;margin-top:-2.5px;border-radius:0;background:radial-gradient(circle at 2.5px 2.5px,var(--c) 2px,transparent 2.5px) 0 0/7px 5px repeat-x}
+.tl-leg.m-metro::before{height:9px;margin-top:-4.5px;border-radius:0;background:repeating-linear-gradient(90deg,var(--c) 0 3px,transparent 3px 6px);border-block:2px solid var(--c)}
+.tl-leg.planb::before{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
+.tl-leg.sel::after{content:"";position:absolute;inset:-4px -2px;border-radius:8px;box-shadow:0 0 0 2px var(--ink)}
+.tl-legt{position:absolute;display:flex;align-items:center;gap:4px;font:600 12px/1 var(--f-sign);letter-spacing:.04em;color:var(--ink-2);white-space:nowrap;transform:translateX(-50%)}
+.tl-legt .i{width:14px;height:14px}
+.tl-legt.late{color:var(--warn)}
+.tl-wait{position:absolute;height:2px;background:repeating-linear-gradient(90deg,var(--ink-3) 0 5px,transparent 5px 10px);opacity:.8}
+.tl-waitt{position:absolute;font:italic 400 12px/1 var(--f-text);color:var(--ink-3);white-space:nowrap;transform:translateX(-50%)}
+.tl-home{position:absolute;display:flex;align-items:center;gap:5px;font:700 12.5px/1 var(--f-sign);letter-spacing:.05em;color:var(--ink-2);white-space:nowrap}
+.tl-home .i{width:15px;height:15px}
+.tl-free{position:absolute;font:italic 400 12.5px/1 var(--f-text);color:var(--ink-3);white-space:nowrap}
+.tl-fork{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.tl-fork path{fill:none;stroke:var(--c);stroke-width:3;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
+.tl-btag{position:absolute;font:800 12.5px/1 var(--f-sign);letter-spacing:.08em;color:var(--ink);background:var(--bed);padding:2px 4px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--c);white-space:nowrap}
+.tl-bnote{position:absolute;font:500 12px/1.2 var(--f-text);color:var(--ink-2);white-space:nowrap}
+.tl-bnote b{color:var(--ink);font-weight:700}
+.tl-row{position:absolute;left:0;right:0;height:44px;border-top:1px solid var(--rule)}
+.tl-row:first-of-type{border-top:0}
+.tl-rowh{position:absolute;left:10px;top:9px;display:flex;align-items:center;gap:8px;height:26px;padding:0 10px 0 8px;border-radius:8px;font:700 15px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink)}
+.tl-rowh:hover{background:var(--panel-hi)}
+.tl-rowh .dot{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.tl-rowh small{font:500 12px/1 var(--f-text);color:var(--ink-3);letter-spacing:0}
+.tl-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-2);font-size:14px;text-align:center;padding:0 20px}
+.tl-empty b{font:700 17px/1.2 var(--f-sign);letter-spacing:.02em;color:var(--ink);display:block;margin-bottom:2px}
+
+/* ---- side: the platform and the board ---- */
+.side{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;min-height:0;background:var(--ceiling);background-image:var(--panel-light);border-left:1px solid var(--edge)}
+.grip{display:none}
+.rail{flex:1 1 auto;min-height:120px;overflow:auto;padding:16px 18px 14px}
+.rail-h{display:flex;align-items:baseline;gap:10px}
+.rail-h h2{font:800 26px/1 var(--f-sign);letter-spacing:.01em}
+.rail-h span{font-size:13px;color:var(--ink-3)}
+.rail-sub{font-size:13px;color:var(--ink-2);margin:4px 0 6px}
+.pg{margin-top:12px}
+.pg h3,.pg summary{font:700 13.5px/1 var(--f-sign);letter-spacing:.09em;color:var(--ink-3);text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pg h3::after{content:"";flex:1;height:1px;background:var(--rule)}
+.pg summary{cursor:pointer;list-style:none}
+.pg summary::-webkit-details-marker{display:none}
+.pg summary::before{content:"";width:0;height:0;border-left:5px solid currentColor;border-block:4px solid transparent;transition:transform .2s}
+.pg[open] summary::before{transform:rotate(90deg)}
+.pg .none{font-size:13px;color:var(--ink-3);padding:4px 0 2px 28px;font-style:italic}
+.pr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;padding:7px 6px;border-radius:9px;text-align:left}
+.pr:hover,.pr.sel,.pr.hlr{background:var(--bed)}
+.pr .ring{width:16px;height:16px;border-radius:50%;border:2.6px solid var(--ink-2);justify-self:center}
+.pr .ring.planb{border-color:var(--c);border-style:dashed}
+.pr .ring.missed{border-style:dashed;border-color:var(--ink-3);border-width:2px}
+.pr .ring.punched{background:var(--ink-3);border-color:var(--ink-3);box-shadow:inset 0 0 0 3.5px var(--ceiling)}
+.pr .ring.noplace{border-radius:4px;border-style:dashed}
+.pr b{font:700 17px/1.1 var(--f-sign);letter-spacing:.01em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr small{font-size:12.5px;color:var(--ink-3);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr.missed b{text-decoration:line-through;color:var(--ink-2)}
+.pr .tag{font:700 12px/1 var(--f-sign);letter-spacing:.05em;padding:4px 6px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--c);color:var(--ink);white-space:nowrap}
+.pr .tag.k{box-shadow:none;color:var(--ink-3);padding:0}
+.pr .tag .i{width:15px;height:15px}
+
+.board{flex:0 0 auto;max-height:78%;overflow:auto;border-top:1px solid var(--edge);background:var(--panel);background-image:var(--panel-light);padding:0 0 16px}
+.board:empty{display:none}
+.bd-top{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;border-top:5px solid var(--c)}
+.bd-pos{font:700 14.5px/1 var(--f-sign);letter-spacing:.04em;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{margin-left:auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--ink-2);flex:none}
+.x:hover{background:var(--bed);color:var(--ink)}
+.bd-body{padding:0 16px}
+.bd-kind{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
+.bd-kind .i{width:17px;height:17px}
+.bd-body h2{font:800 30px/1.02 var(--f-sign);letter-spacing:.005em;margin-top:6px}
+.bd-place{display:flex;align-items:center;gap:6px;margin-top:6px;color:var(--ink-2);font-size:14px}
+.bd-place .i{width:16px;height:16px}
+.led3{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;border-radius:12px;overflow:hidden;background:var(--sign-bg);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 8px 20px rgba(0,0,0,.6)}
+.led3 div{padding:9px 12px 10px;color:var(--led);text-shadow:0 0 8px rgba(255,163,26,.55);-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.6) 2px 3px);mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.6) 2px 3px)}
+:root[data-crt="on"] .led3 div{text-shadow:0 0 8px rgba(120,255,170,.6)}
+.led3 div + div{border-left:1px solid rgba(255,255,255,.07)}
+.led3 span{display:block;font:600 13px/1 var(--f-sign);letter-spacing:.09em;opacity:.72}
+.led3 b{display:block;font:800 28px/1.05 var(--f-sign);letter-spacing:.02em;margin-top:5px;font-variant-numeric:tabular-nums}
+.led3 b small{font-size:15px;margin-left:2px}
+.led3 .lt{color:#FF6A52;text-shadow:0 0 8px rgba(255,80,50,.6)}
+.note{display:flex;gap:9px;margin-top:10px;padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.4;background:var(--bed);color:var(--ink-2)}
+.note .i{width:17px;height:17px;margin-top:1px}
+.note.warn{background:color-mix(in srgb,var(--warn) 13%,var(--panel));color:var(--ink)}
+.note.warn .i{color:var(--warn)}
+.sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule)}
+.sec h3{font:700 14.5px/1 var(--f-sign);letter-spacing:.07em;color:var(--ink-2);margin-bottom:9px;text-transform:uppercase}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper .lab{font-size:14px;color:var(--ink-2);margin-right:auto}
+.stepper button{width:36px;height:36px;border-radius:10px;border:1.5px solid var(--edge);display:grid;place-items:center}
+.stepper button:hover{border-color:var(--c)}
+.stepper output{min-width:96px;text-align:center;font:800 22px/1 var(--f-sign);letter-spacing:.02em}
+.modes{display:grid;grid-template-columns:1fr;gap:6px}
+.mode{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 9px;border-radius:11px;border:1.5px solid var(--edge);text-align:left;min-height:52px}
+.mode.wide{grid-column:1 / -1}
+.mode:hover:not(:disabled){border-color:var(--ink-3)}
+.mode[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.mode .mi{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--edge)}
+.mode[aria-pressed="true"] .mi{box-shadow:inset 0 0 0 2px var(--c)}
+.mode .mi .i{width:17px;height:17px}
+.mode b{font:700 17px/1.1 var(--f-sign);letter-spacing:.02em;display:block}
+.mode .md{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px;line-height:1.3}
+.mode .mt{font:800 19px/1 var(--f-sign);letter-spacing:.02em;white-space:nowrap}
+.mchip{display:inline-block;padding:2px 6px;border-radius:5px;background:var(--mc);color:#14120A;font:700 12px/1.2 var(--f-sign);letter-spacing:.04em}
+.mchip.dk{color:#fff}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 13px 0 10px;border-radius:10px;border:1.5px solid var(--edge);font:700 15.5px/1 var(--f-sign);letter-spacing:.03em;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--ink-3)}
+.btn .i{width:17px;height:17px}
+.btn.primary{background:var(--c,var(--ink));color:var(--on-c,var(--coach));border-color:var(--c,var(--ink))}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ink{background:var(--ink);color:var(--coach);border-color:var(--ink)}
+.btn.line{--on-c:#111}
+.btn.line .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.btn.line:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.btn.small{height:32px;font-size:14px;padding:0 10px 0 8px}
+.bd-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px}
+.bd-acts .btn{height:40px}
+.bd-acts .btn.full{grid-column:1 / -1}
+.how{margin-top:8px;display:grid;gap:7px;font-size:13.5px;color:var(--ink-2)}
+.how div{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start}
+.how .k{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--bed);box-shadow:var(--bed-shadow);color:var(--ink)}
+.how .k .i{width:16px;height:16px}
+.how b{color:var(--ink);font-weight:700}
+.daybtns{display:grid;gap:6px;margin-top:10px}
+.daybtn{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--edge);text-align:left}
+.daybtn:hover{border-color:var(--c)}
+.daybtn .dot{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.daybtn b{font:800 20px/1 var(--f-sign);letter-spacing:.02em}
+.daybtn small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:3px}
+.daybtn.add{border-style:dashed;color:var(--ink-2)}
+.daybtn .go{font:700 14px/1 var(--f-sign);letter-spacing:.05em;color:var(--ink-2)}
+.planb-card{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.planb-card p{font-size:13.5px;color:var(--ink-2);margin:4px 0 8px}
+.planb-card p b{color:var(--ink)}
+.name-in{width:100%;height:38px;margin-top:8px;padding:0 10px;border-radius:9px;border:1.5px solid var(--edge);background:var(--bed);font:italic 400 15px var(--f-text)}
+.name-in:focus{outline:none;border-color:var(--focus)}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;z-index:80;transform:translate(-50%,20px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-radius:12px;background:var(--sign-bg);color:var(--led);font:700 17px/1.15 var(--f-sign);letter-spacing:.03em;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);max-width:min(620px,92vw);transition:transform .3s var(--ease-door),opacity .3s}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast .ind{width:8px;height:8px;border-radius:50%;background:var(--led);box-shadow:0 0 8px var(--led);flex:none}
+.toast button{height:30px;padding:0 10px;border-radius:7px;background:rgba(255,255,255,.1);color:#F4F4F4;font:700 14.5px/1 var(--f-sign);letter-spacing:.05em}
+.toast button:hover{background:rgba(255,255,255,.18)}
+
+/* Theme transition: the train (B) */
+#vt-train{position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:999;view-transition-name:vt-train;contain:layout paint}
+#vt-train svg{display:block}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-group(vt-train),::view-transition-old(vt-train),::view-transition-new(vt-train){animation:none}
+
+/* =========================================================================
+   Mid widths: the bar loses the long bits first
+   ========================================================================= */
+@media (max-width:1360px){
+  .ceiling{grid-template-columns:auto auto minmax(200px,1fr) minmax(180px,280px) auto;gap:12px;padding:10px 16px}
+  .dk-stats .soft{display:none}
+  :root{--side:370px}
+}
+
+/* =========================================================================
+   Mobile (390): map fills, the line sits in a sheet
+   ========================================================================= */
+@media (max-width:760px){
+  :root{--sheet-peek:150px}
+  .ceiling{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"brand wk find tools" "sign sign sign sign";gap:8px;padding:8px 10px}
+  .brand{grid-area:brand}
+  .brand .wm span{display:none}
+  .wm b{font-size:23px}
+  .bm{height:28px}
+  .wk{grid-area:wk;justify-self:end;height:42px}
+  .wk-btn{min-width:0;padding:0 6px}
+  .wk-v{font-size:17px}
+  .wk-k{font-size:10.5px}
+  .wk-step{width:24px}
+  .find{grid-area:find}
+  .find-box{display:none}
+  .find.open .find-box{display:flex;position:fixed;left:10px;right:10px;top:8px;z-index:70;height:48px;background:var(--panel-hi)}
+  .find.open .find-res{position:fixed;left:10px;right:10px;top:62px}
+  .find-btn{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--bed);box-shadow:var(--bed-shadow)}
+  .tools{grid-area:tools;gap:6px}
+  .tt{width:58px}
+  .tt svg{width:56px}
+  .crt-btn{width:40px}
+  .sign{grid-area:sign;height:40px;padding:0 12px;gap:10px}
+  .sign-v{font-size:21px}
+  .sign-v[lang="hi"]{font-size:20px}
+  .sign-k,.sign-m{font-size:13.5px}
+  .sign-arrows{display:none}
+  .band{height:28px}
+  .handle{height:24px}
+  .handle svg{height:24px}
+  .stage{display:block;position:relative;min-height:0}
+  .mapwrap{position:absolute;inset:0;border:0}
+  .map-top{left:8px;right:8px;top:8px;flex-direction:column;gap:6px}
+  .chips{max-width:100%}
+  .chip{height:34px;font-size:15.5px;padding:0 11px 0 9px}
+  .morph{position:absolute;right:0;top:46px;margin:0}
+  .morph button{height:32px;font-size:15px;padding:0 9px 0 7px}
+  .morph button .lab{display:none}
+  .hint{top:auto;bottom:calc(var(--sheet-peek) + 12px);max-width:calc(100% - 70px);left:8px;transform:none;padding:7px 8px 7px 11px}
+  .hint-led{font-size:14px}
+  .nomap{display:none}
+  .zoom{bottom:calc(var(--sheet-peek) + 12px);right:8px}
+  .newstn{width:calc(100vw - 24px);left:12px !important;top:110px !important}
+  .side{position:fixed;left:0;right:0;bottom:0;z-index:40;height:var(--sheet-peek);border-left:0;border-radius:20px 20px 0 0;box-shadow:0 -18px 40px -18px rgba(0,0,0,.6);overflow-y:auto;overflow-x:hidden;transition:height .42s var(--ease-door);background:var(--ceiling)}
+  body.sheet-open .side{height:76dvh}
+  .grip{display:block;flex:none;width:100%;height:20px;position:sticky;top:0;z-index:3;background:var(--ceiling)}
+  .grip::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--edge);margin:8px auto 0}
+  #dock{display:contents}
+  .dk-head{order:1;flex-wrap:wrap;gap:6px 10px;padding:2px 14px 8px;white-space:normal;position:sticky;top:20px;z-index:2;background:var(--ceiling)}
+  .dk-title{font-size:22px}.dk-title small{font-size:22px}
+  .dk-name{flex-basis:100%;order:3}
+  .dk-stats{margin-left:0;gap:12px;order:4;flex-basis:100%;flex-wrap:wrap}
+  .dk-stats .soft{display:inline}
+  .setoff{order:2;margin-left:auto;height:32px}
+  .board{order:2;max-height:none;overflow:visible;border-top:1px solid var(--edge);flex:none}
+  .strip{order:3;flex:none;margin:10px 12px 14px;overflow:visible}
+  .strip .tl{position:relative}
+  .rail{order:4;flex:none;overflow:visible;min-height:0;border-top:1px solid var(--edge)}
+  body:not(.f-platform) .rail{display:none}
+  body.f-platform .strip{display:none}
+  .toast{bottom:calc(var(--sheet-peek) + 14px)}
+  .modes{grid-template-columns:1fr}
+}
+
+
+.tl.v{position:relative;inset:auto}
+.tl.v .tl-hr{left:0;right:0;top:auto;bottom:auto;width:auto;height:1px}
+.tl.v .tl-hr span{top:-6px;left:0}
+.tl.v .tl-leg{width:22px;height:auto}
+.tl.v .tl-leg::before{left:50%;right:auto;top:1px;bottom:1px;height:auto;width:4px;margin:0 0 0 -2px}
+.tl.v .tl-leg.m-walk::before{width:5px;height:auto;margin-left:-2.5px;background:radial-gradient(circle at 2.5px 2.5px,var(--c) 2px,transparent 2.5px) 0 0/5px 7px repeat-y}
+.tl.v .tl-leg.m-metro::before{width:9px;height:auto;margin-left:-4.5px;background:repeating-linear-gradient(180deg,var(--c) 0 3px,transparent 3px 6px);border-block:0;border-inline:2px solid var(--c)}
+.tl.v .tl-legt,.tl.v .tl-waitt{transform:translateY(-50%)}
+.tl.v .tl-wait{width:2px;height:auto;background:repeating-linear-gradient(180deg,var(--ink-3) 0 5px,transparent 5px 10px)}
+.tl.v .tl-stop{justify-content:flex-start;padding-top:6px}
+.tl.v .tl-stop.late::after{right:0;bottom:auto;width:auto;height:var(--late)}
+.tl.v .tl-bnote{position:absolute;font-size:13px;line-height:1.45}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  :root[data-crt="on"] .mapwrap{animation:none}
+}
+</style>
+</head>
+<body>
+
+<!-- Icon set: coach B's 24px grid, 1.8 stroke, round joins, plus auto, branch, diagram and CRT -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+  <symbol id="i-diagram" viewBox="0 0 24 24"><path d="M2.5 18.5H8l7.5-7.5h6"/><path d="M15.5 11V4.5"/><circle cx="8" cy="18.5" r="2.3" fill="currentColor" stroke="none"/><circle cx="15.5" cy="11" r="2.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-platform" viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M15.5 6v2.2M15.5 10.9v2.2M15.5 15.8V18"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.2" cy="4.3" r="1.8"/><path d="M12.6 8 10.2 14l3 2.6.9 4.6M10.7 12.6 9.3 15.8 6.6 20.6M12.6 8l2.6 3.2 3 .9M12.6 8 9.6 9.6 8.2 12.6"/></symbol>
+  <symbol id="i-metro" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3.6"/><path d="M5 10.5h14M9.5 6.2h5M9 21.2l1.6-3.2M15 21.2 13.4 18"/><circle cx="8.8" cy="14.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="14.2" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M3.5 16.5V10.5a4.5 4.5 0 0 1 4.5-4.5h6l4.5 6.5h1a1 1 0 0 1 1 1v3"/><path d="M3.5 12.5H12V6"/><circle cx="7" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/><path d="M9 17h6.5"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M4 16.5V9.6A4.6 4.6 0 0 1 8.6 5h6.2a4 4 0 0 1 3.7 2.5l2 4.9v4.1"/><path d="M4 9.2h15.6"/><path d="M11.5 9.2v7.3"/><circle cx="7.3" cy="17.3" r="1.9"/><circle cx="18.4" cy="17.6" r="1.6"/><path d="M9.2 17.3h7.6"/></symbol>
+  <symbol id="i-punch" viewBox="0 0 24 24"><path d="M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3z"/><circle cx="12" cy="12" r="2.1"/><path d="M12 2.5V4M16.2 3.6l-.9 1.1M7.8 3.6l.9 1.1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.8H2.8z"/><path d="M12 10v4.4"/><circle cx="12" cy="17.1" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-event" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/><path d="m12 12.2 1.1 2.1 2.3.4-1.7 1.6.4 2.3-2.1-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.4z" stroke-width="1.3"/></symbol>
+  <symbol id="i-space" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><rect x="7" y="7" width="10" height="10"/><path d="m7 14.5 3-3 2.5 2.5 1.6-1.6L17 15.3"/></symbol>
+  <symbol id="i-workshop" viewBox="0 0 24 24"><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="17.5" cy="17.5" r="2.6"/><path d="M8.4 15.6 18 4M15.6 15.6 6 4"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 8.2c0-1.6 1.6-1.6 1.6-3.4M13.6 8.2c0-1.6 1.6-1.6 1.6-3.4"/></symbol>
+  <symbol id="i-other" viewBox="0 0 24 24"><path d="M12 3.2l2.4 6.4 6.4 2.4-6.4 2.4L12 20.8l-2.4-6.4L3.2 12l6.4-2.4z"/></symbol>
+  <symbol id="i-rumour" viewBox="0 0 24 24"><path d="M4 5h16v11.5h-9.5L6 20v-3.5H4z"/><path d="M8 9.3h8M8 12.5h5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M4.5 11.5H15a4.5 4.5 0 0 1 0 9h-2"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><path d="M7 2.5v19"/><path d="M7 8l7 7v6.5"/><circle cx="7" cy="8" r="2.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M6 3v5l6 6v7.5M18 3v5l-6 6"/><circle cx="12" cy="14" r="2.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 5.3 5.3"/></symbol>
+  <symbol id="i-crt" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/><path d="M6.8 8.5h10.4M6.8 12h6.5" stroke-dasharray=".1 2.6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></symbol>
+</svg>
+
+<header class="ceiling">
+  <a class="brand draw" href="#" data-act="home" aria-label="Chalo, show the whole weekend">
+    <!-- Logo specimen #2, Shared track: the two days run side by side into one buffer stop -->
+    <svg class="bm" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g class="glow">
+      <path class="ln l1" pathLength="1" d="M6 12 L14 12 L30.5 28.5 L55 28.5" style="stroke:var(--y)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="ln l2" pathLength="1" d="M6 52 L14 52 L30.5 35.5 L55 35.5" style="stroke:var(--b)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="ln tm" pathLength="1" d="M58.5 19 L58.5 45" style="stroke:var(--ink)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect class="rg" x="24" y="21" width="13" height="22" rx="6.5" style="fill:var(--hole);stroke:var(--ink)" stroke-width="3.6"/>
+    </g></svg>
+    <span class="wm"><b>Chalo</b><span lang="hi">चलो</span></span>
+  </a>
+
+  <div class="wk" id="wk">
+    <button class="wk-step" data-act="wk-step" data-d="-1" aria-label="Earlier weekend"><svg class="i"><use href="#i-prev"/></svg></button>
+    <button class="wk-btn" data-act="wk-open" aria-haspopup="listbox" aria-expanded="false" id="wk-btn"><span class="wk-k" id="wk-k">This weekend</span><span class="wk-v" id="wk-v">12–13 Dec</span></button>
+    <button class="wk-step" data-act="wk-step" data-d="1" aria-label="Later weekend"><svg class="i"><use href="#i-next"/></svg></button>
+    <ul class="wk-list" id="wk-list" role="listbox" hidden></ul>
+  </div>
+
+  <div class="sign" id="sign" aria-live="polite">
+    <span class="sign-arrows" aria-hidden="true"><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg><svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg></span>
+    <span class="sign-led"><span class="sign-k" id="sign-k">Next station</span><span class="sign-v" id="sign-v">Lodhi Garden</span><span class="sign-m" id="sign-m">Sat 7:46 am</span></span>
+  </div>
+
+  <div class="find" id="find">
+    <button class="find-btn" data-act="find-open" aria-label="Find or add a place"><svg class="i"><use href="#i-search"/></svg></button>
+    <div class="find-box">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="find-in" type="text" placeholder="Find or add a place" autocomplete="off" aria-label="Find or add a place" aria-controls="find-res" aria-expanded="false">
+      <kbd>/</kbd>
+    </div>
+    <div class="find-res" id="find-res" role="listbox" hidden></div>
+  </div>
+
+  <div class="tools">
+    <button class="crt-btn" data-act="crt" id="crt-btn" aria-pressed="false" aria-label="CRT screen"><svg class="i"><use href="#i-crt"/></svg><small>CRT</small></button>
+    <button class="tt" data-act="theme" id="tt" aria-label="Switch theme">
+      <svg viewBox="0 0 72 32" aria-hidden="true">
+        <defs><clipPath id="tt-clip"><rect x="-40" y="0" width="88" height="32"/></clipPath></defs>
+        <circle class="tt-sun" cx="12" cy="9" r="3.6"/>
+        <circle class="tt-star" cx="9" cy="7" r=".9"/><circle class="tt-star" cx="21" cy="4.5" r=".8"/><circle class="tt-star" cx="30" cy="9" r=".7"/>
+        <path class="tt-hill" d="M38 27.5V17a13 13 0 0 1 26 0v10.5z"/>
+        <path class="tt-mouth" d="M47.5 27.5v-9a5.25 5.25 0 0 1 10.5 0v9z"/>
+        <ellipse class="tt-glow" cx="52.7" cy="23" rx="4" ry="2.4"/>
+        <g clip-path="url(#tt-clip)">
+          <g class="tt-train">
+            <path class="tt-body" d="M5 17.5a2.5 2.5 0 0 1 2.5-2.5H26c2.6 0 4.6 2.6 5 5.2l.6 4.3a1.6 1.6 0 0 1-1.6 1.8H7.5A2.5 2.5 0 0 1 5 23.8z"/>
+            <rect class="tt-win" x="8" y="17" width="4" height="3.2" rx=".8"/><rect class="tt-win" x="13.6" y="17" width="4" height="3.2" rx=".8"/><rect class="tt-win" x="19.2" y="17" width="4" height="3.2" rx=".8"/>
+            <path class="tt-win" d="M25 17h1.3c1.4 0 2.6 1.4 2.9 3.2H25z"/>
+            <rect class="tt-stripe" x="5" y="22.2" width="26" height="1.4"/>
+            <circle class="tt-lamp" cx="30.4" cy="24.4" r=".9"/>
+          </g>
+        </g>
+        <path class="tt-arch" d="M46 27.5V18.5a6.75 6.75 0 0 1 13.5 0v9"/>
+        <path class="tt-track" d="M1 27.8h70"/>
+        <path class="tt-sleeper" d="M4 26.3v3M11 26.3v3M18 26.3v3M25 26.3v3M32 26.3v3M39 26.3v3M66 26.3v3"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="band" id="band" aria-hidden="true"><div class="scenery"></div><div class="handles" id="handles"></div></div>
+
+<div class="stage" id="stage">
+  <section class="mapwrap" id="mapwrap" aria-label="Your metro map">
+    <svg id="map" role="application" aria-label="Your personal metro map of Delhi. Saved places are stations; each day is a line."></svg>
+    <div class="map-top">
+      <div class="chips" id="chips" role="group" aria-label="Show"></div>
+      <div class="morph" id="morph" role="group" aria-label="Drawing">
+        <span class="knob" id="knob"></span>
+        <button data-act="morph" data-m="schem" aria-pressed="true"><svg class="i"><use href="#i-diagram"/></svg><span class="lab">Diagram</span></button>
+        <button data-act="morph" data-m="geo" aria-pressed="false"><svg class="i"><use href="#i-map"/></svg><span class="lab">Map</span></button>
+      </div>
+    </div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="nomap" id="nomap" hidden></div>
+    <div class="zoom">
+      <button data-act="zoom" data-z="in" aria-label="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button>
+      <button data-act="zoom" data-z="out" aria-label="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button>
+      <button data-act="zoom" data-z="fit" aria-label="Fit the map"><svg class="i"><use href="#i-fit"/></svg></button>
+    </div>
+    <div class="newstn" id="newstn" hidden></div>
+    <div class="crt-fx" aria-hidden="true"></div>
+  </section>
+
+  <aside class="side" id="side" aria-label="Platform and stop details">
+    <button class="grip" data-act="sheet" aria-label="Open or close the line"></button>
+    <section class="rail" id="rail" aria-label="Platform"></section>
+    <section class="board" id="board" aria-label="Selected"></section>
+  </aside>
+
+  <section class="dock" id="dock" aria-label="The line in time">
+    <header class="dk-head" id="dk-head"></header>
+    <div class="strip" id="strip"><div class="tl" id="tl"></div></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"><span class="ind"></span><span id="toast-t"></span><button id="toast-undo" data-act="undo" hidden>Undo</button></div>
+<div id="vt-train" aria-hidden="true"></div>
+<script>
+'use strict';
+/* =========================================================================
+   Helpers
+   ========================================================================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const root = document.documentElement;
+const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const mobileMQ = matchMedia('(max-width: 760px)');
+const ic = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const toHM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function fmt(m, suffix) { m = Math.round(m); const h = Math.floor(m / 60) % 24, mm = ((m % 60) + 60) % 60; return (h % 12 || 12) + ':' + String(mm).padStart(2, '0') + (suffix ? (h >= 12 ? ' pm' : ' am') : ''); }
+function fmtS(m) { m = Math.round(m); const h = Math.floor(m / 60) % 24; return `${fmt(m)}<small>${h >= 12 ? 'pm' : 'am'}</small>`; }
+function dur(m) { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = e => e < .5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const f1 = n => Math.round(n * 10) / 10;
+const isMobile = () => mobileMQ.matches;
+const TODAY = '2026-12-10';
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fmtDate = iso => { const [, m, d] = iso.split('-').map(Number); return d + ' ' + MON[m - 1]; };
+const dowOf = iso => DOWS[new Date(iso + 'T12:00:00').getDay()];
+
+/* =========================================================================
+   Vocabulary
+   ========================================================================= */
+const LINE = {
+  yellow: { label: 'Yellow line', v: '--l-yellow', on: '#1A1806' },
+  blue:   { label: 'Blue line',   v: '--l-blue',   on: '#FFFFFF' },
+  red:    { label: 'Red line',    v: '--l-red',    on: '#FFFFFF' },
+  green:  { label: 'Green line',  v: '--l-green',  on: '#FFFFFF' },
+};
+const DAYK = {
+  fri: { dow: 'Friday',   short: 'Fri', hi: 'शुक्र', line: 'red',    order: 0 },
+  sat: { dow: 'Saturday', short: 'Sat', hi: 'शनि',  line: 'yellow', order: 1 },
+  sun: { dow: 'Sunday',   short: 'Sun', hi: 'रवि',  line: 'blue',   order: 2 },
+  mon: { dow: 'Monday',   short: 'Mon', hi: 'सोम',  line: 'green',  order: 3 },
+};
+const KIND = { event: 'Event', space: 'Space', workshop: 'Workshop', food: 'Food', other: 'Other' };
+const MODES = ['auto', 'walk', 'metro', 'road'];
+const MODE_NAME = { auto: 'Auto', walk: 'Walk', metro: 'Metro', road: 'Road' };
+const MODE_SUB = { auto: 'Auto-rickshaw', walk: 'On foot', metro: 'Delhi Metro', road: 'Cab or car' };
+const styleOf = d => `--c:var(${LINE[d.line].v});--on-c:${LINE[d.line].on}`;
+
+/* =========================================================================
+   Data: the demo fortnight. g = schematic grid cell [col,row], lab = preferred label side
+   ========================================================================= */
+const HOME = { id: 'home', name: 'Home', label: 'Home', place: 'Jor Bagh', hi: 'घर', lat: 28.5873, lng: 77.2122, g: [9, 7], lab: 'n' };
+const THINGS = {
+  lodhi:   { title: 'Morning walk, Lodhi Garden', kind: 'space', place: 'Lodhi Garden', hi: 'लोधी गार्डन', lat: 28.5931, lng: 77.2197, g: [11, 7], lab: 's', open: '06:00', close: '19:30', mins: 75, notes: 'Bring the film camera.' },
+  coffee:  { title: 'Breakfast at Khan Market', kind: 'food', place: 'Khan Market', hi: 'ख़ान मार्केट', lat: 28.6002, lng: 77.2270, g: [13, 6], lab: 's', open: '08:30', close: '23:00', mins: 60 },
+  photo:   { title: 'Street photography show', kind: 'space', place: 'Bikaner House', hi: 'बीकानेर हाउस', lat: 28.6105, lng: 77.2295, g: [16, 6], lab: 's', to: '2026-12-27', open: '11:00', close: '19:00', mins: 90 },
+  sunder:  { title: 'Sunder Nursery picnic', kind: 'space', place: 'Sunder Nursery', hi: 'सुंदर नर्सरी', lat: 28.5933, lng: 77.2440, g: [19, 7], lab: 'e', open: '07:00', close: '18:00', mins: 150 },
+  film:    { title: 'Restored classics: film night', kind: 'event', place: 'India Habitat Centre', hi: 'इंडिया हैबिटेट सेंटर', lat: 28.5893, lng: 77.2252, g: [14, 8], lab: 's', from: '2026-12-12', to: '2026-12-12', fixed: true, open: '19:00', close: '21:15', notes: 'Free, first come. Get there by 6:40.' },
+  walk:    { title: 'Mehrauli heritage walk', kind: 'event', place: 'Mehrauli Archaeological Park', label: 'Mehrauli', hi: 'महरौली', lat: 28.5195, lng: 77.1869, g: [2, 11], lab: 's', from: '2026-12-13', to: '2026-12-13', fixed: true, open: '08:00', close: '10:30' },
+  hkv:     { title: 'Lake and ruins, Hauz Khas', kind: 'space', place: 'Hauz Khas Deer Park', label: 'Hauz Khas', hi: 'हौज़ ख़ास', lat: 28.5535, lng: 77.1940, g: [6, 9], lab: 'n', open: '05:00', close: '19:00', mins: 60 },
+  knma:    { title: 'New show at KNMA', kind: 'space', place: 'Kiran Nadar Museum of Art, Saket', label: 'KNMA, Saket', hi: 'केएनएमए, साकेत', lat: 28.5286, lng: 77.2195, g: [8, 11], lab: 'e', open: '10:30', close: '18:30', mins: 90 },
+  mic:     { title: 'Poetry open mic', kind: 'event', place: 'Shahpur Jat', hi: 'शाहपुर जट', lat: 28.5495, lng: 77.2170, g: [12, 10], lab: 'n', from: '2026-12-18', to: '2026-12-18', fixed: true, open: '19:30', close: '22:00' },
+  pottery: { title: 'Wheel pottery for beginners', kind: 'workshop', place: 'Studio in Shahpur Jat', label: 'Pottery studio', hi: 'पॉटरी स्टूडियो', lat: 28.5489, lng: 77.2162, g: [13, 10], lab: 'e', from: '2026-12-19', to: '2026-12-19', fixed: true, open: '11:00', close: '14:00', notes: 'Pay on the day. Wear old clothes.' },
+  haat:    { title: 'Dilli Haat crafts', kind: 'space', place: 'Dilli Haat, INA', label: 'Dilli Haat', hi: 'दिल्ली हाट', lat: 28.5733, lng: 77.2088, g: [8, 9], lab: 'e', open: '10:30', close: '22:00', mins: 120 },
+  triveni: { title: 'Group show at Triveni', kind: 'space', place: 'Triveni Kala Sangam', hi: 'त्रिवेणी कला संगम', lat: 28.6247, lng: 77.2340, g: [16, 2], lab: 'n', to: '2027-01-03', open: '10:00', close: '20:00', mins: 75 },
+  zine:    { title: 'Zine-making workshop', kind: 'workshop', place: null, from: '2026-12-20', to: '2026-12-20', fixed: true, open: '15:00', close: '18:00', notes: 'Venue sent after RSVP.' },
+  paranthe:{ title: 'Paranthe in Chandni Chowk', kind: 'food', place: 'Paranthe Wali Gali', hi: 'परांठे वाली गली', lat: 28.6562, lng: 77.2300, g: [13, 0], lab: 'e', mins: 60 },
+  jazz:    { title: 'A rooftop jazz night', kind: 'other', rumour: true, place: null },
+  missed:  { title: 'Textile fair', kind: 'space', place: 'Pragati Maidan', hi: 'प्रगति मैदान', lat: 28.6185, lng: 77.2433, g: [21, 3], lab: 'e', from: '2026-11-20', to: '2026-12-07' },
+  baoli:   { title: 'Agrasen ki Baoli', kind: 'space', place: 'Hailey Road', label: 'Agrasen ki Baoli', hi: 'अग्रसेन की बावली', lat: 28.6264, lng: 77.2246, g: [11, 2], lab: 'w', visited: '2026-12-03' },
+};
+const lbl = T => T.label || T.place || T.title;
+const hasPlace = T => T && T.lat != null;
+const isMissed = T => !!(T.to && T.to < TODAY);
+
+function D(key, iso, o = {}) {
+  return { id: key + '-' + iso, key, iso, line: DAYK[key].line, name: o.name || '', leave: o.leave || '10:00',
+    stops: (o.stops || []).map(([t, mode]) => ({ t, mode })), branch: o.branch || null };
+}
+const WEEKENDS = [
+  { label: 'This weekend', range: '12–13 Dec', can: { fri: '2026-12-11', mon: '2026-12-14' }, days: [
+    D('sat', '2026-12-12', { name: 'gardens & a film', leave: '07:30',
+      stops: [['lodhi', 'walk'], ['coffee', 'walk'], ['photo', 'auto'], ['sunder', 'auto'], ['film', 'auto']],
+      branch: { from: 'coffee', to: 'sunder', stops: [{ t: 'triveni', mode: 'auto' }], rejoinMode: 'auto' } }),
+    D('sun', '2026-12-13', { name: 'south side', leave: '07:30', stops: [['walk', 'metro'], ['hkv', 'auto'], ['knma', 'auto']] }),
+  ] },
+  { label: 'Next weekend', range: '18–20 Dec', can: { mon: '2026-12-21' }, days: [
+    D('fri', '2026-12-18', { name: 'poetry night', leave: '18:45', stops: [['mic', 'auto']] }),
+    D('sat', '2026-12-19', { leave: '10:15', stops: [['pottery', 'auto'], ['haat', 'auto']] }),
+    D('sun', '2026-12-20'),
+  ] },
+  { label: 'In 2 weeks', range: '26–27 Dec', can: { fri: '2026-12-25', mon: '2026-12-28' }, days: [D('sat', '2026-12-26'), D('sun', '2026-12-27')] },
+];
+const sortDays = wk => wk.days.sort((a, b) => DAYK[a.key].order - DAYK[b.key].order);
+
+// Curated road and walking paths (lat,lng) for the demo legs; others are estimated
+const CURATED = {
+  'lodhi>coffee':  [[28.5931,77.2197],[28.5950,77.2224],[28.5978,77.2236],[28.5992,77.2262],[28.6002,77.2270]],
+  'coffee>photo':  [[28.6002,77.2270],[28.6024,77.2258],[28.6050,77.2246],[28.6074,77.2268],[28.6090,77.2290],[28.6105,77.2295]],
+  'photo>sunder':  [[28.6105,77.2295],[28.6098,77.2318],[28.6076,77.2348],[28.6032,77.2392],[28.5984,77.2421],[28.5950,77.2433],[28.5933,77.2440]],
+  'sunder>film':   [[28.5933,77.2440],[28.5906,77.2412],[28.5890,77.2352],[28.5890,77.2292],[28.5893,77.2252]],
+  'hkv>knma':      [[28.5535,77.1940],[28.5506,77.1990],[28.5452,77.2036],[28.5380,77.2052],[28.5302,77.2058],[28.5292,77.2120],[28.5286,77.2195]],
+  'coffee>triveni':[[28.6002,77.2270],[28.6060,77.2290],[28.6128,77.2300],[28.6198,77.2322],[28.6247,77.2340]],
+  'home>lodhi':    [[28.5873,77.2122],[28.5890,77.2150],[28.5912,77.2170],[28.5931,77.2197]],
+};
+// Route hints for the schematic: 's' = straight run first, 'd' = diagonal first
+const HINT = { 'photo>sunder': 's', 'home>walk': 's', 'lodhi>coffee': 'd' };
+
+// Gazetteer for search: places you might type
+const GAZ = [
+  ["Humayun's Tomb", 28.5933, 77.2507], ['India Gate', 28.6129, 77.2295], ['Purana Qila', 28.6096, 77.2437], ['Nizamuddin Dargah', 28.5913, 77.2425],
+  ['Qutub Minar', 28.5245, 77.1855], ['Lodhi Art District', 28.5838, 77.2232], ['Lado Sarai', 28.5276, 77.1960], ['Majnu ka Tilla', 28.7006, 77.2275],
+  ['Connaught Place', 28.6315, 77.2167], ['Jama Masjid', 28.6507, 77.2334], ['Mandi House', 28.6259, 77.2341], ['Select Citywalk', 28.5286, 77.2190],
+  ['Champa Gali', 28.5216, 77.1960], ['Sundar Nagar', 28.6026, 77.2427], ['Nehru Park', 28.5866, 77.1906], ['Hauz Khas Village', 28.5536, 77.1943],
+  ['Dhan Mill', 28.5079, 77.1739], ['Bengali Market', 28.6292, 77.2333], ['Dariba Kalan', 28.6553, 77.2322], ['Mehrauli Archaeological Park', 28.5195, 77.1869],
+].map(([name, lat, lng]) => ({ name, lat, lng }));
+
+// Base map: illustrative Delhi (from poster C)
+const CITY = {
+  river: [[28.76,77.222],[28.70,77.229],[28.672,77.238],[28.650,77.250],[28.625,77.258],[28.600,77.263],[28.578,77.272],[28.552,77.289],[28.522,77.304],[28.47,77.322]],
+  parks: [
+    [[28.5962,77.2168],[28.5966,77.2226],[28.5906,77.2229],[28.5900,77.2170]],
+    [[28.5962,77.2420],[28.5958,77.2466],[28.5906,77.2470],[28.5910,77.2421]],
+    [[28.6141,77.2122],[28.6141,77.2300],[28.6118,77.2300],[28.6118,77.2122]],
+    [[28.6420,77.1700],[28.6330,77.1860],[28.6120,77.1820],[28.5960,77.1660],[28.6000,77.1500],[28.6250,77.1550]],
+    [[28.5350,77.1600],[28.5385,77.1780],[28.5205,77.1900],[28.5120,77.1750],[28.5180,77.1600]],
+    [[28.5602,77.1958],[28.5588,77.2010],[28.5540,77.2002],[28.5545,77.1950]],
+    [[28.5238,77.1838],[28.5232,77.1902],[28.5168,77.1906],[28.5168,77.1850]],
+    [[28.5992,77.1888],[28.5986,77.1952],[28.5920,77.1952],[28.5928,77.1888]],
+    [[28.6575,77.2380],[28.6590,77.2440],[28.6530,77.2450],[28.6520,77.2400]],
+  ],
+  ring: [[28.672,77.236],[28.664,77.205],[28.646,77.166],[28.612,77.150],[28.578,77.158],[28.560,77.178],[28.566,77.212],[28.570,77.242],[28.586,77.257],[28.618,77.257],[28.648,77.247],[28.672,77.236]],
+  roads: [
+    [[28.5900,77.2130],[28.5700,77.2085],[28.5550,77.2060],[28.5300,77.2058],[28.5130,77.1890]],
+    [[28.5900,77.2130],[28.5893,77.2253],[28.5888,77.2350],[28.5905,77.2440]],
+    [[28.6300,77.2420],[28.6050,77.2422],[28.5900,77.2460],[28.5700,77.2560],[28.5450,77.2800]],
+    [[28.6143,77.1995],[28.6129,77.2295]],
+    [[28.6300,77.2190],[28.6130,77.2190],[28.6060,77.2230],[28.6003,77.2270]],
+    [[28.5500,77.1400],[28.5300,77.2000],[28.5350,77.2500],[28.5600,77.2700]],
+    [[28.5130,77.1890],[28.5200,77.2150],[28.5286,77.2190],[28.5300,77.2400]],
+    [[28.5900,77.1600],[28.5600,77.1300],[28.5200,77.1000]],
+    [[28.6300,77.2420],[28.6500,77.2400],[28.6650,77.2330]],
+    [[28.6562,77.2200],[28.6562,77.2400]],
+    [[28.6328,77.2197],[28.6440,77.1888],[28.6550,77.1500]],
+  ],
+  areas: [
+    ['Old Delhi', 28.6525, 77.2205], ['Connaught Place', 28.6365, 77.2120], ['Lutyens’ Delhi', 28.6050, 77.2040],
+    ['Chanakyapuri', 28.5985, 77.1800], ['Nizamuddin', 28.5870, 77.2510], ['Mehrauli', 28.5120, 77.1720],
+    ['Saket', 28.5215, 77.2130], ['Greater Kailash', 28.5360, 77.2420], ['Green Park', 28.5600, 77.2150], ['Delhi Ridge', 28.6200, 77.1650],
+  ],
+};
+
+/* =========================================================================
+   Delhi Metro: the real network (approximate station positions)
+   ========================================================================= */
+const MLINE = {
+  yellow: { n: 'Yellow', c: '#E2B100' }, blue: { n: 'Blue', c: '#2F6FD6' }, violet: { n: 'Violet', c: '#8B5CC7' },
+  magenta: { n: 'Magenta', c: '#C0307F' }, pink: { n: 'Pink', c: '#E08AB0' }, orange: { n: 'Airport', c: '#E2802A' }, red: { n: 'Red', c: '#D63A2A' },
+};
+const MET_RAW = {
+  yellow: 'Samaypur Badli,28.7445,77.1383;Jahangirpuri,28.7259,77.1626;Azadpur,28.7073,77.1802;Model Town,28.7029,77.1939;GTB Nagar,28.6976,77.2069;Vishwavidyalaya,28.6950,77.2149;Civil Lines,28.6769,77.2250;Kashmere Gate,28.6675,77.2280;Chandni Chowk,28.6580,77.2301;Chawri Bazar,28.6493,77.2263;New Delhi,28.6430,77.2221;Rajiv Chowk,28.6328,77.2197;Patel Chowk,28.6229,77.2140;Central Secretariat,28.6150,77.2118;Udyog Bhawan,28.6113,77.2113;Lok Kalyan Marg,28.5975,77.2106;Jor Bagh,28.5873,77.2122;INA,28.5753,77.2095;AIIMS,28.5683,77.2079;Green Park,28.5590,77.2066;Hauz Khas,28.5434,77.2066;Malviya Nagar,28.5285,77.2056;Saket,28.5206,77.2014;Qutub Minar,28.5130,77.1862;Chhatarpur,28.5068,77.1748;Sultanpur,28.4993,77.1612;Ghitorni,28.4940,77.1490;Arjan Garh,28.4807,77.1257;Guru Dronacharya,28.4822,77.1023;Sikanderpur,28.4813,77.0930;MG Road,28.4795,77.0800;IFFCO Chowk,28.4722,77.0723',
+  blue: 'Dwarka Sector 21,28.5523,77.0583;Dwarka Sector 10,28.5810,77.0570;Dwarka,28.6155,77.0225;Dwarka Mor,28.6193,77.0329;Uttam Nagar East,28.6250,77.0650;Janakpuri West,28.6296,77.0779;Tilak Nagar,28.6366,77.0966;Rajouri Garden,28.6490,77.1227;Ramesh Nagar,28.6527,77.1315;Moti Nagar,28.6578,77.1426;Kirti Nagar,28.6555,77.1506;Shadipur,28.6516,77.1582;Patel Nagar,28.6448,77.1690;Rajendra Place,28.6425,77.1781;Karol Bagh,28.6440,77.1888;Jhandewalan,28.6442,77.1999;RK Ashram Marg,28.6390,77.2085;Rajiv Chowk,28.6328,77.2197;Barakhamba Road,28.6298,77.2244;Mandi House,28.6259,77.2341;Supreme Court,28.6234,77.2420;Indraprastha,28.6205,77.2497;Yamuna Bank,28.6234,77.2680;Akshardham,28.6185,77.2792;Mayur Vihar 1,28.6045,77.2894;Mayur Vihar Ext,28.5944,77.2944;New Ashok Nagar,28.5893,77.3016;Noida Sector 15,28.5848,77.3115;Noida Sector 16,28.5784,77.3176;Botanical Garden,28.5641,77.3343',
+  violet: 'Kashmere Gate,28.6675,77.2280;Lal Qila,28.6566,77.2366;Jama Masjid,28.6505,77.2378;Delhi Gate,28.6392,77.2405;ITO,28.6276,77.2410;Mandi House,28.6259,77.2341;Janpath,28.6250,77.2190;Central Secretariat,28.6150,77.2118;Khan Market,28.6029,77.2283;JLN Stadium,28.5904,77.2337;Jangpura,28.5841,77.2381;Lajpat Nagar,28.5704,77.2368;Moolchand,28.5642,77.2342;Kailash Colony,28.5550,77.2420;Nehru Place,28.5512,77.2519;Kalkaji Mandir,28.5490,77.2590;Govind Puri,28.5440,77.2645;Okhla,28.5430,77.2750;Jasola Apollo,28.5385,77.2830;Sarita Vihar,28.5287,77.2885;Mohan Estate,28.5200,77.2990;Badarpur,28.4930,77.3030',
+  magenta: 'Janakpuri West,28.6296,77.0779;Dabri Mor,28.6150,77.0850;Dashrath Puri,28.6040,77.0890;Palam,28.5900,77.0860;Terminal 1,28.5650,77.1130;Shankar Vihar,28.5600,77.1400;Vasant Vihar,28.5579,77.1620;Munirka,28.5576,77.1740;RK Puram,28.5490,77.1840;IIT,28.5456,77.1950;Hauz Khas,28.5434,77.2066;Panchsheel Park,28.5420,77.2190;Chirag Delhi,28.5380,77.2250;Greater Kailash,28.5430,77.2390;Nehru Enclave,28.5450,77.2510;Kalkaji Mandir,28.5490,77.2590;Okhla NSIC,28.5550,77.2800;Sukhdev Vihar,28.5580,77.2900;Jamia,28.5620,77.2960;Okhla Vihar,28.5650,77.3050;Jasola Vihar,28.5530,77.3110;Kalindi Kunj,28.5450,77.3200;Botanical Garden,28.5641,77.3343',
+  pink: 'Netaji Subhash Place,28.6955,77.1525;Shakurpur,28.6860,77.1500;Punjabi Bagh West,28.6730,77.1330;ESI,28.6600,77.1280;Rajouri Garden,28.6490,77.1227;Mayapuri,28.6370,77.1290;Naraina Vihar,28.6260,77.1370;Delhi Cantt,28.6030,77.1440;South Campus,28.5890,77.1650;Moti Bagh,28.5790,77.1800;Bhikaji Cama Place,28.5700,77.1870;Sarojini Nagar,28.5720,77.1990;INA,28.5753,77.2095;South Extension,28.5690,77.2200;Lajpat Nagar,28.5704,77.2368;Vinobapuri,28.5760,77.2470;Ashram,28.5800,77.2560;Sarai Kale Khan,28.5890,77.2580;Mayur Vihar 1,28.6045,77.2894;Trilokpuri,28.6150,77.3050;East Vinod Nagar,28.6290,77.3020;Anand Vihar,28.6460,77.3160',
+  orange: 'New Delhi,28.6430,77.2221;Shivaji Stadium,28.6290,77.2120;Dhaula Kuan,28.5918,77.1615;Aerocity,28.5487,77.1210;Airport,28.5562,77.0870;Dwarka Sector 21,28.5523,77.0583',
+  red: 'Rithala,28.7208,77.1071;Rohini West,28.7151,77.1153;Pitampura,28.7031,77.1324;Netaji Subhash Place,28.6955,77.1525;Inderlok,28.6735,77.1700;Shastri Nagar,28.6700,77.1820;Pratap Nagar,28.6667,77.1990;Pul Bangash,28.6660,77.2090;Tis Hazari,28.6672,77.2160;Kashmere Gate,28.6675,77.2280;Shastri Park,28.6680,77.2500;Seelampur,28.6700,77.2670;Welcome,28.6720,77.2780;Shahdara,28.6730,77.2890;Dilshad Garden,28.6760,77.3210',
+};
+const MET = {}, MNODES = [], MBYNAME = new Map(), MSTN = new Map();
+const HOP = 2.3, CHANGE = 6, ENTRY = 3, WAIT = 4, EXIT = 2;
+for (const [k, s] of Object.entries(MET_RAW)) {
+  const st = s.split(';').map(x => { const [n, a, b] = x.split(','); return { n, lat: +a, lng: +b }; });
+  MET[k] = { st, ids: [] };
+  st.forEach((S, i) => {
+    const id = MNODES.length;
+    MNODES.push({ line: k, i, n: S.n, lat: S.lat, lng: S.lng, adj: [] });
+    MET[k].ids.push(id);
+    if (!MBYNAME.has(S.n)) MBYNAME.set(S.n, []);
+    MBYNAME.get(S.n).push(id);
+    if (!MSTN.has(S.n)) MSTN.set(S.n, S);
+  });
+  MET[k].ids.forEach((id, i, a) => { if (i) { MNODES[id].adj.push([a[i - 1], HOP]); MNODES[a[i - 1]].adj.push([id, HOP]); } });
+}
+for (const ids of MBYNAME.values()) for (const a of ids) for (const b of ids) if (a !== b) MNODES[a].adj.push([b, CHANGE]);
+const XNAMES = new Set([...MBYNAME].filter(([, ids]) => ids.length > 1).map(([n]) => n));
+
+function hav(a, b) {
+  const R = 6371, r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+const walkMin = km => km * 16.25;
+function metroRoute(A, B) {
+  const near = P => [...MSTN.values()].map(s => ({ s, km: hav(P, s) })).filter(o => o.km <= 2.0).sort((a, b) => a.km - b.km).slice(0, 4);
+  const na = near(A), nb = near(B);
+  if (!na.length || !nb.length) return null;
+  const N = MNODES.length, D = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+  na.forEach(o => MBYNAME.get(o.s.n).forEach(id => { D[id] = Math.min(D[id], walkMin(o.km) + ENTRY + WAIT); }));
+  for (;;) {
+    let u = -1, best = Infinity;
+    for (let i = 0; i < N; i++) if (!done[i] && D[i] < best) { best = D[i]; u = i; }
+    if (u < 0) break;
+    done[u] = 1;
+    for (const [v, w] of MNODES[u].adj) if (D[u] + w < D[v]) { D[v] = D[u] + w; prev[v] = u; }
+  }
+  let bestT = Infinity, end = -1, eg = null;
+  nb.forEach(o => MBYNAME.get(o.s.n).forEach(id => { const t = D[id] + walkMin(o.km) + EXIT; if (t < bestT) { bestT = t; end = id; eg = o; } }));
+  if (end < 0) return null;
+  const path = [];
+  for (let u = end; u >= 0; u = prev[u]) path.unshift(u);
+  const segs = [];
+  path.forEach(id => {
+    const nd = MNODES[id], last = segs[segs.length - 1];
+    if (!last || last.line !== nd.line) segs.push({ line: nd.line, from: nd.n, to: nd.n, hops: 0 });
+    else { last.to = nd.n; last.hops++; }
+  });
+  const real = segs.filter(s => s.hops > 0);
+  if (!real.length) return null;
+  const geo = [[A.lat, A.lng]];
+  path.forEach(id => { const nd = MNODES[id], l = geo[geo.length - 1]; if (l[0] !== nd.lat || l[1] !== nd.lng) geo.push([nd.lat, nd.lng]); });
+  geo.push([B.lat, B.lng]);
+  const mins = Math.round(bestT);
+  const lines = real.map(s => MLINE[s.line].n).join(' → ');
+  const changes = real.length - 1;
+  const text = `${lines} · ${real[0].from} → ${real[real.length - 1].to} · ${changes ? changes + ' change' + (changes > 1 ? 's' : '') : 'no change'} · ${mins} min`;
+  return { mins, segs: real, changes, access: { n: real[0].from, km: hav(A, MSTN.get(real[0].from)) }, egress: { n: real[real.length - 1].to, km: eg.km }, geo, text };
+}
+
+/* =========================================================================
+   Legs: the arithmetic for every pair, per mode
+   ========================================================================= */
+const legCache = new Map();
+function legInfo(A, B) {
+  const key = `${A.lat},${A.lng}>${B.lat},${B.lng}`;
+  if (legCache.has(key)) return legCache.get(key);
+  const km = hav(A, B);
+  const o = { km, walk: { mins: Math.max(2, Math.round(walkMin(km))) }, auto: { mins: Math.round(4 + km * 4.05) }, road: { mins: Math.round(7 + km * 3.4) }, metro: metroRoute(A, B) };
+  legCache.set(key, o);
+  return o;
+}
+const defaultMode = (A, B) => (hasPlace(A) && hasPlace(B) && hav(A, B) < 1.3) ? 'walk' : 'auto';
+const legMins = (info, mode) => (info[mode] || info.auto).mins;
+const idOf = P => P === HOME ? 'home' : Object.keys(THINGS).find(k => THINGS[k] === P);
+
+/* =========================================================================
+   Schedule: arrival, start, leave, gaps, clashes. Nothing else.
+   ========================================================================= */
+function stepStop(prev, s, t, day, kind) {
+  const T = THINGS[s.t], info = legInfo(prev, T);
+  const mode = (s.mode === 'metro' && !info.metro) ? 'auto' : (s.mode || 'auto');
+  const lm = legMins(info, mode);
+  const leg = { kind, toId: s.t, from: prev, to: T, mode, mins: lm, info, start: t, end: t + lm, late: 0 };
+  const arrive = t + lm;
+  let start = arrive, late = 0, wait = 0;
+  if (T.fixed) { start = toMin(T.open); if (arrive > start) late = arrive - start; else wait = start - arrive; }
+  else if (T.open && arrive < toMin(T.open)) { wait = toMin(T.open) - arrive; start = toMin(T.open); }
+  const stay = T.fixed ? toMin(T.close) - toMin(T.open) : (s.mins ?? T.mins ?? 60);
+  const end = T.fixed ? toMin(T.close) : start + stay;
+  const warns = [];
+  if (late) warns.push(`${late} min late for the ${fmt(start, true)} start`);
+  if (!T.fixed && T.close && end > toMin(T.close)) warns.push(`Closes at ${fmt(toMin(T.close), true)}; you would leave at ${fmt(end, true)}`);
+  if (T.from && T.from === T.to && day.iso !== T.from) warns.push(`Only on ${dowOf(T.from)} ${fmtDate(T.from)}`);
+  else if (T.to && day.iso > T.to) warns.push(`Ended ${fmtDate(T.to)}`);
+  else if (T.from && day.iso < T.from) warns.push(`Starts ${fmtDate(T.from)}`);
+  leg.late = late;
+  return { leg, stop: { t: s.t, s, T, arrive, start, end, late, wait, stay, warns, fixed: !!T.fixed }, t: end };
+}
+function schedule(day) {
+  const out = { stops: [], legs: [], start: toMin(day.leave), end: toMin(day.leave), branch: null };
+  let t = toMin(day.leave), prev = HOME;
+  day.stops.forEach((s, i) => {
+    const r = stepStop(prev, s, t, day, 'm');
+    r.stop.i = i; r.leg.i = i;
+    out.legs.push(r.leg); out.stops.push(r.stop);
+    t = r.t; prev = r.stop.T;
+  });
+  out.end = t;
+  const b = day.branch;
+  if (b && b.stops.length) {
+    const fi = day.stops.findIndex(s => s.t === b.from);
+    if (fi >= 0) {
+      let bt = out.stops[fi].end, bp = THINGS[b.from];
+      const bs = [], bl = [];
+      b.stops.forEach((s, j) => { const r = stepStop(bp, s, bt, day, 'b'); r.stop.j = j; bl.push(r.leg); bs.push(r.stop); bt = r.t; bp = r.stop.T; });
+      let rejoin = null;
+      const ri = b.to ? day.stops.findIndex(s => s.t === b.to) : -1;
+      if (ri > fi) {
+        const R = THINGS[b.to], info = legInfo(bp, R);
+        const mode = (b.rejoinMode === 'metro' && !info.metro) ? 'auto' : (b.rejoinMode || 'auto');
+        const lm = legMins(info, mode);
+        bl.push({ kind: 'r', toId: b.to, from: bp, to: R, mode, mins: lm, info, start: bt, end: bt + lm, late: 0 });
+        rejoin = { tid: b.to, arrive: bt + lm, mainArrive: out.stops[ri].arrive };
+        bt += lm;
+      }
+      out.branch = { forkEnd: out.stops[fi].end, fork: b.from, stops: bs, legs: bl, rejoin, end: bt };
+    }
+  }
+  return out;
+}
+function dayStats(sc) {
+  let moving = 0, free = 0, warn = 0;
+  sc.legs.forEach(l => moving += l.mins);
+  sc.stops.forEach(s => { free += s.wait; if (s.warns.length) warn++; });
+  return { moving, free, warn };
+}
+
+/* =========================================================================
+   Where things are
+   ========================================================================= */
+const curWk = () => WEEKENDS[state.wk];
+function dayById(id) { for (const w of WEEKENDS) for (const d of w.days) if (d.id === id) return d; return null; }
+function wkOfDay(id) { return WEEKENDS.findIndex(w => w.days.some(d => d.id === id)); }
+function activeDay() { const f = state.filter; return (f === 'all' || f === 'platform') ? null : dayById(f); }
+function visibleIds() { const f = state.filter; if (f === 'platform') return new Set(); if (f === 'all') return new Set(curWk().days.map(d => d.id)); return new Set([f]); }
+function locate(tid, override) {
+  for (let w = 0; w < WEEKENDS.length; w++) for (const d0 of WEEKENDS[w].days) {
+    const d = override && override.id === d0.id ? override : d0;
+    const i = d.stops.findIndex(s => s.t === tid);
+    if (i >= 0) return { w, day: d, kind: 'main', i };
+    if (d.branch && d.branch.stops.some(s => s.t === tid)) return { w, day: d, kind: 'branch', i: d.branch.stops.findIndex(s => s.t === tid) };
+  }
+  return null;
+}
+function available(T, iso) { return (!T.from || iso >= T.from) && (!T.to || iso <= T.to); }
+function whenText(T) {
+  if (T.visited) return `Punched ${fmtDate(T.visited)}`;
+  if (isMissed(T)) return `Ended ${fmtDate(T.to)}`;
+  if (T.from && T.from === T.to) return `${dowOf(T.from)} ${fmtDate(T.from)}${T.open ? ', ' + fmt(toMin(T.open), true) : ''}`;
+  if (T.to) return `Till ${fmtDate(T.to)}`;
+  if (T.from) return `From ${fmtDate(T.from)}`;
+  if (T.rumour) return 'Someone said · no date yet';
+  return 'Any day';
+}
+function platformGroups(wk) {
+  const isos = wk.days.map(d => d.iso);
+  const g = { works: [], later: [], whenever: [], missed: [], punched: [] };
+  for (const [id, T] of Object.entries(THINGS)) {
+    const loc = locate(id);
+    if (loc && loc.kind === 'main') continue;
+    if (T.visited) g.punched.push(id);
+    else if (isMissed(T)) g.missed.push(id);
+    else if (!T.from && !T.to) g.whenever.push(id);
+    else if (isos.some(iso => available(T, iso))) g.works.push(id);
+    else g.later.push(id);
+  }
+  return g;
+}
+const waitingCount = () => { const g = platformGroups(curWk()); return g.works.length + g.later.length + g.whenever.length; };
+
+/* =========================================================================
+   State
+   ========================================================================= */
+const state = {
+  wk: 0, filter: 'sat-2026-12-12', mode: 'schem', sel: null, insertAt: null, branchDraft: null,
+  drag: null, drop: null, newStn: null, signHi: false, fresh: null, freshT: 0,
+};
+
+/* =========================================================================
+   Geometry: geography (km), the schematic grid (cells), and the warp between
+   ========================================================================= */
+const KX = 97.7, KY = 110.6, LNG0 = 77.21, LAT0 = 28.6;
+const geoXY = (lat, lng) => [(lng - LNG0) * KX, -(lat - LAT0) * KY];
+const geoInv = (x, y) => [LAT0 - y / KY, LNG0 + x / KX];
+const gOf = P => geoXY(P.lat, P.lng);
+
+function det3(m) { return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]); }
+function solve3(M, v) { const Dt = det3(M); return [0, 1, 2].map(c => det3(M.map((row, r) => row.map((x, k) => k === c ? v[r] : x))) / Dt); }
+let WARP = null;
+function buildWarp() {
+  const A = [HOME, ...Object.values(THINGS)].filter(P => P.g && hasPlace(P)).map(P => { const [x, y] = gOf(P); return { x, y, gx: P.g[0], gy: P.g[1] }; });
+  const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], vx = [0, 0, 0], vy = [0, 0, 0];
+  A.forEach(a => { const r = [a.x, a.y, 1]; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) M[i][j] += r[i] * r[j]; vx[i] += r[i] * a.gx; vy[i] += r[i] * a.gy; } });
+  const cx = solve3(M, vx), cy = solve3(M, vy);
+  const aff = (x, y) => [cx[0] * x + cx[1] * y + cx[2], cy[0] * x + cy[1] * y + cy[2]];
+  WARP = { aff, cx, cy, res: A.map(a => { const p = aff(a.x, a.y); return { x: a.x, y: a.y, dx: a.gx - p[0], dy: a.gy - p[1] }; }) };
+}
+function warp(x, y) {
+  const p = WARP.aff(x, y);
+  let sw = .12, sx = 0, sy = 0;
+  WARP.res.forEach(r => { const w = Math.exp(-((x - r.x) ** 2 + (y - r.y) ** 2) / 1.4); sw += w; sx += w * r.dx; sy += w * r.dy; });
+  return [p[0] + sx / sw, p[1] + sy / sw];
+}
+function unwarp(gx, gy) {
+  const [a, b, c] = WARP.cx, [d, e, f] = WARP.cy, dt = a * e - b * d;
+  const inv = (u, v) => [(e * (u - c) - b * (v - f)) / dt, (-d * (u - c) + a * (v - f)) / dt];
+  let p = inv(gx, gy);
+  for (let k = 0; k < 8; k++) { const w = warp(p[0], p[1]), af = WARP.aff(p[0], p[1]); p = inv(gx - (w[0] - af[0]), gy - (w[1] - af[1])); }
+  return p;
+}
+
+/* octilinear routing: 0, 45 and 90 degrees only */
+function octiCands(a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], ax = Math.abs(dx), ay = Math.abs(dy);
+  if (ax < 1e-6 || ay < 1e-6 || Math.abs(ax - ay) < 1e-6) return [[a, b]];
+  const d = Math.min(ax, ay), sx = Math.sign(dx), sy = Math.sign(dy);
+  return [[a, [a[0] + sx * d, a[1] + sy * d], b], [a, [b[0] - sx * d, b[1] - sy * d], b]];
+}
+function samplePoly(p, step) {
+  const out = [];
+  for (let i = 1; i < p.length; i++) { const L = dist(p[i - 1], p[i]), n = Math.max(1, Math.round(L / step)); for (let k = 0; k <= n; k++) out.push([lerp(p[i - 1][0], p[i][0], k / n), lerp(p[i - 1][1], p[i][1], k / n)]); }
+  return out;
+}
+function octiRoute(a, b, avoid, used, hint) {
+  const c = octiCands(a, b);
+  if (c.length === 1) return c[0];
+  if (hint === 'd') return c[0];
+  if (hint === 's') return c[1];
+  const score = p => { let s = 0; samplePoly(p, .25).forEach(q => { if (dist(q, a) < .45 || dist(q, b) < .45) return; if (avoid.some(v => dist(q, v) < .8)) s += 10; if (used.some(u => dist(q, u) < .3)) s += 3; }); return s; };
+  return score(c[1]) < score(c[0]) ? c[1] : c[0];
+}
+function roundPts(pts, r, steps = 6) {
+  if (pts.length < 3) return pts.slice();
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], d1 = dist(p0, p1), d2 = dist(p1, p2);
+    if (d1 < 1e-6 || d2 < 1e-6) continue;
+    const rr = Math.min(r, d1 / 2, d2 / 2);
+    const a = [p1[0] + (p0[0] - p1[0]) * rr / d1, p1[1] + (p0[1] - p1[1]) * rr / d1], b = [p1[0] + (p2[0] - p1[0]) * rr / d2, p1[1] + (p2[1] - p1[1]) * rr / d2];
+    for (let k = 0; k <= steps; k++) { const t = k / steps, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * p1[0] + t * t * b[0], u * u * a[1] + 2 * u * t * p1[1] + t * t * b[1]]); }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+function resample(pts, n) {
+  const L = [0];
+  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i - 1], pts[i]));
+  const tot = L[L.length - 1];
+  if (!tot) return Array.from({ length: n }, () => pts[0].slice());
+  const out = []; let j = 0;
+  for (let k = 0; k < n; k++) {
+    const s = tot * k / (n - 1);
+    while (j < pts.length - 2 && L[j + 1] < s) j++;
+    const seg = (L[j + 1] - L[j]) || 1, t = clamp((s - L[j]) / seg, 0, 1);
+    out.push([lerp(pts[j][0], pts[j + 1][0], t), lerp(pts[j][1], pts[j + 1][1], t)]);
+  }
+  return out;
+}
+function distToPoly(p, pts) {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    const t = L2 ? clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2, 0, 1) : 0;
+    best = Math.min(best, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
+  }
+  return best;
+}
+const N_PTS = 36;
+const geoPathCache = new Map();
+function geoLegPts(A, B, mode, info) {
+  const key = `${A.lat},${A.lng}>${B.lat},${B.lng}:${mode}`;
+  if (geoPathCache.has(key)) return geoPathCache.get(key);
+  let ll;
+  const ia = idOf(A), ib = idOf(B);
+  if (mode === 'metro' && info.metro) ll = info.metro.geo;
+  else if (CURATED[ia + '>' + ib]) ll = CURATED[ia + '>' + ib];
+  else if (CURATED[ib + '>' + ia]) ll = CURATED[ib + '>' + ia].slice().reverse();
+  else { const dl = B.lat - A.lat, dg = B.lng - A.lng; ll = [[A.lat, A.lng], [(A.lat + B.lat) / 2 - dg * .12, (A.lng + B.lng) / 2 + dl * .12], [B.lat, B.lng]]; }
+  ll = ll.slice(); ll[0] = [A.lat, A.lng]; ll[ll.length - 1] = [B.lat, B.lng];
+  const pts = resample(roundPts(ll.map(p => geoXY(p[0], p[1])), .12, 4), N_PTS);
+  geoPathCache.set(key, pts);
+  return pts;
+}
+
+/* The faint real network, in both drawings */
+let UL = [], RIVER = [];
+function buildUnderlay() {
+  UL = Object.entries(MET).map(([k, L]) => {
+    const pts = [];
+    let pS = null, pG = null;
+    L.st.forEach(S => {
+      const g = geoXY(S.lat, S.lng), w = warp(g[0], g[1]), s = [Math.round(w[0] * 2) / 2, Math.round(w[1] * 2) / 2];
+      if (pS && (s[0] !== pS[0] || s[1] !== pS[1])) {
+        const oc = octiCands(pS, s)[0];
+        if (oc.length === 3) pts.push({ s: oc[1], g: [(pG[0] + g[0]) / 2, (pG[1] + g[1]) / 2] });
+      }
+      pts.push({ s, g, n: S.n });
+      pS = s; pG = g;
+    });
+    return { k, c: MLINE[k].c, pts };
+  });
+  const seen = new Set();
+  UL.xs = [];
+  UL.forEach(L => L.pts.forEach(p => { if (p.n && XNAMES.has(p.n) && !seen.has(p.n)) { seen.add(p.n); UL.xs.push(p); } }));
+  const rv = [];
+  for (let i = 1; i < CITY.river.length; i++) for (let k = 0; k < 4; k++) { const a = CITY.river[i - 1], b = CITY.river[i]; rv.push([lerp(a[0], b[0], k / 4), lerp(a[1], b[1], k / 4)]); }
+  RIVER = rv.map(([la, ln]) => { const g = geoXY(la, ln); return { g, s: warp(g[0], g[1]) }; });
+}
+let BASE_D = null;
+function buildBase() {
+  const d = pts => 'M' + pts.map(p => { const g = geoXY(p[0], p[1]); return f1(g[0]) + ' ' + f1(g[1]); }).join('L');
+  BASE_D = {
+    parks: CITY.parks.map(p => d(p) + 'Z'),
+    roads: [CITY.ring, ...CITY.roads].map((r, i) => ({ d: d(r), major: i === 0 })),
+    areas: CITY.areas.map(([n, a, b]) => ({ n, g: geoXY(a, b) })),
+  };
+}
+
+/* =========================================================================
+   Scene: every station and leg, with a schematic and a geographic position
+   ========================================================================= */
+let SCENE = null, BASE_SCENE = null;
+function placesAll() { return [HOME, ...Object.values(THINGS).filter(T => hasPlace(T) && T.g)]; }
+function buildScene(preview) {
+  const wk = curWk(), act = activeDay(), vis = visibleIds();
+  const st = [];
+  const all = placesAll();
+  const schedOf = new Map();
+  const sch = d => { if (!schedOf.has(d.id)) schedOf.set(d.id, schedule(d)); return schedOf.get(d.id); };
+  const dayView = d => (preview && preview.id === d.id) ? preview : d;
+  st.push({ id: 'home', role: 'home', P: HOME, main: 'Home', sub: '', pri: 75, r: 11 });
+  for (const [id, T] of Object.entries(THINGS)) {
+    if (!hasPlace(T) || !T.g) continue;
+    const loc = locate(id, preview);
+    const o = { id, P: T, main: lbl(T), sub: '', pri: 50, r: 9 };
+    if (!loc) {
+      if (T.visited) Object.assign(o, { role: 'punched', sub: whenText(T), pri: 22, r: 7 });
+      else if (isMissed(T)) Object.assign(o, { role: 'missed', sub: whenText(T), pri: 22, r: 7 });
+      else Object.assign(o, { role: 'hollow', sub: T.title !== lbl(T) ? T.title : '', pri: 62, r: 8.5 });
+    } else if (loc.w !== state.wk) {
+      Object.assign(o, { role: 'ghost', sub: `${DAYK[loc.day.key].short} ${fmtDate(loc.day.iso)}`, pri: 18, r: 5.5 });
+    } else {
+      const d = loc.day;
+      o.day = d; o.c = `var(${LINE[d.line].v})`; o.on = LINE[d.line].on;
+      if (vis.has(d.id)) {
+        const s = sch(d);
+        if (loc.kind === 'main') {
+          const S = s.stops[loc.i];
+          Object.assign(o, { role: 'stop', n: loc.i + 1, pri: 80, r: 10.5, late: S && S.late, punched: !!T.visited });
+          if (S) { o.sub = S.late ? `${S.late} min late` : `${fmt(S.start)}–${fmt(S.end)}`; o.subWarn = !!S.late; }
+        } else {
+          const S = s.branch && s.branch.stops[loc.i];
+          Object.assign(o, { role: 'bstop', pri: 70, r: 9.5, sub: S ? `Plan B · ${fmt(S.start)}–${fmt(S.end)}` : 'Plan B' });
+        }
+      } else if (state.filter === 'platform' && loc.kind === 'branch') {
+        Object.assign(o, { role: 'hollow', sub: `Plan B · ${DAYK[d.key].short}`, pri: 62, r: 8.5 });
+      } else {
+        Object.assign(o, { role: 'other', sub: `${DAYK[d.key].short} · ${LINE[d.line].label}`, pri: 30, r: 6.5 });
+      }
+    }
+    if (act && o.role === 'hollow') o.cand = true;
+    st.push(o);
+  }
+  st.forEach(o => { o.g = o.P.g; o.geo = gOf(o.P); if (state.sel && ((state.sel.t === o.id && state.sel.type !== 'leg') || (state.sel.type === 'home' && o.id === 'home'))) { o.sel = true; o.pri = 100; } });
+
+  // legs of visible lines
+  const legs = [];
+  const posOf = P => P.g;
+  const avoidFor = (A, B) => all.filter(P => P !== A && P !== B).map(posOf);
+  for (const d0 of wk.days) {
+    if (!vis.has(d0.id)) continue;
+    const d = dayView(d0), s = sch(d), used = [];
+    const c = `var(${LINE[d.line].v})`, on = LINE[d.line].on;
+    const mk = (L, key, kind) => {
+      const A = L.from, B = L.to;
+      const hint = HINT[idOf(A) + '>' + idOf(B)];
+      const oc = octiRoute(A.g, B.g, avoidFor(A, B), used, kind === 'm' ? hint : (kind === 'b' && L === s.branch.legs[0] ? 'd' : undefined));
+      samplePoly(oc, .25).forEach(p => used.push(p));
+      const schP = resample(roundPts(oc, .42), N_PTS);
+      const geoP = geoLegPts(A, B, L.mode, L.info);
+      const dirS = [oc[oc.length - 1][0] - oc[oc.length - 2][0], oc[oc.length - 1][1] - oc[oc.length - 2][1]];
+      const dirG = [geoP[N_PTS - 1][0] - geoP[N_PTS - 3][0], geoP[N_PTS - 1][1] - geoP[N_PTS - 3][1]];
+      legs.push({ key, day: d, kind, to: L.toId, mode: L.mode, mins: L.mins, late: L.late, c, on, sch: schP, geo: geoP, dirS, dirG, metro: L.mode === 'metro' ? L.info.metro : null });
+    };
+    s.legs.forEach(L => mk(L, `${d.id}|m|${L.toId}`, 'm'));
+    if (s.branch) s.branch.legs.forEach(L => mk(L, `${d.id}|${L.kind}|${L.toId}`, L.kind));
+  }
+  // the open end of the active line
+  let stub = null;
+  if (act) {
+    const d = dayView(act);
+    const lastId = d.stops.length ? d.stops[d.stops.length - 1].t : 'home';
+    const lastLeg = legs.filter(l => l.day.id === d.id && l.kind === 'm').pop();
+    const n = v => { const L = Math.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; };
+    stub = { day: d, from: lastId, P: lastId === 'home' ? HOME : THINGS[lastId], dirS: lastLeg ? n(lastLeg.dirS) : [1, 0], dirG: lastLeg ? n(lastLeg.dirG) : [1, 0], c: `var(${LINE[d.line].v})` };
+  }
+  // stations where you board and leave the metro (named on the map drawing)
+  const rides = [];
+  legs.forEach(L => {
+    if (!L.metro || !act || L.day.id !== act.id) return;
+    const names = [L.metro.access.n, ...L.metro.segs.slice(1).map(s => s.from), L.metro.egress.n];
+    names.forEach(nm => { const S = MSTN.get(nm); if (S && !rides.some(r => r.n === nm)) { const g = geoXY(S.lat, S.lng); rides.push({ n: nm, g, s: warp(g[0], g[1]) }); } });
+  });
+  return { st, legs, stub, rides };
+}
+
+/* =========================================================================
+   View: two fits (diagram, map), a morph value and the user's pan/zoom
+   ========================================================================= */
+const mapEl = $('#map'), wrapEl = $('#mapwrap');
+let VIEW = null, tw = null, raf = 0;
+const mapSize = () => ({ W: wrapEl.clientWidth || 1100, H: wrapEl.clientHeight || 620 });
+function sheetPeek() { return isMobile() ? 150 : 0; }
+function fitBox(b, W, H, pad, kmax) {
+  let k = Math.min((W - pad.l - pad.r) / Math.max(b.w, 1e-6), (H - pad.t - pad.b) / Math.max(b.h, 1e-6));
+  if (kmax) k = Math.min(k, kmax);
+  return { k, tx: pad.l + (W - pad.l - pad.r - b.w * k) / 2 - b.x * k, ty: pad.t + (H - pad.t - pad.b - b.h * k) / 2 - b.y * k };
+}
+function bbox(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+function targetView() {
+  const { W, H } = mapSize();
+  const pad = isMobile() ? { l: 26, r: 26, t: 104, b: sheetPeek() + 46 } : { l: 56, r: 56, t: 74, b: 48 };
+  const all = placesAll();
+  const sb = bbox(all.map(P => P.g));
+  const sbox = { x: sb.x - 1.1, y: sb.y - .9, w: sb.w + 4.2, h: sb.h + 2.0 };
+  const act = activeDay();
+  let gpts = all.map(gOf);
+  if (act && act.stops.length) {
+    gpts = [HOME, ...act.stops.map(s => THINGS[s.t]), ...(act.branch ? act.branch.stops.map(s => THINGS[s.t]) : [])].filter(hasPlace).map(gOf);
+  }
+  const gb = bbox(gpts);
+  const mx = Math.max(.5, gb.w * .22), my = Math.max(.5, gb.h * .18);
+  const gbox = { x: gb.x - mx, y: gb.y - my, w: gb.w + 2 * mx + 1.2, h: gb.h + 2 * my };
+  return { m: state.mode === 'geo' ? 1 : 0, ts: fitBox(sbox, W, H, pad), tg: fitBox(gbox, W, H, pad, 260), z: { k: 1, x: 0, y: 0 } };
+}
+const mixT = (a, b, k) => ({ k: lerp(a.k, b.k, k), tx: lerp(a.tx, b.tx, k), ty: lerp(a.ty, b.ty, k) });
+const mixZ = (a, b, k) => ({ k: lerp(a.k, b.k, k), x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) });
+function retarget(animate) {
+  const to = targetView();
+  cancelAnimationFrame(raf);
+  if (!animate || reduceMQ.matches || !VIEW) { VIEW = to; tw = null; draw(); return; }
+  tw = { from: { m: VIEW.m, ts: { ...VIEW.ts }, tg: { ...VIEW.tg }, z: { ...VIEW.z } }, to, t0: performance.now(), dur: Math.abs(to.m - VIEW.m) > .5 ? 1000 : 650 };
+  raf = requestAnimationFrame(step);
+}
+function step(now) {
+  if (!tw) return;
+  const e = clamp((now - tw.t0) / tw.dur, 0, 1), k = easeInOut(e);
+  VIEW = { m: lerp(tw.from.m, tw.to.m, k), ts: mixT(tw.from.ts, tw.to.ts, k), tg: mixT(tw.from.tg, tw.to.tg, k), z: mixZ(tw.from.z, tw.to.z, k) };
+  draw();
+  if (e < 1) raf = requestAnimationFrame(step); else tw = null;
+}
+function finishTween() { if (tw) { cancelAnimationFrame(raf); VIEW = tw.to; tw = null; } }
+function projector() {
+  const v = VIEW, m = v.m;
+  const P = (s, g) => {
+    const ax = v.ts.k * s[0] + v.ts.tx, ay = v.ts.k * s[1] + v.ts.ty, bx = v.tg.k * g[0] + v.tg.tx, by = v.tg.k * g[1] + v.tg.ty;
+    return [v.z.k * (ax + (bx - ax) * m) + v.z.x, v.z.k * (ay + (by - ay) * m) + v.z.y];
+  };
+  return P;
+}
+function screenToPlace(x, y) {
+  const v = VIEW, ux = (x - v.z.x) / v.z.k, uy = (y - v.z.y) / v.z.k;
+  if (v.m >= .5) {
+    const gx = (ux - v.tg.tx) / v.tg.k, gy = (uy - v.tg.ty) / v.tg.k, [lat, lng] = geoInv(gx, gy);
+    return { lat, lng, cell: warp(gx, gy) };
+  }
+  const cx = (ux - v.ts.tx) / v.ts.k, cy = (uy - v.ts.ty) / v.ts.k, km = unwarp(cx, cy), [lat, lng] = geoInv(km[0], km[1]);
+  return { lat, lng, cell: [cx, cy] };
+}
+function freeCell(c) {
+  const occ = placesAll().map(P => P.g);
+  let best = null, bd = Infinity;
+  const c0 = Math.round(c[0]), c1 = Math.round(c[1]);
+  for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) {
+    const q = [c0 + dx, c1 + dy];
+    if (occ.some(o => dist(o, q) < 1.5)) continue;
+    const dd = dist(q, c); if (dd < bd) { bd = dd; best = q; }
+  }
+  return best || [c0, c1];
+}
+function nearName(lat, lng) {
+  const P = { lat, lng };
+  let best = null, bd = Infinity;
+  GAZ.forEach(g => { const d = hav(P, g); if (d < bd) { bd = d; best = g.name; } });
+  if (bd < .45) return best;
+  let bm = null, bdm = Infinity;
+  MSTN.forEach(S => { const d = hav(P, S); if (d < bdm) { bdm = d; bm = S.n; } });
+  return bdm < bd ? `near ${bm} metro` : `near ${best}`;
+}
+
+/* =========================================================================
+   Text measuring for label placement
+   ========================================================================= */
+let mctx = null;
+try { const cv = document.createElement('canvas'); const cx = cv.getContext && cv.getContext('2d'); if (cx && cx.measureText) mctx = cx; } catch (e) {}
+const twCache = new Map();
+function textW(s, sign, size) {
+  const key = (sign ? 's' : 't') + size + s;
+  if (twCache.has(key)) return twCache.get(key);
+  let w;
+  if (mctx) { mctx.font = sign ? `700 ${size}px "Big Shoulders Display", "Arial Narrow", sans-serif` : `500 ${size}px "Atkinson Hyperlegible Next", system-ui, sans-serif`; w = mctx.measureText(s).width; }
+  else w = s.length * size * (sign ? .47 : .56);
+  twCache.set(key, w);
+  return w;
+}
+function placeLabels(items, obstacles, W, H) {
+  const placed = [], out = [];
+  const hit = (b, list) => list.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
+  items.sort((a, b) => b.pri - a.pri);
+  for (const it of items) {
+    const size = it.size;
+    const w = Math.max(textW(it.main, true, size), it.sub ? textW(it.sub, false, 11.5) : 0), h = it.sub ? 30 : 17, off = it.r + 5;
+    const box = side => side === 'e' ? { x: it.x + off, y: it.y - 9, w, h } : side === 'w' ? { x: it.x - off - w, y: it.y - 9, w, h }
+      : side === 's' ? { x: it.x - w / 2, y: it.y + off - 1, w, h } : { x: it.x - w / 2, y: it.y - off - h + 1, w, h };
+    const order = [it.pref, ...['e', 'w', 's', 'n'].filter(s => s !== it.pref)];
+    let ch = null;
+    for (const side of order) {
+      const b = box(side);
+      if (b.x < 4 || b.x + b.w > W - 4 || b.y < 4 || b.y + b.h > H - 4) continue;
+      const obs = obstacles.filter(o => o.id !== it.id);
+      if (!hit(b, placed) && !hit(b, obs)) { ch = { side, b }; break; }
+    }
+    if (!ch) { if (it.pri >= 60) ch = { side: it.pref, b: box(it.pref) }; else continue; }
+    placed.push(ch.b);
+    out.push(Object.assign({}, it, ch));
+  }
+  return out;
+}
+
+/* =========================================================================
+   Draw the map (every frame of a morph, and on every change)
+   ========================================================================= */
+const MODE_IC = { walk: 'walk', auto: 'auto', road: 'road', metro: 'metro' };
+const pd = pts => 'M' + pts.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L');
+function draw() {
+  if (!VIEW || !SCENE) return;
+  const { W, H } = mapSize();
+  const v = VIEW, m = v.m, P = projector();
+  const act = activeDay();
+  const S = SCENE;
+  let out = `<defs>
+    <pattern id="gridpat" patternUnits="userSpaceOnUse" width="${f1(v.ts.k * v.z.k)}" height="${f1(v.ts.k * v.z.k)}" patternTransform="translate(${f1(v.z.k * v.ts.tx + v.z.x)} ${f1(v.z.k * v.ts.ty + v.z.y)})"><circle cx="0" cy="0" r="1.5" style="fill:var(--map-dot)"/></pattern>
+    <filter id="crtglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs><rect class="m-bg" x="0" y="0" width="${W}" height="${H}"/>`;
+  // diagram grid, fades out as the map comes in
+  if (m < .99 && v.ts.k * v.z.k > 14) out += `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#gridpat)" opacity="${f1(1 - m)}" pointer-events="none"/>`;
+  // base map in geographic km, one transform
+  if (m > .01) {
+    const K = v.z.k * v.tg.k, TX = v.z.k * v.tg.tx + v.z.x, TY = v.z.k * v.tg.ty + v.z.y;
+    out += `<g opacity="${m.toFixed(3)}" pointer-events="none"><g transform="matrix(${K.toFixed(4)} 0 0 ${K.toFixed(4)} ${f1(TX)} ${f1(TY)})">`;
+    BASE_D.parks.forEach(d => out += `<path class="m-park" d="${d}"/>`);
+    BASE_D.roads.forEach(r => out += `<path class="m-road${r.major ? ' major' : ''}" d="${r.d}" style="stroke-width:${r.major ? 7 : 4.5}px"/>`);
+    out += `</g>`;
+    BASE_D.areas.forEach(a => { const [x, y] = P(a.g, a.g).map((q, i) => q); const px = v.z.k * (v.tg.k * a.g[0] + v.tg.tx) + v.z.x, py = v.z.k * (v.tg.k * a.g[1] + v.tg.ty) + v.z.y; if (px > 40 && px < W - 40 && py > 90 && py < H - 30) out += `<text class="m-area" x="${f1(px)}" y="${f1(py)}">${esc(a.n)}</text>`; });
+    out += `</g>`;
+  }
+  // the Yamuna, in both drawings
+  const rv = RIVER.map(p => P(p.s, p.g));
+  out += `<path class="m-flood" d="${pd(rv)}" style="stroke-width:${f1(lerp(26, 34, m))}px" pointer-events="none"/><path class="m-water" d="${pd(rv)}" style="stroke-width:${f1(lerp(9, 11, m))}px" pointer-events="none"/>`;
+  const rl = rv[Math.floor(rv.length * .47)];
+  if (rl && rl[0] < W - 30 && rl[0] > 30) out += `<text class="m-river" transform="translate(${f1(rl[0] + 16)} ${f1(rl[1])}) rotate(-70)" pointer-events="none">Yamuna</text>`;
+  // the real metro network, faint
+  out += `<g class="crt-glow" pointer-events="none">`;
+  UL.forEach(L => { out += `<path class="ul" d="${pd(L.pts.map(p => P(p.s, p.g)))}" style="stroke:${L.c}"/>`; });
+  UL.xs.forEach(p => { const [x, y] = P(p.s, p.g); if (x > -10 && y > -10 && x < W + 10 && y < H + 10) out += `<circle class="ul-x" cx="${f1(x)}" cy="${f1(y)}" r="3.6"/>`; });
+  out += `</g>`;
+
+  // legs
+  const fresh = state.fresh && (performance.now() - state.freshT < 900) ? state.fresh : null;
+  const legPts = new Map();
+  S.legs.forEach(L => legPts.set(L.key, L.sch.map((s, i) => P(s, L.geo[i]))));
+  let cas = '', lines = '', chips = '';
+  const chipBoxes = [];
+  const insKey = act && state.insertAt && state.insertAt.day === act.id && state.insertAt.before ? `${act.id}|m|${state.insertAt.before}` : null;
+  const selKey = state.sel && state.sel.type === 'leg' ? `${state.sel.day}|${state.sel.kind}|${state.sel.t}` : null;
+  S.legs.forEach(L => {
+    const pts = legPts.get(L.key), d = pd(pts), pb = L.kind !== 'm';
+    const w = pb ? 5 : L.mode === 'metro' ? 11 : L.mode === 'walk' ? 6 : 7;
+    cas += `<path class="lg-case" d="${d}" style="stroke-width:${w + 6}px"/>`;
+    const isAct = act && L.day.id === act.id;
+    const ins = L.key === insKey, sel = L.key === selKey, fr = fresh && fresh.has(L.key);
+    lines += `<g class="leg${fr ? ' fresh' : ''}" style="--c:${L.c};--on-c:${L.on}">`;
+    if (ins || sel) lines += `<path class="lg-glow" d="${d}"/>`;
+    lines += `<path class="lg m-${L.mode}${pb ? ' planb' : ''}" d="${d}"/>`;
+    if (L.mode === 'metro' && !pb) lines += `<path class="lg-in" d="${d}"/>`;
+    if (fr) lines += `<path class="lg-draw" pathLength="1" d="${d}"/>`;
+    if (isAct) lines += `<path class="lg-hit" data-leg="${L.key}" d="${d}"><title>${MODE_NAME[L.mode]} ${L.mins} min. Tap to put the next station here, or change how you get there</title></path>`;
+    lines += `</g>`;
+    // chips: mode and minutes at the middle of each leg of the line being drawn
+    const len = dist(pts[0], pts[pts.length - 1]);
+    if (isAct && len > 46) {
+      const mid = pts[Math.floor(pts.length / 2)];
+      if (ins) {
+        chips += `<g class="ins-mark" style="--c:${L.c};--on-c:${L.on}" transform="translate(${f1(mid[0])} ${f1(mid[1])})" pointer-events="none"><circle class="ins-pulse" r="12"/><circle r="12"/><path d="M-5 0H5M0 -5V5"/></g>`;
+        chipBoxes.push({ x: mid[0] - 13, y: mid[1] - 13, w: 26, h: 26 });
+      } else {
+        const t = `${L.mins} min`, cw = 30 + textW(t, true, 12.5);
+        chips += `<g class="legchip" data-leg="${L.key}" style="--c:${L.c}" transform="translate(${f1(mid[0])} ${f1(mid[1])})"><rect class="chip-bg" x="${f1(-cw / 2)}" y="-11" width="${f1(cw)}" height="22" rx="11"/><use href="#i-${MODE_IC[L.mode]}" class="chip-ic" x="${f1(-cw / 2 + 7)}" y="-7.5" width="15" height="15"/><text class="chip-t" x="${f1(-cw / 2 + 25)}" y="4.5">${t}</text><title>${MODE_NAME[L.mode]} ${L.mins} min${L.late ? ', ' + L.late + ' min late' : ''}</title></g>`;
+        chipBoxes.push({ x: mid[0] - cw / 2, y: mid[1] - 11, w: cw, h: 22 });
+      }
+    }
+  });
+  // stub: the open end where the next station goes
+  let stub = '';
+  if (S.stub) {
+    const sb = S.stub, from = P(sb.P.g, gOf(sb.P));
+    let dx = lerp(sb.dirS[0], sb.dirG[0], m), dy = lerp(sb.dirS[1], sb.dirG[1], m); const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+    const r0 = sb.from === 'home' ? 15 : 14, a = [from[0] + dx * r0, from[1] + dy * r0], b = [from[0] + dx * 58, from[1] + dy * 58];
+    const atEnd = !state.insertAt || !state.insertAt.before;
+    const draft = state.branchDraft === sb.day.id;
+    stub = `<g style="--c:${sb.c}"><path class="stub" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}"/><g class="stub-end${atEnd && !draft ? ' ins' : ''}" data-stub="${sb.day.id}" transform="translate(${f1(b[0])} ${f1(b[1])})">${atEnd && !draft ? '<circle class="ins-pulse" r="11"/>' : ''}<circle r="11"/><path d="M-4.5 0H4.5M0 -4.5V4.5"/><title>Next station goes at the end</title></g></g>`;
+    chipBoxes.push({ x: b[0] - 13, y: b[1] - 13, w: 26, h: 26 });
+  }
+  // metro stations you board and leave at, named when on the real map
+  let rides = '';
+  if (m > .35) S.rides.forEach(r => { const [x, y] = P(r.s, r.g); rides += `<g opacity="${f1(m)}" pointer-events="none"><circle class="ul-x" cx="${f1(x)}" cy="${f1(y)}" r="4.5" style="opacity:1"/><text class="ul-t" x="${f1(x + 8)}" y="${f1(y - 7)}">${esc(r.n)}</text></g>`; });
+
+  // stations
+  const order = { ghost: 0, punched: 1, missed: 1, other: 2, hollow: 3, bstop: 4, home: 5, stop: 6 };
+  const stns = S.st.slice().sort((a, b) => order[a.role] - order[b.role]);
+  let so = '';
+  const items = [], obstacles = chipBoxes.slice();
+  const dragId = state.drag && state.drag.active ? state.drag.tid : null;
+  stns.forEach(o => {
+    const [x, y] = P(o.g, o.geo);
+    o.x = x; o.y = y;
+    if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return;
+    const cls = ['stn', o.role];
+    if (o.sel) cls.push('sel');
+    if (o.cand) cls.push('cand');
+    if (o.id === dragId) cls.push('dragging');
+    const st = o.c ? `--c:${o.c};--on-c:${o.on}` : (act ? styleOf(act) : '');
+    let g = `<g class="${cls.join(' ')}" data-stn="${o.id}" transform="translate(${f1(x)} ${f1(y)})" style="${st}" tabindex="0" role="button" aria-label="${esc(o.main)}${o.sub ? ', ' + esc(o.sub) : ''}"><circle class="hit" r="19"/><circle class="halo-ring" r="15" fill="none"/>`;
+    if (o.role === 'home') g += `<rect class="disc" x="-12" y="-12" width="24" height="24" rx="8"/><use href="#i-home" class="hi" x="-8" y="-8.5" width="16" height="16"/>`;
+    else if (o.role === 'stop') g += `<circle class="disc" r="${o.r}"/>${o.punched ? '<path d="M-4 0l3 3 5-6" stroke="var(--on-c)" stroke-width="2.2" fill="none" stroke-linecap="round"/>' : `<text class="num" y=".5">${o.n}</text>`}${o.late ? `<circle cx="8" cy="-8" r="4" style="fill:var(--warn);stroke:var(--map-bg);stroke-width:2"/>` : ''}`;
+    else if (o.role === 'bstop') g += `<circle class="disc" r="${o.r}"/><text class="num" y=".5">B</text>`;
+    else if (o.role === 'punched') g += `<circle class="disc" r="${o.r}"/><circle class="hole" r="2.6"/>`;
+    else g += `<circle class="disc" r="${o.r}"/>`;
+    if (o.sel) g += `<circle class="selring" r="${o.r + 5.5}"/>`;
+    g += `</g>`;
+    so += g;
+    obstacles.push({ id: o.id, x: x - o.r - 2, y: y - o.r - 2, w: 2 * o.r + 4, h: 2 * o.r + 4 });
+    if (o.id === dragId) return;
+    const geoish = m > .5;
+    const showSub = o.sub && (o.sel || o.role === 'stop' || o.role === 'bstop' || (!geoish && (o.role === 'hollow' || o.role === 'missed')) || o.role === 'ghost');
+    items.push({ id: o.id, x, y, r: o.r, main: o.main, sub: showSub ? o.sub : '', pri: o.pri, pref: o.P.lab || 'e', size: isMobile() ? 14 : (o.role === 'stop' || o.role === 'home' || o.sel ? 16 : 15),
+      cls: o.role === 'missed' ? 'lbl strike' : (o.role === 'ghost' || o.role === 'other' || o.role === 'punched') ? 'lbl faint' : o.role === 'hollow' ? 'lbl soft' : 'lbl', warn: o.subWarn });
+  });
+  S.legs.forEach(L => legPts.get(L.key).forEach((p, i) => { if (i % 2 === 0 && i > 1 && i < N_PTS - 2) obstacles.push({ x: p[0] - 3, y: p[1] - 3, w: 6, h: 6 }); }));
+  const labels = placeLabels(items, obstacles, W, H);
+  let lo = '';
+  labels.forEach(l => {
+    const b = l.b, anc = l.side === 'e' ? 'start' : l.side === 'w' ? 'end' : 'middle';
+    const tx = l.side === 'e' ? b.x : l.side === 'w' ? b.x + b.w : l.x;
+    lo += `<text class="${l.cls}" x="${f1(tx)}" y="${f1(b.y + 13)}" text-anchor="${anc}" style="font-size:${l.size}px">${esc(l.main)}</text>`;
+    if (l.sub) lo += `<text class="lbl2${l.warn ? ' warn' : ''}" x="${f1(tx)}" y="${f1(b.y + 27)}" text-anchor="${anc}">${esc(l.sub)}</text>`;
+  });
+  // drag ghost and a pending new station
+  let ui = '';
+  if (state.drag && state.drag.active) {
+    const dg = state.drag, T = THINGS[dg.tid], off = dg.target && dg.target.type === 'off';
+    const c = act ? `var(${LINE[act.line].v})` : 'var(--ink)';
+    const say = off ? (dg.origin === 'hollow' ? 'Drop it on the line' : 'Back to the platform') : dg.target ? 'Put it here' : (dg.origin === 'hollow' ? 'Drop it on the line' : 'Drop on the line to move it');
+    ui += `<g class="ghost-drag${off || (!dg.target) ? ' off' : ''}" style="--c:${c}" transform="translate(${f1(dg.x)} ${f1(dg.y)})" pointer-events="none"><circle r="12"/><text x="18" y="-12">${esc(lbl(T))}</text><text x="18" y="4" style="font-size:12px;fill:var(--ink-2)">${say}</text></g>`;
+  }
+  if (state.newStn) {
+    const n = state.newStn, [x, y] = P(n.g, geoXY(n.lat, n.lng));
+    ui += `<g class="stn hollow pending" transform="translate(${f1(x)} ${f1(y)})" pointer-events="none"><circle class="ins-pulse" r="12" style="stroke:var(--led)"/><circle class="disc" r="9"/></g>`;
+  }
+  // scale bar and north arrow
+  const sx = 18, sy = H - (isMobile() ? sheetPeek() + 22 : 20);
+  let scale = `<g transform="translate(${sx} ${f1(sy)})" pointer-events="none"><g transform="translate(${isMobile() ? 0 : 0} -60)"><path class="m-north" d="M10 0 16 22 10 17 4 22Z"/><text class="m-scale-t" x="10" y="36" text-anchor="middle">N</text></g>`;
+  if (m > .5) {
+    const ppk = v.z.k * v.tg.k, km = [.5, 1, 2, 5, 10].find(k => k * ppk >= 60) || 10, bw = km * ppk;
+    scale += `<g opacity="${f1((m - .5) * 2)}"><path class="m-scale" d="M0 -5V0H${f1(bw)}V-5M${f1(bw / 2)} -3V0"/><text class="m-scale-t" x="${f1(bw + 8)}" y="0">${km} km</text></g>`;
+  } else scale += `<text class="m-scale-t" x="0" y="0" opacity="${f1(1 - m * 2)}">Diagram · not to scale</text>`;
+  scale += `</g>`;
+
+  mapEl.innerHTML = out + `<g class="crt-glow">${cas}${lines}</g>${stub}${rides}${chips}<g class="crt-glow">${so}</g>${lo}${ui}${scale}`;
+}
+
+/* =========================================================================
+   Pointer: tap, drag a station, pan, zoom, double-tap to drop a station
+   ========================================================================= */
+const ptr = { id: null, kind: null, target: null, moved: false, lastBg: { t: 0, x: 0, y: 0 } };
+const local = e => { const r = mapEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+mapEl.addEventListener('pointerdown', e => {
+  if (e.button !== undefined && e.button !== 0) return;
+  finishTween();
+  const t = e.target.closest ? e.target.closest('[data-stn],[data-leg],[data-stub]') : null;
+  const [x, y] = local(e);
+  Object.assign(ptr, { id: e.pointerId, x0: x, y0: y, moved: false, zx: VIEW.z.x, zy: VIEW.z.y });
+  if (t && t.dataset.stn) { ptr.kind = 'stn'; ptr.target = t.dataset.stn; }
+  else if (t && t.dataset.leg) { ptr.kind = 'leg'; ptr.target = t.dataset.leg; }
+  else if (t && t.dataset.stub) { ptr.kind = 'stub'; ptr.target = t.dataset.stub; }
+  else { ptr.kind = 'bg'; ptr.target = null; }
+  try { mapEl.setPointerCapture(e.pointerId); } catch (er) {}
+});
+mapEl.addEventListener('pointermove', e => {
+  if (ptr.id !== e.pointerId) return;
+  const [x, y] = local(e), dx = x - ptr.x0, dy = y - ptr.y0;
+  if (!ptr.moved && Math.hypot(dx, dy) > 6) {
+    ptr.moved = true;
+    if (ptr.kind === 'stn' && canDrag(ptr.target)) startDrag(ptr.target, x, y);
+    else { ptr.kind = 'pan'; mapEl.classList.add('panning'); }
+  }
+  if (!ptr.moved) return;
+  if (ptr.kind === 'drag') updateDrag(x, y);
+  else if (ptr.kind === 'pan') { VIEW.z.x = ptr.zx + dx; VIEW.z.y = ptr.zy + dy; draw(); placeNewStn(); }
+});
+function endPointer(e, cancel) {
+  if (ptr.id !== e.pointerId) return;
+  const [x, y] = local(e);
+  mapEl.classList.remove('panning');
+  const kind = ptr.kind, target = ptr.target, moved = ptr.moved;
+  ptr.id = null;
+  if (cancel) { if (kind === 'drag') { state.drag = null; SCENE = buildScene(); draw(); renderHint(); } return; }
+  if (kind === 'drag') { endDrag(); return; }
+  if (moved) return;
+  if (kind === 'stn') tapStation(target);
+  else if (kind === 'leg') tapLeg(target);
+  else if (kind === 'stub') tapStub(target);
+  else if (kind === 'bg') tapBg(x, y);
+}
+mapEl.addEventListener('pointerup', e => endPointer(e, false));
+mapEl.addEventListener('pointercancel', e => endPointer(e, true));
+mapEl.addEventListener('wheel', e => {
+  e.preventDefault();
+  finishTween();
+  const [x, y] = local(e);
+  zoomAt(x, y, Math.exp(-e.deltaY * .0016));
+}, { passive: false });
+function zoomAt(x, y, f) {
+  const z = VIEW.z, k = clamp(z.k * f, .45, 9);
+  z.x = x - (x - z.x) * (k / z.k); z.y = y - (y - z.y) * (k / z.k); z.k = k;
+  draw(); placeNewStn();
+}
+mapEl.addEventListener('keydown', e => {
+  const t = e.target.closest && e.target.closest('[data-stn]');
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapStation(t.dataset.stn); }
+});
+mapEl.addEventListener('mouseover', e => {
+  const t = e.target.closest && e.target.closest('[data-stn]');
+  $$('.pr.hlr').forEach(r => r.classList.remove('hlr'));
+  if (t) { const r = $(`.pr[data-id="${t.dataset.stn}"]`); if (r) r.classList.add('hlr'); }
+});
+
+function canDrag(tid) {
+  const d = activeDay();
+  if (!d || tid === 'home') return false;
+  const T = THINGS[tid];
+  if (!T || T.visited || isMissed(T)) return false;
+  const loc = locate(tid);
+  if (!loc) return true;
+  return loc.w === state.wk && loc.day.id === d.id;
+}
+function startDrag(tid, x, y) {
+  ptr.kind = 'drag';
+  const loc = locate(tid);
+  BASE_SCENE = SCENE;
+  state.drag = { tid, x, y, active: true, target: null, origin: !loc ? 'hollow' : loc.kind };
+  updateDrag(x, y);
+}
+function updateDrag(x, y) {
+  const dg = state.drag, d = activeDay(), P = projector();
+  dg.x = x; dg.y = y;
+  let best = null, bd = 30;
+  BASE_SCENE.legs.forEach(L => {
+    if (L.day.id !== d.id || L.kind !== 'm') return;
+    const pts = L.sch.map((s, i) => P(s, L.geo[i])), dd = distToPoly([x, y], pts);
+    if (dd < bd) { bd = dd; best = { type: 'leg', before: L.to }; }
+  });
+  const sb = BASE_SCENE.stub;
+  if (sb) {
+    const from = P(sb.P.g, gOf(sb.P));
+    const dirx = lerp(sb.dirS[0], sb.dirG[0], VIEW.m), diry = lerp(sb.dirS[1], sb.dirG[1], VIEW.m), L = Math.hypot(dirx, diry) || 1;
+    const end = [from[0] + dirx / L * 58, from[1] + diry / L * 58];
+    if (distToPoly([x, y], [from, end]) < 26 && sb.from !== dg.tid) best = { type: 'end' };
+  }
+  if (!best && dg.origin !== 'hollow') {
+    const me = BASE_SCENE.st.find(o => o.id === dg.tid);
+    if (!me || Math.hypot(me.x - x, me.y - y) > 44) best = { type: 'off' };
+  }
+  if (best && best.type === 'leg' && dg.origin === 'main') {
+    const i = d.stops.findIndex(s => s.t === dg.tid), j = d.stops.findIndex(s => s.t === best.before);
+    if (best.before === dg.tid || j === i + 1) best = null;
+  }
+  dg.target = best;
+  SCENE = buildScene(best ? previewDay(d, dg.tid, best) : null);
+  draw(); renderHint();
+}
+function previewDay(d, tid, tgt) {
+  const c = { ...d, stops: d.stops.map(s => ({ ...s })), branch: d.branch ? { ...d.branch, stops: d.branch.stops.map(s => ({ ...s })) } : null };
+  applyMove(c, tid, tgt);
+  return c;
+}
+function applyMove(d, tid, tgt) {
+  const T = THINGS[tid];
+  let mode = null;
+  const i = d.stops.findIndex(s => s.t === tid);
+  if (i >= 0) { const nx = d.stops[i + 1]; d.stops.splice(i, 1); if (nx) nx.mode = defaultMode(i ? THINGS[d.stops[i - 1].t] : HOME, THINGS[nx.t]); }
+  else if (d.branch) { const j = d.branch.stops.findIndex(s => s.t === tid); if (j >= 0) d.branch.stops.splice(j, 1); }
+  if (tgt.type === 'off') { fixBranch(d); return; }
+  let at = tgt.type === 'end' ? d.stops.length : d.stops.findIndex(s => s.t === tgt.before);
+  if (at < 0) at = d.stops.length;
+  const prev = at ? THINGS[d.stops[at - 1].t] : HOME;
+  d.stops.splice(at, 0, { t: tid, mode: mode || defaultMode(prev, T) });
+  const nx = d.stops[at + 1];
+  if (nx) nx.mode = defaultMode(T, THINGS[nx.t]);
+  fixBranch(d);
+  return at;
+}
+function fixBranch(d) {
+  const b = d.branch;
+  if (!b) return;
+  const fi = d.stops.findIndex(s => s.t === b.from);
+  if (fi < 0) { d.branch = null; return; }
+  if (b.to) { const ti = d.stops.findIndex(s => s.t === b.to); if (ti <= fi) b.to = d.stops[fi + 2] ? d.stops[fi + 2].t : null; }
+}
+function endDrag() {
+  const dg = state.drag, d = activeDay();
+  state.drag = null;
+  if (dg && dg.target && d) {
+    snap();
+    const T = THINGS[dg.tid];
+    if (dg.target.type === 'off') {
+      applyMove(d, dg.tid, dg.target);
+      if (state.sel && state.sel.t === dg.tid) state.sel = null;
+      toast(`${lbl(T)} is back on the platform`, true);
+    } else {
+      const at = applyMove(d, dg.tid, dg.target);
+      state.sel = { type: 'stop', day: d.id, t: dg.tid };
+      state.fresh = new Set([`${d.id}|m|${dg.tid}`, d.stops[at + 1] ? `${d.id}|m|${d.stops[at + 1].t}` : '']); state.freshT = performance.now();
+      toast(dg.origin === 'hollow' ? `${lbl(T)} boarded, stop ${at + 1}` : `${lbl(T)} is stop ${at + 1} now`, true);
+    }
+  }
+  renderAll();
+}
+
+/* =========================================================================
+   Taps
+   ========================================================================= */
+function tapStation(tid) {
+  if (state.drop) { tapBgAtStation(tid); return; }
+  closeNewStn();
+  const act = activeDay();
+  if (tid === 'home') { select({ type: 'home' }); return; }
+  const T = THINGS[tid], loc = locate(tid);
+  if (act) {
+    if (!loc && !T.visited && !isMissed(T)) { boardTap(tid, act); return; }
+    if (loc && loc.w === state.wk) {
+      if (loc.day.id !== act.id) setFilter(loc.day.id, true);
+      select({ type: loc.kind === 'main' ? 'stop' : 'bstop', day: loc.day.id, t: tid });
+      return;
+    }
+    select({ type: 'thing', t: tid });
+    return;
+  }
+  if (loc && loc.w === state.wk) select({ type: loc.kind === 'main' ? 'stop' : 'bstop', day: loc.day.id, t: tid });
+  else select({ type: 'thing', t: tid });
+}
+function tapBgAtStation() { toast('Pick an empty spot for it'); }
+function tapLeg(key) {
+  const [dayId, kind, t] = key.split('|');
+  state.sel = { type: 'leg', day: dayId, kind, t };
+  if (kind === 'm') state.insertAt = { day: dayId, before: t };
+  openSheet(true);
+  renderAll();
+}
+function tapStub(dayId) {
+  state.insertAt = { day: dayId, before: null };
+  if (state.sel && state.sel.type === 'leg') state.sel = null;
+  renderAll();
+}
+function tapBg(x, y) {
+  const now = performance.now(), lb = ptr.lastBg;
+  const dbl = now - lb.t < 380 && Math.hypot(x - lb.x, y - lb.y) < 14;
+  ptr.lastBg = { t: dbl ? 0 : now, x, y };
+  if (state.drop) { dropAt(x, y); return; }
+  if (dbl) { const p = screenToPlace(x, y); openNewStn(p, '', ''); return; }
+  if (state.newStn) { closeNewStn(); draw(); return; }
+  if (state.sel || (state.insertAt && state.insertAt.before)) { state.sel = null; state.insertAt = null; renderAll(); }
+}
+function select(sel) { state.sel = sel; openSheet(true); renderAll(); }
+function boardTap(tid, d) {
+  snap();
+  const T = THINGS[tid];
+  if (state.branchDraft === d.id && d.branch) {
+    const b = d.branch, prev = b.stops.length ? THINGS[b.stops[b.stops.length - 1].t] : THINGS[b.from];
+    b.stops.push({ t: tid, mode: defaultMode(prev, T) });
+    if (b.to) b.rejoinMode = defaultMode(T, THINGS[b.to]);
+    state.sel = { type: 'bstop', day: d.id, t: tid };
+    state.fresh = new Set([`${d.id}|b|${tid}`, b.to ? `${d.id}|r|${b.to}` : '']); state.freshT = performance.now();
+    toast(`Plan B: ${lbl(T)}`, true);
+    renderAll();
+    return;
+  }
+  const before = state.insertAt && state.insertAt.day === d.id ? state.insertAt.before : null;
+  const at = applyMove(d, tid, before ? { type: 'leg', before } : { type: 'end' });
+  state.insertAt = { day: d.id, before: d.stops[at + 1] ? d.stops[at + 1].t : null };
+  state.sel = { type: 'stop', day: d.id, t: tid };
+  state.fresh = new Set([`${d.id}|m|${tid}`, d.stops[at + 1] ? `${d.id}|m|${d.stops[at + 1].t}` : '']); state.freshT = performance.now();
+  toast(`${lbl(T)} → ${DAYK[d.key].short}, stop ${at + 1}`, true);
+  renderAll();
+}
+
+/* =========================================================================
+   Panels
+   ========================================================================= */
+function renderChips() {
+  const wk = curWk(), f = state.filter;
+  let h = `<button class="chip" data-act="filter" data-f="all" aria-pressed="${f === 'all'}">Whole weekend</button>`;
+  h += wk.days.map(d => `<button class="chip day" style="${styleOf(d)}" data-act="filter" data-f="${d.id}" aria-pressed="${f === d.id}"><span class="dot"></span>${DAYK[d.key].short} ${d.iso.slice(8).replace(/^0/, '')}</button>`).join('');
+  h += `<button class="chip" data-act="filter" data-f="platform" aria-pressed="${f === 'platform'}"><span class="ring"></span>Platform <span class="cnt">${waitingCount()}</span></button>`;
+  const can = Object.entries(wk.can || {}).filter(([k]) => !wk.days.some(d => d.key === k));
+  if (can.length) h += `<span class="sep"></span>` + can.map(([k, iso]) => `<button class="chip add" style="--c:var(${LINE[DAYK[k].line].v})" data-act="add-day" data-key="${k}" aria-label="Add ${DAYK[k].dow} ${fmtDate(iso)}, ${LINE[DAYK[k].line].label}">${ic('plus')}${DAYK[k].short} ${iso.slice(8).replace(/^0/, '')}</button>`).join('');
+  $('#chips').innerHTML = h;
+  document.body.classList.toggle('f-platform', f === 'platform');
+}
+function renderMorph() {
+  $$('#morph button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === state.mode)));
+  const on = $(`#morph button[data-m="${state.mode}"]`), knob = $('#knob');
+  if (on && knob) { knob.style.width = on.offsetWidth + 'px'; knob.style.transform = `translateX(${on.offsetLeft - 4}px)`; }
+}
+function renderHint() {
+  const el = $('#hint'), act = activeDay();
+  let c = act ? styleOf(act) : '--c:var(--led)', h = '';
+  const dg = state.drag && state.drag.active ? state.drag : null;
+  if (dg) {
+    const t = dg.target;
+    h = `<span>${!t ? (dg.origin === 'hollow' ? 'Drop it on the line, or on the open end' : 'Drop it on the line to move it, or away to send it back') : t.type === 'off' ? 'Let go to send it back to the platform' : t.type === 'end' ? 'Let go to put it at the end' : `Let go to put it before ${esc(lbl(THINGS[t.before]))}`}</span>`;
+  } else if (state.drop) {
+    h = `<span>Tap the map where ${esc(state.drop.title || 'it')} is</span><button data-act="drop-cancel">Cancel</button>`;
+  } else if (act && state.branchDraft === act.id && act.branch) {
+    const b = act.branch;
+    h = `<span>Plan B from ${esc(lbl(THINGS[b.from]))} <em>·</em> tap stations for the other way${b.to ? ` <em>·</em> rejoins at ${esc(lbl(THINGS[b.to]))}` : ''}</span><button data-act="branch-done">Done</button>`;
+  } else if (act) {
+    const ins = state.insertAt && state.insertAt.day === act.id && act.stops.some(s => s.t === state.insertAt.before) && state.insertAt.before;
+    let where = act.stops.length ? `after ${esc(lbl(THINGS[act.stops[act.stops.length - 1].t]))}` : 'as the first station';
+    if (ins) { const i = act.stops.findIndex(s => s.t === ins); where = `between ${esc(i ? lbl(THINGS[act.stops[i - 1].t]) : 'Home')} and ${esc(lbl(THINGS[ins]))}`; }
+    h = `<span>${LINE[act.line].label} <em>·</em> tap a hollow station to add it ${where}</span>${ins ? '<button data-act="ins-end">At the end</button>' : ''}`;
+  } else if (state.filter === 'platform') h = `<span>Platform <em>·</em> hollow stations wait for a line. Pick a day to board them.</span>`;
+  else h = `<span>Whole weekend <em>·</em> pick a day above to draw its line</span>`;
+  el.style.cssText = c;
+  el.innerHTML = `<span class="hint-led"><i></i>${h.replace(/<button/, '</span><button').replace(/^<span>/, '<span>')}`;
+  if (!/<button/.test(h)) el.innerHTML = `<span class="hint-led"><i></i>${h}</span>`;
+  el.hidden = false;
+}
+function renderNomap() {
+  const list = Object.entries(THINGS).filter(([id, T]) => !hasPlace(T) && !T.visited && !isMissed(T) && !locate(id));
+  const el = $('#nomap');
+  el.hidden = !list.length;
+  el.innerHTML = `<h3>Not on the map yet</h3><ul>${list.map(([id, T]) => `<li><span><b>${esc(T.title)}</b><small>${esc(whenText(T))}</small></span><button data-act="place" data-id="${id}">${ic('drop')}Place it</button></li>`).join('')}</ul>`;
+}
+function renderRail() {
+  const wk = curWk(), g = platformGroups(wk);
+  const row = (id, extra = '') => {
+    const T = THINGS[id], loc = locate(id);
+    let ring = 'ring', tag = '';
+    if (!hasPlace(T)) { ring += ' noplace'; tag = `<span class="tag k">No place</span>`; }
+    if (loc && loc.kind === 'branch') { ring += ' planb'; tag = `<span class="tag" style="${styleOf(loc.day)}">Plan B · ${DAYK[loc.day.key].short}</span>`; }
+    if (T.visited) ring += ' punched';
+    else if (isMissed(T)) ring += ' missed';
+    const sel = state.sel && state.sel.t === id ? ' sel' : '';
+    const st = loc && loc.kind === 'branch' ? styleOf(loc.day) : '';
+    return `<button class="pr${isMissed(T) && !T.visited ? ' missed' : ''}${sel}" style="${st}" data-act="pick" data-id="${id}"><span class="${ring}"></span><span><b>${esc(T.title)}</b><small>${esc(T.place || 'No place yet')} · ${esc(whenText(T))}</small></span>${tag}</button>`;
+  };
+  const grp = (title, ids, empty) => `<div class="pg"><h3>${title}</h3>${ids.length ? ids.map(id => row(id)).join('') : `<p class="none">${empty}</p>`}</div>`;
+  const n = g.works.length + g.later.length + g.whenever.length;
+  $('#rail').innerHTML = `<div class="rail-h"><h2>Platform</h2><span>${n} waiting</span></div>
+    <p class="rail-sub">These are the hollow stations on the map.${activeDay() ? ' Tap one there, or here, to put it on the line.' : ' Pick a day first to board them.'}</p>
+    ${grp(wk.label === 'This weekend' ? 'Works this weekend' : `Works ${wk.range}`, g.works, 'Nothing dated for these days.')}
+    ${grp('Later on', g.later, 'Nothing later.')}
+    ${grp('Whenever', g.whenever, 'Nothing undated.')}
+    ${g.missed.length ? grp('Missed the train', g.missed, '') : ''}
+    ${g.punched.length ? `<details class="pg"><summary>Punched tickets · ${g.punched.length}</summary>${g.punched.map(id => row(id)).join('')}</details>` : ''}`;
+}
+$('#rail').addEventListener('mouseover', e => {
+  const r = e.target.closest('.pr');
+  $$('#map .stn.hl').forEach(s => s.classList.remove('hl'));
+  if (r) { const s = $(`#map [data-stn="${r.dataset.id}"]`); if (s) s.classList.add('hl'); }
+});
+$('#rail').addEventListener('mouseleave', () => $$('#map .stn.hl').forEach(s => s.classList.remove('hl')));
+
+function metroDesc(o) {
+  const chips = o.segs.map(s => `<span class="mchip${['blue', 'violet', 'magenta', 'red'].includes(s.line) ? ' dk' : ''}" style="--mc:${MLINE[s.line].c}">${MLINE[s.line].n}</span>`).join('<span>→</span>');
+  return `${chips}<span>${esc(o.segs[0].from)} → ${esc(o.segs[o.segs.length - 1].to)} · ${o.changes ? o.changes + ' change' + (o.changes > 1 ? 's' : '') : 'no change'}</span>`;
+}
+function modeRows(info, cur, key) {
+  return `<div class="modes">${MODES.map(md => {
+    const o = info[md], dis = !o;
+    const desc = md === 'metro' ? (o ? metroDesc(o) : 'No station within 2 km of both ends') : `${MODE_SUB[md]} · ${f1(info.km)} km`;
+    return `<button class="mode" data-act="mode" data-key="${key}" data-mode="${md}" aria-pressed="${cur === md}"${dis ? ' disabled' : ''}${o && md === 'metro' ? ` title="${esc(o.text)}"` : ''}><span class="mi">${ic(md)}</span><span><b>${MODE_NAME[md]}</b><span class="md">${desc}</span></span><span class="mt">${dis ? '–' : dur(o.mins)}</span></button>`;
+  }).join('')}</div>`;
+}
+const kindLine = T => `<div class="bd-kind">${ic(T.rumour ? 'rumour' : T.kind)}${T.rumour ? 'Someone said' : KIND[T.kind]}</div>`;
+function ledBoard(S) {
+  return `<div class="led3"><div><span>GET THERE</span><b class="${S.late ? 'lt' : ''}">${fmtS(S.arrive)}</b></div><div><span>START</span><b>${fmtS(S.start)}</b></div><div><span>LEAVE</span><b>${fmtS(S.end)}</b></div></div>`;
+}
+function stopNotes(S) {
+  let h = '';
+  S.warns.forEach(w => h += `<div class="note warn">${ic('warn')}<span>${esc(w)}</span></div>`);
+  if (S.wait) h += `<div class="note">${ic('clock')}<span>${S.fixed ? 'Starts' : 'Opens'} at ${fmt(S.start, true)}: ${dur(S.wait)} free before it.</span></div>`;
+  if (S.T.notes) h += `<div class="note">${ic('other')}<span>${esc(S.T.notes)}</span></div>`;
+  return h;
+}
+function stayBlock(S) {
+  if (S.fixed) return `<div class="sec"><h3>Stay</h3><div class="stepper"><span class="lab">Fixed: ${fmt(S.start, true)} to ${fmt(S.end, true)}</span><output>${dur(S.stay)}</output></div></div>`;
+  return `<div class="sec"><h3>Stay</h3><div class="stepper"><span class="lab">${S.T.close ? `Closes ${fmt(toMin(S.T.close), true)}` : 'How long here'}</span><button data-act="stay" data-d="-15" aria-label="15 minutes less">${ic('minus')}</button><output>${dur(S.stay)}</output><button data-act="stay" data-d="15" aria-label="15 minutes more">${ic('plus')}</button></div></div>`;
+}
+function renderBoard() {
+  const el = $('#board'), sel = state.sel, act = activeDay(), wk = curWk();
+  let h = '';
+  const top = (d, pos, cls = '') => `<div class="bd-top" style="${d ? styleOf(d) : '--c:var(--edge)'}">${d ? `<span class="badge${cls}">${cls ? 'Plan B' : LINE[d.line].label}</span>` : ''}<span class="bd-pos">${pos}</span><button class="x" data-act="close-sel" aria-label="Close">${ic('close')}</button></div>`;
+  if (sel && (sel.type === 'stop' || sel.type === 'bstop' || sel.type === 'leg')) {
+    const d = dayById(sel.day);
+    if (!d) { state.sel = null; return renderBoard(); }
+    const sc = schedule(d);
+    if (sel.type === 'stop') {
+      const i = d.stops.findIndex(s => s.t === sel.t), S = sc.stops[i], L = sc.legs[i];
+      if (!S) { state.sel = null; return renderBoard(); }
+      const canBranch = !d.branch && i < d.stops.length - 1;
+      const isFork = d.branch && d.branch.from === sel.t;
+      h = top(d, `Stop ${i + 1} of ${d.stops.length} · ${DAYK[d.key].short} ${fmtDate(d.iso)}`) + `<div class="bd-body" style="${styleOf(d)}">${kindLine(S.T)}<h2>${esc(S.T.title)}</h2><p class="bd-place">${ic('pin')}${esc(S.T.place)}</p>${ledBoard(S)}${stopNotes(S)}${stayBlock(S)}
+        <div class="sec"><h3>Getting here from ${esc(i ? lbl(THINGS[d.stops[i - 1].t]) : 'Home')}</h3>${modeRows(L.info, L.mode, `${d.id}|m|${sel.t}`)}</div>
+        <div class="bd-acts">
+          ${isFork ? `<button class="btn" data-act="branch-edit">${ic('branch')}Add to Plan B</button>` : `<button class="btn" data-act="branch"${canBranch ? '' : ' disabled'} title="${d.branch ? 'This day already has a Plan B' : i === d.stops.length - 1 ? 'Plan B needs a station after this one' : 'Fork a Plan B line from here'}">${ic('branch')}Plan B from here</button>`}
+          <button class="btn" data-act="unboard">${ic('back')}Back to platform</button>
+          <button class="btn full" data-act="punch">${ic(S.T.visited ? 'back' : 'punch')}${S.T.visited ? 'Unpunch' : 'Punch the ticket'}</button>
+        </div></div>`;
+    } else if (sel.type === 'bstop') {
+      const b = sc.branch, j = d.branch ? d.branch.stops.findIndex(s => s.t === sel.t) : -1, S = b && b.stops[j], L = b && b.legs[j];
+      if (!S) { state.sel = null; return renderBoard(); }
+      const from = j ? lbl(THINGS[d.branch.stops[j - 1].t]) : lbl(THINGS[d.branch.from]);
+      h = top(d, `${DAYK[d.key].short} ${fmtDate(d.iso)} · instead of the main line`, ' b') + `<div class="bd-body" style="${styleOf(d)}">${kindLine(S.T)}<h2>${esc(S.T.title)}</h2><p class="bd-place">${ic('pin')}${esc(S.T.place)}</p>${ledBoard(S)}${stopNotes(S)}
+        ${b.rejoin ? `<div class="note">${ic('merge')}<span>Plan B rejoins at ${esc(lbl(THINGS[b.rejoin.tid]))} at ${fmt(b.rejoin.arrive, true)}, ${b.rejoin.arrive === b.rejoin.mainArrive ? 'same as the plan' : dur(Math.abs(b.rejoin.arrive - b.rejoin.mainArrive)) + (b.rejoin.arrive > b.rejoin.mainArrive ? ' later than' : ' earlier than') + ' the plan'}.</span></div>` : ''}
+        ${stayBlock(S)}
+        <div class="sec"><h3>Getting here from ${esc(from)}</h3>${modeRows(L.info, L.mode, `${d.id}|b|${sel.t}`)}</div>
+        <div class="bd-acts"><button class="btn primary" data-act="branch-swap">${ic('merge')}Make Plan B the plan</button><button class="btn" data-act="unboard">${ic('back')}Off Plan B</button><button class="btn full" data-act="branch-drop">${ic('trash')}Drop Plan B</button></div></div>`;
+    } else {
+      const L = sel.kind === 'm' ? sc.legs.find(l => l.toId === sel.t) : sc.branch && sc.branch.legs.find(l => l.kind === sel.kind && l.toId === sel.t);
+      if (!L) { state.sel = null; return renderBoard(); }
+      const fromN = L.from === HOME ? 'Home' : lbl(L.from), toN = lbl(L.to);
+      h = top(d, `${sel.kind === 'm' ? 'Getting there' : 'Plan B leg'} · leave ${fmt(L.start, true)}`) + `<div class="bd-body" style="${styleOf(d)}"><h2 style="font-size:26px">${esc(fromN)} → ${esc(toN)}</h2><p class="bd-place">${ic(MODE_IC[L.mode])}${MODE_NAME[L.mode]} · ${dur(L.mins)} · arrive ${fmt(L.end, true)}${L.late ? ` · <b style="color:var(--warn)">${L.late} min late</b>` : ''}</p>
+        <div class="sec"><h3>How you go</h3>${modeRows(L.info, L.mode, `${d.id}|${sel.kind}|${sel.t}`)}</div>
+        ${sel.kind === 'm' ? `<div class="note">${ic('add')}<span>The next hollow station you tap goes here, between ${esc(fromN)} and ${esc(toN)}.</span></div>` : ''}</div>`;
+    }
+  } else if (sel && sel.type === 'thing') {
+    const T = THINGS[sel.t], loc = locate(sel.t);
+    let pos = 'On the platform', acts = '';
+    if (T.visited) { pos = 'Punched ticket'; acts = `<button class="btn full" data-act="unpunch" data-id="${sel.t}">${ic('back')}Unpunch, back on the platform</button>`; }
+    else if (isMissed(T)) { pos = 'Missed the train'; acts = `<button class="btn full" data-act="forget" data-id="${sel.t}">${ic('trash')}Forget it</button>`; }
+    else if (loc && loc.w !== state.wk) { pos = `On ${DAYK[loc.day.key].dow} ${fmtDate(loc.day.iso)} · ${LINE[loc.day.line].label}`; acts = `<button class="btn full line" style="${styleOf(loc.day)}" data-act="goto" data-w="${loc.w}" data-day="${loc.day.id}"><span class="dot"></span>Go to ${WEEKENDS[loc.w].label.toLowerCase()}</button>`; }
+    else if (!hasPlace(T)) acts = `<button class="btn full ink" data-act="place" data-id="${sel.t}">${ic('drop')}Place it on the map to draw it in</button>`;
+    else acts = wk.days.map(d => `<button class="btn line" style="${styleOf(d)}" data-act="board" data-id="${sel.t}" data-day="${d.id}"><span class="dot"></span>Board onto ${DAYK[d.key].short} ${d.iso.slice(8).replace(/^0/, '')}</button>`).join('');
+    h = top(null, pos) + `<div class="bd-body">${kindLine(T)}<h2>${esc(T.title)}</h2><p class="bd-place">${ic('pin')}${esc(T.place || 'No place yet')}</p>
+      <div class="note">${ic('clock')}<span>${esc(whenText(T))}${T.open && !T.fixed ? ` · open ${fmt(toMin(T.open), true)} to ${fmt(toMin(T.close), true)}` : ''}${T.mins ? ` · usually ${dur(T.mins)}` : ''}</span></div>
+      ${T.notes ? `<div class="note">${ic('other')}<span>${esc(T.notes)}</span></div>` : ''}<div class="bd-acts">${acts}</div></div>`;
+  } else if (sel && sel.type === 'home') {
+    h = top(null, 'Every line starts here') + `<div class="bd-body"><div class="bd-kind">${ic('home')}Home</div><h2>Home</h2><p class="bd-place">${ic('pin')}${esc(HOME.place)}</p>
+      <div class="daybtns">${wk.days.map(d => `<button class="daybtn" style="${styleOf(d)}" data-act="filter" data-f="${d.id}"><span class="dot"></span><span><b>${DAYK[d.key].dow}</b><small>Set off ${fmt(toMin(d.leave), true)}</small></span><span class="go">Open</span></button>`).join('')}</div></div>`;
+  } else if (act) {
+    const sc = schedule(act), b = sc.branch;
+    let pb = '';
+    if (act.branch) {
+      const B = act.branch;
+      pb = `<div class="planb-card"><span class="badge b" style="${styleOf(act)}">Plan B</span><p>From <b>${esc(lbl(THINGS[B.from]))}</b>${B.stops.length ? ` via <b>${B.stops.map(s => esc(lbl(THINGS[s.t]))).join(', ')}</b>` : ', no stations yet'}${b && b.rejoin ? `, back on the line at <b>${esc(lbl(THINGS[b.rejoin.tid]))}</b> at ${fmt(b.rejoin.arrive, true)} (${b.rejoin.arrive === b.rejoin.mainArrive ? 'same time' : dur(Math.abs(b.rejoin.arrive - b.rejoin.mainArrive)) + (b.rejoin.arrive > b.rejoin.mainArrive ? ' later' : ' earlier')})` : ''}.</p>
+        <div class="btnrow"><button class="btn small" data-act="branch-swap">${ic('merge')}Make it the plan</button><button class="btn small" data-act="branch-edit">${ic('add')}Add to it</button><button class="btn small" data-act="branch-drop">${ic('trash')}Drop</button></div></div>`;
+    }
+    h = top(act, `${DAYK[act.key].dow} ${fmtDate(act.iso)}`) + `<div class="bd-body" style="${styleOf(act)}">
+      <input class="name-in" id="day-name" value="${esc(act.name)}" placeholder="Name this day (optional)" aria-label="Name of the day">
+      <div class="how">
+        <div><span class="k">${ic('add')}</span><span><b>Tap hollow stations</b> to add them to the ${LINE[act.line].label.toLowerCase()}, in order.</span></div>
+        <div><span class="k">${ic('diagram')}</span><span><b>Tap the line</b> between two stations to put the next one there, or to change how you get there.</span></div>
+        <div><span class="k">${ic('back')}</span><span><b>Drag a station</b> along the line to reorder it, or off the line to send it back.</span></div>
+        <div><span class="k">${ic('drop')}</span><span><b>Double-click the map</b> to drop a new station there, or search up top.</span></div>
+      </div>${pb}
+      ${act.stops.length ? `<div class="bd-acts"><button class="btn full" data-act="clear-line">${ic('trash')}Clear this line</button></div>` : ''}</div>`;
+  } else if (state.filter === 'all') {
+    h = `<div class="bd-top" style="--c:var(--led)"><span class="bd-pos">${wk.label} · ${wk.range}</span></div><div class="bd-body"><p class="muted" style="font-size:14px">Pick a line to draw on it. Everything you saved is already a station on the map.</p>
+      <div class="daybtns">${wk.days.map(d => { const sc = schedule(d); return `<button class="daybtn" style="${styleOf(d)}" data-act="filter" data-f="${d.id}"><span class="dot"></span><span><b>${DAYK[d.key].dow} ${fmtDate(d.iso)}</b><small>${d.stops.length ? `${d.stops.length} stations · ${fmt(toMin(d.leave), true)} to ${fmt(sc.end, true)}` : 'Empty line'}${d.name ? ' · ' + esc(d.name) : ''}</small></span><span class="go">Draw</span></button>`; }).join('')}
+      ${Object.entries(wk.can || {}).filter(([k]) => !wk.days.some(d => d.key === k)).map(([k, iso]) => `<button class="daybtn add" style="--c:var(${LINE[DAYK[k].line].v})" data-act="add-day" data-key="${k}"><span class="dot"></span><span><b>Add ${DAYK[k].dow} ${fmtDate(iso)}</b><small>${LINE[DAYK[k].line].label}</small></span><span class="go">${ic('plus')}</span></button>`).join('')}</div></div>`;
+  }
+  el.innerHTML = h;
+  const nm = $('#day-name');
+  if (nm) nm.addEventListener('change', () => { const d = activeDay(); if (d) { d.name = nm.value.trim(); renderDock(); } });
+}
+
+/* ---- the dock: the line in time ---- */
+function renderDock() {
+  const act = activeDay(), wk = curWk(), head = $('#dk-head');
+  if (act) {
+    const sc = schedule(act), s = dayStats(sc);
+    head.style.cssText = styleOf(act);
+    head.innerHTML = `<span class="badge">${LINE[act.line].label}</span><h2 class="dk-title">${DAYK[act.key].dow}<small>${fmtDate(act.iso)}</small></h2>${act.name ? `<span class="dk-name">${esc(act.name)}</span>` : ''}
+      <div class="dk-stats">${act.stops.length ? `<span><b>${act.stops.length}</b>station${act.stops.length > 1 ? 's' : ''}</span><span class="soft"><b>${dur(s.moving)}</b>moving</span><span class="soft"><b>${dur(s.free)}</b>free</span><span class="soft"><b>${fmt(sc.end, true)}</b>done</span>${s.warn ? `<span class="warnc">${ic('warn')}${s.warn} warning${s.warn > 1 ? 's' : ''}</span>` : ''}` : '<span>No stations yet</span>'}</div>
+      <div class="setoff"><span>Set off</span><button data-act="setoff" data-d="-5" aria-label="5 minutes earlier">${ic('minus')}</button><b>${fmt(toMin(act.leave), true)}</b><button data-act="setoff" data-d="5" aria-label="5 minutes later">${ic('plus')}</button></div>`;
+    if (isMobile()) stripVertical(act, sc); else stripDay(act, sc);
+  } else {
+    head.style.cssText = '';
+    const n = wk.days.reduce((a, d) => a + d.stops.length, 0), warn = wk.days.reduce((a, d) => a + dayStats(schedule(d)).warn, 0);
+    head.innerHTML = `<h2 class="dk-title">${wk.label}<small>${wk.range}</small></h2><div class="dk-stats"><span><b>${wk.days.length}</b>lines</span><span><b>${n}</b>stations</span>${warn ? `<span class="warnc">${ic('warn')}${warn} warning${warn > 1 ? 's' : ''}</span>` : ''}</div>`;
+    stripAll(wk);
+  }
+}
+const hrLab = t => { const h = Math.floor(t / 60) % 24; return h === 12 ? '12 pm' : (h % 12 || 12) + (h < 12 ? ' am' : ' pm'); };
+function span(day, sc) {
+  let t0 = toMin(day.leave), t1 = Math.max(sc.end, sc.branch ? sc.branch.end : 0);
+  t0 = Math.floor((t0 - 5) / 60) * 60; t1 = Math.max(Math.ceil((t1 + 30) / 60) * 60, t0 + 8 * 60);
+  return [t0, t1];
+}
+function stripDay(day, sc) {
+  const tl = $('#tl'); tl.className = 'tl'; tl.style.cssText = styleOf(day); tl.style.height = '';
+  if (!day.stops.length) { tl.innerHTML = `<div class="tl-empty"><div><b>Nothing on ${DAYK[day.key].dow} yet</b>Tap hollow stations on the map, in order. The line draws itself and the times land here.</div></div>`; return; }
+  const W = $('#strip').clientWidth || 1000, [t0, t1] = span(day, sc), X = t => 22 + (t - t0) / (t1 - t0) * (W - 44);
+  const sel = state.sel;
+  let h = '';
+  for (let t = t0; t <= t1; t += 60) h += `<div class="tl-hr" style="left:${f1(X(t))}px"><span>${hrLab(t)}</span></div>`;
+  const lane = (stops, legs, top, planb) => {
+    let s = '';
+    legs.forEach(L => {
+      const a = X(L.start), b = X(L.end), key = `${day.id}|${L.kind}|${L.toId}`;
+      const isSel = sel && sel.type === 'leg' && `${sel.day}|${sel.kind}|${sel.t}` === key;
+      s += `<button class="tl-leg m-${L.mode}${planb ? ' planb' : ''}${isSel ? ' sel' : ''}" style="left:${f1(a)}px;width:${f1(Math.max(3, b - a))}px;top:${top + 6}px" data-act="sel-leg" data-key="${key}" aria-label="${MODE_NAME[L.mode]} ${L.mins} min to ${esc(lbl(L.to))}"></button>`;
+      s += `<span class="tl-legt${L.late ? ' late' : ''}" style="left:${f1((a + b) / 2)}px;top:${top + 40}px">${ic(MODE_IC[L.mode])}${L.mins}${L.late ? ` · ${L.late} late` : ''}</span>`;
+    });
+    stops.forEach(S => {
+      if (S.wait > 0) {
+        const a = X(S.arrive), b = X(S.start);
+        s += `<div class="tl-wait" style="left:${f1(a)}px;width:${f1(b - a)}px;top:${top + 16}px"></div>`;
+        if (b - a > 74) s += `<span class="tl-waitt" style="left:${f1((a + b) / 2)}px;top:${top + 1}px">${dur(S.wait)} free</span>`;
+      }
+      const a = X(S.start), b = X(S.end), isSel = sel && (sel.type === 'stop' || sel.type === 'bstop') && sel.t === S.t;
+      const late = S.late ? ` late" style="--late:${Math.min(100, S.late / Math.max(1, S.end - S.start) * 100).toFixed(1)}%;` : '" style="';
+      s += `<button class="tl-stop${planb ? ' planb' : ''}${isSel ? ' sel' : ''}${late}left:${f1(a)}px;width:${f1(Math.max(6, b - a - 2))}px;top:${top}px" data-act="sel-stop" data-day="${day.id}" data-t="${S.t}" data-b="${planb ? 1 : ''}" title="${esc(lbl(S.T))}, ${fmt(S.start, true)} to ${fmt(S.end, true)}"><b>${esc(lbl(S.T))}</b><small>${fmt(S.start)}–${fmt(S.end)}</small></button>`;
+    });
+    return s;
+  };
+  h += `<div class="tl-home" style="left:${f1(X(toMin(day.leave)) - 20)}px;top:38px" title="Set off from home">${ic('home')}</div>`;
+  h += lane(sc.stops, sc.legs, 28, false);
+  const endX = X(sc.end);
+  if (X(t1) - endX > 110) h += `<span class="tl-free" style="left:${f1(endX + 10)}px;top:40px">Free from ${fmt(sc.end, true)}</span>`;
+  if (sc.branch) {
+    const B = sc.branch, xf = X(B.forkEnd), y1 = 62, y2 = 106, top2 = 94;
+    let path = `M${f1(xf)} ${y1}V${y2 - 12}l12 12`;
+    if (B.rejoin) { const xr = X(B.rejoin.arrive); path += `M${f1(xr - 12)} ${y2}l12 -12V${y1}`; }
+    h += `<svg class="tl-fork" aria-hidden="true"><path d="${path}"/></svg>`;
+    h += `<span class="tl-btag" style="left:${f1(Math.max(4, xf - 56))}px;top:${top2 + 8}px">PLAN B</span>`;
+    h += lane(B.stops, B.legs, top2, true);
+    if (B.rejoin) {
+      const xr = X(B.rejoin.arrive), dl = B.rejoin.arrive - B.rejoin.mainArrive;
+      h += `<span class="tl-bnote" style="left:${f1(xr + 8)}px;top:${top2 + 10}px">Rejoins <b>${fmt(B.rejoin.arrive, true)}</b>, ${dl === 0 ? 'same time' : dur(Math.abs(dl)) + (dl > 0 ? ' later' : ' earlier')}</span>`;
+    }
+  }
+  tl.innerHTML = h;
+}
+function stripVertical(day, sc) {
+  const tl = $('#tl'); tl.className = 'tl v'; tl.style.cssText = styleOf(day);
+  if (!day.stops.length) { tl.style.height = '120px'; tl.innerHTML = `<div class="tl-empty"><div><b>Nothing on ${DAYK[day.key].dow} yet</b>Tap hollow stations on the map, in order.</div></div>`; return; }
+  const [t0, t1] = span(day, sc), PX = 1.15, Y = t => 16 + (t - t0) * PX;
+  const sel = state.sel;
+  let h = '';
+  for (let t = t0; t <= t1; t += 60) h += `<div class="tl-hr" style="top:${f1(Y(t))}px"><span>${hrLab(t)}</span></div>`;
+  sc.legs.forEach(L => {
+    const a = Y(L.start), b = Y(L.end), key = `${day.id}|m|${L.toId}`;
+    h += `<button class="tl-leg m-${L.mode}" style="top:${f1(a)}px;height:${f1(Math.max(4, b - a))}px;left:52px" data-act="sel-leg" data-key="${key}" aria-label="${MODE_NAME[L.mode]} ${L.mins} min"></button>`;
+    h += `<span class="tl-legt${L.late ? ' late' : ''}" style="top:${f1((a + b) / 2)}px;left:84px">${ic(MODE_IC[L.mode])}${MODE_NAME[L.mode]} ${L.mins} min${L.late ? ` · ${L.late} late` : ''}</span>`;
+  });
+  sc.stops.forEach(S => {
+    if (S.wait > 0) { const a = Y(S.arrive), b = Y(S.start); h += `<div class="tl-wait" style="top:${f1(a)}px;height:${f1(b - a)}px;left:62px"></div>`; if (b - a > 20) h += `<span class="tl-waitt" style="top:${f1((a + b) / 2)}px;left:84px">${dur(S.wait)} free</span>`; }
+    const a = Y(S.start), b = Y(S.end), isSel = sel && sel.type === 'stop' && sel.t === S.t;
+    const late = S.late ? ` late" style="--late:${Math.min(100, S.late / Math.max(1, S.end - S.start) * 100).toFixed(1)}%;` : '" style="';
+    h += `<button class="tl-stop${isSel ? ' sel' : ''}${late}top:${f1(a)}px;height:${f1(Math.max(30, b - a - 2))}px;left:52px;right:6px" data-act="sel-stop" data-day="${day.id}" data-t="${S.t}"><b>${esc(lbl(S.T))}</b><small>${fmt(S.start, true)} to ${fmt(S.end, true)} · ${dur(S.end - S.start)}</small></button>`;
+  });
+  let tail = Y(t1) + 10;
+  if (sc.branch) {
+    const B = sc.branch, dl = B.rejoin ? B.rejoin.arrive - B.rejoin.mainArrive : 0;
+    h += `<div class="tl-bnote" style="top:${f1(tail)}px;left:0;right:0;white-space:normal"><span class="badge b" style="${styleOf(day)}">Plan B</span> from ${esc(lbl(THINGS[B.fork]))}: ${B.stops.map(S => `<b>${esc(lbl(S.T))}</b> ${fmt(S.start)}–${fmt(S.end)}`).join(', ')}${B.rejoin ? `, rejoins ${esc(lbl(THINGS[B.rejoin.tid]))} at ${fmt(B.rejoin.arrive, true)} (${dl === 0 ? 'same time' : dur(Math.abs(dl)) + (dl > 0 ? ' later' : ' earlier')})` : ''}.</div>`;
+    tail += 56;
+  }
+  tl.style.height = f1(tail + 8) + 'px';
+  tl.innerHTML = h;
+}
+function stripAll(wk) {
+  const tl = $('#tl'); tl.className = 'tl'; tl.style.cssText = '';
+  const W = $('#strip').clientWidth || 1000, days = wk.days;
+  let t0 = Infinity, t1 = -Infinity;
+  days.forEach(d => { if (!d.stops.length) return; const [a, b] = span(d, schedule(d)); t0 = Math.min(t0, a); t1 = Math.max(t1, b); });
+  if (t0 === Infinity) { t0 = 8 * 60; t1 = 22 * 60; }
+  const L0 = isMobile() ? 96 : 150, X = t => L0 + (t - t0) / (t1 - t0) * (W - L0 - 16);
+  let h = '';
+  for (let t = t0; t <= t1; t += 60) h += `<div class="tl-hr" style="left:${f1(X(t))}px"><span>${hrLab(t)}</span></div>`;
+  days.forEach((d, r) => {
+    const sc = schedule(d), top = 24 + r * 44;
+    let row = `<div class="tl-row" style="top:${top}px;${styleOf(d)}"><button class="tl-rowh" data-act="filter" data-f="${d.id}"><span class="dot"></span>${DAYK[d.key].short} ${d.iso.slice(8).replace(/^0/, '')}<small>${d.stops.length || 'empty'}</small></button>`;
+    sc.legs.forEach(L => { const a = X(L.start), b = X(L.end); row += `<span class="tl-leg m-${L.mode}" style="left:${f1(a)}px;width:${f1(Math.max(2, b - a))}px;top:11px;pointer-events:none"></span>`; });
+    sc.stops.forEach((S, i) => { const a = X(S.start), b = X(S.end), isSel = state.sel && state.sel.t === S.t; row += `<button class="tl-stop compact${isSel ? ' sel' : ''}${S.late ? ' late' : ''}" style="${S.late ? `--late:${Math.min(100, S.late / (S.end - S.start) * 100).toFixed(0)}%;` : ''}left:${f1(a)}px;width:${f1(Math.max(8, b - a - 2))}px;top:11px" data-act="sel-stop" data-day="${d.id}" data-t="${S.t}" title="${esc(lbl(S.T))}, ${fmt(S.start, true)} to ${fmt(S.end, true)}"><b>${i + 1}</b></button>`; });
+    if (!d.stops.length) row += `<span class="tl-free" style="left:${L0}px;top:15px">Empty line. Open ${DAYK[d.key].dow} to draw it.</span>`;
+    h += row + `</div>`;
+  });
+  tl.style.height = '';
+  tl.innerHTML = h;
+}
+
+/* ---- LED sign and weekend roller ---- */
+function nextStop() {
+  const days = curWk().days.slice().sort((a, b) => a.iso.localeCompare(b.iso));
+  for (const d of days) { const sc = schedule(d); const S = sc.stops.find(x => !x.T.visited); if (S) return { d, S }; }
+  return null;
+}
+function setSign(k, v, mm, hi) {
+  const kEl = $('#sign-k'), vEl = $('#sign-v'), mEl = $('#sign-m');
+  if (vEl.textContent === v && kEl.textContent === k && mEl.textContent === mm) return;
+  kEl.textContent = k; vEl.textContent = v; mEl.textContent = mm;
+  [kEl, vEl, mEl].forEach(e => e.lang = hi ? 'hi' : 'en');
+  if (!reduceMQ.matches && vEl.animate) vEl.animate([{ transform: 'translateY(70%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.3,.7,.3,1)' });
+}
+function renderSign() {
+  const nx = nextStop(), hi = state.signHi;
+  if (!nx) { setSign(hi ? 'अभी कोई स्टेशन नहीं' : 'No stations yet', hi ? curWk().range : curWk().label, hi ? '' : 'Pick a line', hi); return; }
+  const T = nx.S.T, dk = DAYK[nx.d.key];
+  if (hi && T.hi) setSign('अगला स्टेशन', T.hi, `${dk.hi} ${fmt(nx.S.arrive)}`, true);
+  else setSign('Next station', lbl(T), `${dk.short} ${fmt(nx.S.arrive, true)}`, false);
+}
+function renderWk() {
+  const wk = curWk();
+  $('#wk-k').textContent = wk.label; $('#wk-v').textContent = wk.range;
+  $('#wk-list').innerHTML = WEEKENDS.map((w, i) => `<li><button role="option" data-act="wk-pick" data-i="${i}" aria-selected="${i === state.wk}"><b>${w.range}</b><span>${w.label} · ${w.days.reduce((a, d) => a + d.stops.length, 0)} stations</span></button></li>`).join('');
+}
+
+function renderAll() {
+  if (state.sel && state.sel.day && !dayById(state.sel.day)) state.sel = null;
+  if (state.insertAt) { const d = dayById(state.insertAt.day); if (!d || (state.insertAt.before && !d.stops.some(s => s.t === state.insertAt.before))) state.insertAt = null; }
+  SCENE = buildScene();
+  renderChips(); renderMorph(); renderHint(); renderNomap(); renderRail(); renderBoard(); renderDock(); renderSign(); renderWk();
+  draw();
+  placeNewStn();
+}
+
+/* =========================================================================
+   New stations: drop where you tap, or from search
+   ========================================================================= */
+function openNewStn(p, title, kind) {
+  const g = freeCell(p.cell);
+  state.newStn = { lat: p.lat, lng: p.lng, g, title: title || '', kind: kind || 'other', near: nearName(p.lat, p.lng) };
+  renderNewStn(); draw();
+  setTimeout(() => { const i = $('#ns-title'); if (i) i.focus(); }, 30);
+}
+function renderNewStn() {
+  const el = $('#newstn'), n = state.newStn;
+  if (!n) { el.hidden = true; el.innerHTML = ''; return; }
+  const act = activeDay();
+  el.innerHTML = `<label for="ns-title">What is it?</label><input id="ns-title" value="${esc(n.title)}" placeholder="A qawwali night, a bakery, a show…" autocomplete="off">
+    <div class="ns-near">${ic('pin')}<span>${esc(n.near.charAt(0).toUpperCase() + n.near.slice(1))}</span></div>
+    <div class="ns-kinds" role="group" aria-label="Kind">${Object.entries(KIND).map(([k, l]) => `<button data-act="ns-kind" data-k="${k}" aria-pressed="${n.kind === k}">${ic(k)}${l}</button>`).join('')}</div>
+    <div class="ns-acts"><button class="btn small" data-act="ns-cancel">Cancel</button><button class="btn small${act ? '' : ' ink'}" data-act="ns-save">${ic('platform')}On the platform</button>${act ? `<button class="btn small primary" style="${styleOf(act)}" data-act="ns-save" data-board="1">${ic('add')}Board onto ${DAYK[act.key].short}</button>` : ''}</div>`;
+  el.hidden = false;
+  placeNewStn();
+}
+function placeNewStn() {
+  const n = state.newStn, el = $('#newstn');
+  if (!n || el.hidden || !VIEW || isMobile()) return;
+  const [x, y] = projector()(n.g, geoXY(n.lat, n.lng)), { W, H } = mapSize();
+  let left = x + 22, top = y - 30;
+  if (left + 310 > W) left = x - 322;
+  top = clamp(top, 60, H - 240);
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+}
+function closeNewStn() { if (state.newStn) { state.newStn = null; renderNewStn(); } }
+let uidN = 0;
+function saveNewStn(boardIt) {
+  const n = state.newStn; if (!n) return;
+  const title = ($('#ns-title').value || '').trim() || 'Somewhere new';
+  snap();
+  const id = 'u' + (++uidN);
+  const short = title.length > 22 ? title.slice(0, 21) + '…' : title;
+  THINGS[id] = { title, kind: n.kind, place: n.near.charAt(0).toUpperCase() + n.near.slice(1), label: short, lat: +n.lat.toFixed(5), lng: +n.lng.toFixed(5), g: n.g, lab: 'e', mins: 60 };
+  state.newStn = null; renderNewStn();
+  const act = activeDay();
+  if (boardIt && act) { boardTap(id, act); return; }
+  state.sel = { type: 'thing', t: id };
+  toast(`${short} is on the platform`, true);
+  renderAll();
+}
+function dropAt(x, y) {
+  const p = screenToPlace(x, y), dr = state.drop;
+  state.drop = null; document.body.classList.remove('dropping');
+  if (dr.tid) {
+    snap();
+    const T = THINGS[dr.tid], g = freeCell(p.cell);
+    Object.assign(T, { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5), g, lab: 'e', place: (() => { const nn = nearName(p.lat, p.lng); return nn.charAt(0).toUpperCase() + nn.slice(1); })() });
+    if (!T.label) T.label = T.title.length > 22 ? T.title.slice(0, 21) + '…' : T.title;
+    state.sel = { type: 'thing', t: dr.tid };
+    toast(`${T.title} is on the map now`, true);
+    renderAll();
+  } else openNewStn(p, dr.title || '', 'other');
+  renderHint();
+}
+
+/* =========================================================================
+   Search: find a station, or add a place
+   ========================================================================= */
+const findIn = $('#find-in'), findRes = $('#find-res');
+let findSel = 0;
+function renderFind() {
+  const q = findIn.value.trim();
+  if (!q) { findRes.hidden = true; findIn.setAttribute('aria-expanded', 'false'); return; }
+  const ql = q.toLowerCase();
+  const things = Object.entries(THINGS).filter(([, T]) => `${T.title} ${T.place || ''} ${T.label || ''}`.toLowerCase().includes(ql)).slice(0, 6);
+  const places = GAZ.filter(p => p.name.toLowerCase().includes(ql) && !things.some(([, T]) => (T.place || '') === p.name)).slice(0, 4);
+  const mets = [...MSTN.values()].filter(s => s.n.toLowerCase().includes(ql)).slice(0, 3);
+  let h = '', n = 0;
+  const opt = (inner, data) => `<button role="option" aria-selected="${n++ === findSel}" ${data}>${inner}</button>`;
+  if (things.length) h += `<h4>Your stations</h4>` + things.map(([id, T]) => { const loc = locate(id); const c = loc ? `style="--c:var(${LINE[loc.day.line].v})"` : ''; return opt(`<span class="${loc && loc.kind === 'main' ? 'dot' : 'ring'}" ${c}></span><span><b>${esc(T.title)}</b><small>${esc(T.place || 'No place yet')}${loc ? ` · ${DAYK[loc.day.key].short} ${fmtDate(loc.day.iso)}` : ' · on the platform'}</small></span>`, `data-act="find-thing" data-id="${id}"`); }).join('');
+  if (places.length || mets.length) h += `<h4>Add a place</h4>` + places.map(p => opt(`${ic('pin')}<span><b>${esc(p.name)}</b><small>New hollow station here</small></span>`, `data-act="find-place" data-name="${esc(p.name)}" data-lat="${p.lat}" data-lng="${p.lng}"`)).join('') + mets.map(s => opt(`${ic('metro')}<span><b>${esc(s.n)}</b><small>Near the metro station</small></span>`, `data-act="find-place" data-name="${esc(s.n)}" data-lat="${s.lat}" data-lng="${s.lng}"`)).join('');
+  h += `<h4>Something new</h4>` + opt(`${ic('drop')}<span><b>Drop “${esc(q)}” on the map</b><small>Then tap where it is</small></span>`, `data-act="find-drop" data-q="${esc(q)}"`) + opt(`${ic('platform')}<span><b>Keep “${esc(q)}” off the map</b><small>On the platform, not on the map yet</small></span>`, `data-act="find-off" data-q="${esc(q)}"`);
+  findRes.innerHTML = h; findRes.hidden = false; findIn.setAttribute('aria-expanded', 'true');
+}
+findIn.addEventListener('input', () => { findSel = 0; renderFind(); });
+findIn.addEventListener('keydown', e => {
+  const opts = $$('button', findRes);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); findSel = clamp(findSel + (e.key === 'ArrowDown' ? 1 : -1), 0, opts.length - 1); renderFind(); }
+  else if (e.key === 'Enter' && opts[findSel]) { e.preventDefault(); opts[findSel].click(); }
+  else if (e.key === 'Escape') closeFind();
+});
+function closeFind() { findIn.value = ''; findRes.hidden = true; $('#find').classList.remove('open'); findIn.blur(); }
+
+/* =========================================================================
+   Undo and toast
+   ========================================================================= */
+const undoStack = [];
+function snap() { undoStack.push(JSON.stringify({ T: THINGS, W: WEEKENDS.map(w => w.days) })); if (undoStack.length > 40) undoStack.shift(); }
+function undo() {
+  const s = undoStack.pop(); if (!s) return;
+  const o = JSON.parse(s);
+  Object.keys(THINGS).forEach(k => delete THINGS[k]);
+  Object.assign(THINGS, o.T);
+  o.W.forEach((days, i) => { WEEKENDS[i].days = days; });
+  if (!dayById(state.filter) && state.filter !== 'all' && state.filter !== 'platform') state.filter = 'all';
+  state.sel = null; state.insertAt = null; state.branchDraft = null;
+  toast('Undone');
+  renderAll();
+}
+let toastT;
+function toast(msg, canUndo) {
+  $('#toast-t').textContent = msg;
+  $('#toast-undo').hidden = !canUndo;
+  $('#toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => $('#toast').classList.remove('show'), canUndo ? 4200 : 2400);
+}
+
+/* =========================================================================
+   Actions
+   ========================================================================= */
+function setFilter(f, quiet) {
+  if (state.filter === f) return;
+  state.filter = f; state.sel = null; state.insertAt = null; state.branchDraft = null;
+  closeNewStn();
+  retarget(true);
+  if (!quiet) renderAll();
+}
+function openSheet(open) { if (isMobile()) document.body.classList.toggle('sheet-open', open); }
+function selDay() { return state.sel && state.sel.day ? dayById(state.sel.day) : activeDay(); }
+const actions = {
+  home() { setFilter('all'); },
+  filter(b) { setFilter(b.dataset.f); },
+  morph(b) { if (state.mode === b.dataset.m) return; state.mode = b.dataset.m; retarget(true); renderMorph(); },
+  zoom(b) { finishTween(); const { W, H } = mapSize(); if (b.dataset.z === 'fit') retarget(true); else zoomAt(W / 2, H / 2, b.dataset.z === 'in' ? 1.35 : 1 / 1.35); },
+  'add-day'(b) { snap(); const wk = curWk(), k = b.dataset.key; wk.days.push(D(k, wk.can[k])); sortDays(wk); const d = wk.days.find(x => x.key === k); toast(`${DAYK[k].dow} ${fmtDate(d.iso)} added: ${LINE[d.line].label}`, true); state.filter = ''; setFilter(d.id); },
+  'close-sel'() { state.sel = null; state.insertAt = null; renderAll(); },
+  'sel-stop'(b) { const d = dayById(b.dataset.day); if (!d) return; const loc = locate(b.dataset.t); select({ type: loc && loc.kind === 'branch' ? 'bstop' : 'stop', day: d.id, t: b.dataset.t }); },
+  'sel-leg'(b) { tapLeg(b.dataset.key); },
+  stay(b) {
+    const s = state.sel, d = selDay(); if (!d || !s) return;
+    const arr = s.type === 'bstop' ? d.branch.stops : d.stops, st = arr.find(x => x.t === s.t); if (!st) return;
+    const T = THINGS[st.t], cur = st.mins ?? T.mins ?? 60;
+    st.mins = clamp(cur + Number(b.dataset.d), 15, 600);
+    renderAll();
+  },
+  setoff(b) { const d = activeDay(); if (!d) return; d.leave = toHM(clamp(toMin(d.leave) + Number(b.dataset.d), 300, 1320)); renderAll(); },
+  mode(b) {
+    const [dayId, kind, t] = b.dataset.key.split('|'), d = dayById(dayId), md = b.dataset.mode; if (!d) return;
+    snap();
+    if (kind === 'm') d.stops.find(s => s.t === t).mode = md;
+    else if (kind === 'b') d.branch.stops.find(s => s.t === t).mode = md;
+    else d.branch.rejoinMode = md;
+    renderAll();
+  },
+  unboard() {
+    const s = state.sel, d = selDay(); if (!d || !s) return;
+    snap(); applyMove(d, s.t, { type: 'off' });
+    if (state.branchDraft && !d.branch) state.branchDraft = null;
+    toast(`${lbl(THINGS[s.t])} is back on the platform`, true);
+    state.sel = null; state.insertAt = null; renderAll();
+  },
+  punch() { const s = state.sel; if (!s) return; snap(); const T = THINGS[s.t]; if (T.visited) delete T.visited; else T.visited = selDay() ? selDay().iso : TODAY; toast(T.visited ? `Punched: ${lbl(T)}` : `Unpunched: ${lbl(T)}`, true); renderAll(); },
+  unpunch(b) { snap(); delete THINGS[b.dataset.id].visited; renderAll(); },
+  forget(b) { snap(); const T = THINGS[b.dataset.id]; delete THINGS[b.dataset.id]; state.sel = null; toast(`Forgot ${T.title}`, true); renderAll(); },
+  branch() {
+    const s = state.sel, d = selDay(); if (!d || !s) return;
+    const i = d.stops.findIndex(x => x.t === s.t); if (i < 0 || d.branch) return;
+    snap();
+    d.branch = { from: s.t, to: d.stops[i + 2] ? d.stops[i + 2].t : null, stops: [], rejoinMode: 'auto' };
+    state.branchDraft = d.id; state.sel = null;
+    if (state.filter !== d.id) { state.filter = d.id; retarget(true); }
+    toast(`Plan B forks at ${lbl(THINGS[s.t])}. Tap stations for the other way.`);
+    renderAll();
+  },
+  'branch-edit'() { const d = selDay(); if (!d || !d.branch) return; state.branchDraft = d.id; state.sel = null; renderAll(); },
+  'branch-done'() { const d = activeDay(); state.branchDraft = null; if (d && d.branch && !d.branch.stops.length) d.branch = null; renderAll(); },
+  'branch-drop'() { const d = selDay(); if (!d) return; snap(); d.branch = null; state.branchDraft = null; state.sel = null; toast('Plan B dropped', true); renderAll(); },
+  'branch-swap'() {
+    const d = selDay(); if (!d || !d.branch) return;
+    snap();
+    const b = d.branch, fi = d.stops.findIndex(s => s.t === b.from), ti = b.to ? d.stops.findIndex(s => s.t === b.to) : d.stops.length;
+    const mid = d.stops.slice(fi + 1, ti), oldRejoin = d.stops[ti] ? d.stops[ti].mode : 'auto';
+    d.stops.splice(fi + 1, ti - fi - 1, ...b.stops.map(s => ({ ...s })));
+    const nti = fi + 1 + b.stops.length;
+    if (d.stops[nti]) d.stops[nti].mode = b.rejoinMode || 'auto';
+    b.stops = mid; b.rejoinMode = oldRejoin;
+    if (!b.stops.length) d.branch = null;
+    state.sel = null; state.branchDraft = null;
+    toast('Plan B is the plan now. The old way is Plan B.', true);
+    renderAll();
+  },
+  'clear-line'() { const d = activeDay(); if (!d) return; snap(); d.stops = []; d.branch = null; state.insertAt = null; toast(`${DAYK[d.key].dow} cleared. Everything is back on the platform.`, true); renderAll(); },
+  'ins-end'() { state.insertAt = null; if (state.sel && state.sel.type === 'leg') state.sel = null; renderAll(); },
+  board(b) {
+    const d = dayById(b.dataset.day), tid = b.dataset.id; if (!d) return;
+    const loc = locate(tid);
+    if (loc && loc.kind === 'branch') { snap(); loc.day.branch.stops.splice(loc.i, 1); undoStack.pop(); }
+    state.filter = d.id; state.insertAt = null; state.branchDraft = null; retarget(true);
+    boardTap(tid, d);
+  },
+  pick(b) {
+    const T = THINGS[b.dataset.id];
+    if (hasPlace(T)) { tapStation(b.dataset.id); flashStation(b.dataset.id); }
+    else select({ type: 'thing', t: b.dataset.id });
+  },
+  place(b) { const T = THINGS[b.dataset.id]; state.drop = { tid: b.dataset.id, title: T.title }; document.body.classList.add('dropping'); openSheet(false); renderHint(); },
+  'drop-cancel'() { state.drop = null; document.body.classList.remove('dropping'); renderHint(); },
+  goto(b) { state.wk = Number(b.dataset.w); state.filter = b.dataset.day; state.sel = null; retarget(true); renderAll(); },
+  'wk-step'(b) { pickWeekend(clamp(state.wk + Number(b.dataset.d), 0, WEEKENDS.length - 1)); },
+  'wk-open'() { const l = $('#wk-list'); l.hidden = !l.hidden; $('#wk-btn').setAttribute('aria-expanded', String(!l.hidden)); },
+  'wk-pick'(b) { pickWeekend(Number(b.dataset.i)); $('#wk-list').hidden = true; },
+  theme() { toggleTheme(); },
+  crt() { const on = root.dataset.crt !== 'on'; if (on) root.dataset.crt = 'on'; else delete root.dataset.crt; try { localStorage.setItem('chalo-r3d-crt', on ? 'on' : 'off'); } catch (e) {} $('#crt-btn').setAttribute('aria-pressed', String(on)); draw(); },
+  sheet() { document.body.classList.toggle('sheet-open'); },
+  undo() { undo(); },
+  'ns-kind'(b) { state.newStn.kind = b.dataset.k; state.newStn.title = $('#ns-title').value; renderNewStn(); },
+  'ns-cancel'() { closeNewStn(); draw(); },
+  'ns-save'(b) { saveNewStn(!!b.dataset.board); },
+  'find-open'() { $('#find').classList.add('open'); setTimeout(() => findIn.focus(), 20); },
+  'find-thing'(b) { closeFind(); const id = b.dataset.id; if (hasPlace(THINGS[id])) { const loc = locate(id); if (loc && loc.w !== state.wk) { state.wk = loc.w; retarget(false); } if (loc && loc.w === state.wk && state.filter !== 'all' && state.filter !== loc.day.id) setFilter(loc.day.id, true); tapStationSelectOnly(id); flashStation(id); } else select({ type: 'thing', t: id }); },
+  'find-place'(b) { const lat = +b.dataset.lat, lng = +b.dataset.lng, g = geoXY(lat, lng); closeFind(); openNewStn({ lat, lng, cell: warp(g[0], g[1]) }, '', 'other'); state.newStn.near = b.dataset.name; renderNewStn(); },
+  'find-drop'(b) { closeFind(); state.drop = { title: b.dataset.q }; document.body.classList.add('dropping'); renderHint(); },
+  'find-off'(b) { closeFind(); snap(); const id = 'u' + (++uidN); THINGS[id] = { title: b.dataset.q, kind: 'other', place: null }; state.sel = { type: 'thing', t: id }; toast(`${b.dataset.q} is on the platform, not on the map yet`, true); renderAll(); },
+};
+function tapStationSelectOnly(id) {
+  const loc = locate(id);
+  if (loc && loc.w === state.wk) select({ type: loc.kind === 'main' ? 'stop' : 'bstop', day: loc.day.id, t: id });
+  else select({ type: 'thing', t: id });
+}
+function flashStation(id) {
+  setTimeout(() => { const s = $(`#map [data-stn="${id}"]`); if (s) { s.classList.add('hl'); setTimeout(() => { const s2 = $(`#map [data-stn="${id}"]`); if (s2) s2.classList.remove('hl'); }, 1800); } }, 60);
+}
+function pickWeekend(i) {
+  if (i === state.wk) return;
+  state.wk = i; state.sel = null; state.insertAt = null; state.branchDraft = null;
+  const wk = curWk();
+  if (!dayById(state.filter) || wkOfDay(state.filter) !== i) state.filter = state.filter === 'platform' ? 'platform' : (wk.days.find(d => d.stops.length) || { id: 'all' }).id;
+  retarget(true); renderAll();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!e.target.closest('#wk')) { const l = $('#wk-list'); if (!l.hidden) { l.hidden = true; $('#wk-btn').setAttribute('aria-expanded', 'false'); } }
+  if (!e.target.closest('#find') && !findRes.hidden) { findRes.hidden = true; $('#find').classList.remove('open'); }
+  if (!b || b.closest('#map')) return;
+  const fn = actions[b.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  fn(b);
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName);
+  if (e.key === '/' && !typing) { e.preventDefault(); if (isMobile()) actions['find-open'](); else findIn.focus(); return; }
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'ns-title') { e.preventDefault(); saveNewStn(false); return; }
+  if (e.key === 'Escape') {
+    if (state.newStn) { closeNewStn(); draw(); return; }
+    if (state.drop) { actions['drop-cancel'](); return; }
+    if (state.branchDraft) { actions['branch-done'](); return; }
+    if (state.sel || state.insertAt) { state.sel = null; state.insertAt = null; renderAll(); return; }
+  }
+  if (typing) return;
+  if (e.key === 'm' || e.key === 'M') { state.mode = state.mode === 'geo' ? 'schem' : 'geo'; retarget(true); renderMorph(); }
+});
+$('#side').addEventListener('click', e => { if (e.target.closest('.dk-head') && isMobile() && !e.target.closest('button')) document.body.classList.toggle('sheet-open'); });
+
+/* =========================================================================
+   Grab handles and the tunnel train (coach B)
+   ========================================================================= */
+function buildHandles() {
+  const n = Math.max(5, Math.floor(innerWidth / 74));
+  $('#handles').innerHTML = Array.from({ length: n }, () =>
+    `<span class="handle"><svg viewBox="0 0 16 34"><path d="M8 3v14" stroke-width="2.4"/><path d="M8 17.5 3 28.2a2 2 0 0 0 1.8 2.8h6.4a2 2 0 0 0 1.8-2.8z" stroke-width="2.6"/></svg></span>`).join('');
+}
+let switching = false;
+function setTheme(t) { root.dataset.theme = t; try { localStorage.setItem('chalo-r3d-theme', t); } catch (e) {} }
+function buildTrain(dir) {
+  const vw = innerWidth, small = vw < 700;
+  const H = small ? 78 : 118;
+  const S = Math.round(vw * .26), B = Math.round(vw * .58), Bm = Math.round(vw * .12);
+  const W = S + B + Bm;
+  const top = Math.round(H * .14), bot = Math.round(H * .82), bh = bot - top;
+  const x0 = S, x1 = S + B, nose = Math.round(bh * 1.05);
+  let streaks = '';
+  [.08, .2, .33, .45, .52, .64, .76, .9].forEach((f, i) => {
+    const y = top + bh * f, len = S * (.55 + ((i * 37) % 40) / 100), th = (i % 3 === 0 ? 4 : i % 3 === 1 ? 2 : 1.5) * (small ? .7 : 1);
+    streaks += `<rect x="${(x0 + 8 - len).toFixed(1)}" y="${(y - th / 2).toFixed(1)}" width="${len.toFixed(1)}" height="${th}" fill="url(#tb-${i % 4 === 1 ? 'stry' : 'str'})"/>`;
+  });
+  let wins = '';
+  const slot = small ? 40 : 62, ww = small ? 24 : 38, wy = top + bh * .14, wh = bh * .3;
+  let n = 0;
+  for (let x = x0 + (small ? 14 : 24); x + ww < x1 - nose; x += slot, n++) {
+    if (n % 4 === 2) {
+      const dw = small ? 18 : 30;
+      wins += `<rect x="${x + (ww - dw) / 2}" y="${top + bh * .08}" width="${dw}" height="${bh * .74}" rx="2" fill="none" stroke="#6F7B86" stroke-width="1.4"/><rect x="${x + ww / 2 - .5}" y="${top + bh * .08}" width="1" height="${bh * .74}" fill="#6F7B86"/><rect x="${x + (ww - dw) / 2 + 3}" y="${wy}" width="${dw / 2 - 5}" height="${wh * .9}" rx="2" fill="url(#tb-win)"/><rect x="${x + ww / 2 + 2}" y="${wy}" width="${dw / 2 - 5}" height="${wh * .9}" rx="2" fill="url(#tb-win)"/><rect x="${x + ww / 2 - 4}" y="${top + 2}" width="8" height="3" rx="1.5" fill="#FF4A3A"/>`;
+    } else {
+      wins += `<rect x="${x - 3}" y="${wy - 3}" width="${ww + 6}" height="${wh + 6}" rx="6" fill="#FFC966" opacity=".5" filter="url(#tb-glow)"/><rect x="${x}" y="${wy}" width="${ww}" height="${wh}" rx="${small ? 3 : 5}" fill="url(#tb-win)"/>`;
+      if (n % 3 === 0) wins += `<circle cx="${x + ww * .35}" cy="${wy + wh * .55}" r="${wh * .17}" fill="#3A2C1C" opacity=".45"/><rect x="${x + ww * .35 - wh * .26}" y="${wy + wh * .72}" width="${wh * .52}" height="${wh * .28}" rx="${wh * .2}" fill="#3A2C1C" opacity=".45"/>`;
+    }
+  }
+  const body = `M${x0 + 12} ${top} H${x1 - nose} C${x1 - nose * .3} ${top} ${x1} ${top + bh * .38} ${x1} ${top + bh * .72} V${bot - 6} Q${x1} ${bot} ${x1 - 6} ${bot} H${x0 + 12} Q${x0} ${bot} ${x0} ${bot - 12} V${top + 12} Q${x0} ${top} ${x0 + 12} ${top} Z`;
+  const screen = `M${x1 - nose + 6} ${top + bh * .1} H${x1 - nose * .42} C${x1 - nose * .16} ${top + bh * .12} ${x1 - 7} ${top + bh * .3} ${x1 - 5} ${top + bh * .5} H${x1 - nose + 6} Z`;
+  const flip = dir === 'rtl' ? `transform="translate(${W} 0) scale(-1 1)"` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <linearGradient id="tb-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6F8"/><stop offset=".55" stop-color="#C6CED5"/><stop offset="1" stop-color="#7D8994"/></linearGradient>
+      <linearGradient id="tb-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DC"/><stop offset="1" stop-color="#FFC45E"/></linearGradient>
+      <linearGradient id="tb-str" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE7AE" stop-opacity="0"/><stop offset="1" stop-color="#FFE7AE" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="tb-stry" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7C52A" stop-opacity="0"/><stop offset="1" stop-color="#F7C52A" stop-opacity=".95"/></linearGradient>
+      <linearGradient id="tb-ghost" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9C3CB" stop-opacity="0"/><stop offset="1" stop-color="#B9C3CB" stop-opacity=".6"/></linearGradient>
+      <linearGradient id="tb-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFF7DE" stop-opacity=".8"/><stop offset="1" stop-color="#FFF7DE" stop-opacity="0"/></linearGradient>
+      <filter id="tb-blur" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="9 .8"/></filter>
+      <filter id="tb-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+      <filter id="tb-soft" x="-2%" y="-10%" width="104%" height="120%"><feGaussianBlur stdDeviation="1.1 0"/></filter>
+    </defs>
+    <g ${flip}>
+      <rect x="${S * .3}" y="${top + 3}" width="${S * .7 + 14}" height="${bh - 6}" rx="10" fill="url(#tb-ghost)" filter="url(#tb-blur)"/>
+      <g filter="url(#tb-blur)">${streaks}</g>
+      <path d="M${x1 - 8} ${top + bh * .68} L${W} ${top + bh * .2} L${W} ${H} L${x1 - 8} ${top + bh * .86} Z" fill="url(#tb-beam)"/>
+      <g filter="url(#tb-soft)">
+        <path d="${body}" fill="url(#tb-body)"/>
+        <rect x="${x0}" y="${top + bh * .58}" width="${B - 14}" height="${bh * .085}" fill="#F7C52A"/>
+        <rect x="${x0}" y="${top + bh * .69}" width="${B - 22}" height="${bh * .035}" fill="#4C8DFF"/>
+        ${wins}
+        <path d="${screen}" fill="#1C2730"/>
+        <path d="M${x1 - nose * .55} ${top + bh * .16} L${x1 - nose * .4} ${top + bh * .16} L${x1 - nose * .62} ${top + bh * .46} L${x1 - nose * .77} ${top + bh * .46} Z" fill="#fff" opacity=".18"/>
+        <rect x="${x0 + 14}" y="${bot - 1}" width="${B - nose * .6 - 14}" height="${H * .06}" rx="2" fill="#3B434B"/>
+        <circle cx="${x1 - 9}" cy="${top + bh * .8}" r="${small ? 2.6 : 4}" fill="#FFF9E6"/>
+        <circle cx="${x1 - 9}" cy="${top + bh * .8}" r="${small ? 7 : 11}" fill="#FFF3C4" opacity=".55" filter="url(#tb-glow)"/>
+      </g>
+    </g>
+  </svg>`;
+  const el = $('#vt-train');
+  el.innerHTML = svg;
+  el.style.width = W + 'px'; el.style.height = H + 'px';
+  return { W, H, S, B, Bm };
+}
+function swingHandles(dir, duration) {
+  const band = $('#band'), vw = innerWidth;
+  $$('.handle', band).forEach(h => {
+    const x = h.getBoundingClientRect().left, f = dir === 'ltr' ? x / vw : (vw - x) / vw;
+    h.style.setProperty('--d', Math.round(80 + f * duration * .8) + 'ms');
+    h.style.setProperty('--s', dir === 'ltr' ? '1' : '-1');
+  });
+  band.classList.remove('swing'); void band.offsetWidth; band.classList.add('swing');
+  setTimeout(() => band.classList.remove('swing'), duration + 2100);
+}
+function toggleTheme() {
+  if (switching) return;
+  const to = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (reduceMQ.matches) { setTheme(to); return; }
+  switching = true;
+  const dir = to === 'dark' ? 'ltr' : 'rtl';
+  const g = buildTrain(dir);
+  const vw = innerWidth, vh = innerHeight, y = Math.round(vh * .47 - g.H / 2);
+  const duration = vw < 700 ? 1000 : 1300, easing = 'cubic-bezier(.42,0,.22,1)', a = Math.round(Math.min(90, vw * .05));
+  let xA, xB, tailA, tailB, clip;
+  if (dir === 'ltr') { xA = -g.W; xB = vw; tailA = xA + g.S; tailB = xB + g.S; clip = T => `polygon(0px 0px, ${T + a}px 0px, ${T - a}px 100%, 0px 100%)`; }
+  else { xA = vw; xB = -g.W; tailA = xA + g.Bm + g.B; tailB = xB + g.Bm + g.B; clip = T => `polygon(${T - a}px 0px, 100% 0px, 100% 100%, ${T + a}px 100%)`; }
+  const train = $('#vt-train');
+  const done = () => { train.style.display = 'none'; train.style.transform = ''; switching = false; };
+  if (!document.startViewTransition && !train.animate) { setTheme(to); switching = false; return; }
+  if (!document.startViewTransition) {
+    train.style.display = 'block';
+    const anim = train.animate([{ transform: `translate(${xA}px, ${y}px)` }, { transform: `translate(${xB}px, ${y}px)` }], { duration, easing, fill: 'both' });
+    setTimeout(() => setTheme(to), duration * .45);
+    swingHandles(dir, duration);
+    anim.finished.then(done, done);
+    return;
+  }
+  const vt = document.startViewTransition(() => { setTheme(to); train.style.display = 'block'; swingHandles(dir, duration); });
+  vt.ready.then(() => {
+    root.animate({ transform: [`translate(${xA}px, ${y}px)`, `translate(${xB}px, ${y}px)`] }, { duration, easing, fill: 'both', pseudoElement: '::view-transition-group(vt-train)' });
+    root.animate({ clipPath: [clip(tailA), clip(tailB)] }, { duration, easing, fill: 'both', pseudoElement: '::view-transition-new(root)' });
+    root.animate({ filter: to === 'dark' ? ['brightness(.45) saturate(.6)', 'brightness(.5) saturate(.7)', 'brightness(1) saturate(1)'] : ['brightness(1.9) saturate(.45)', 'brightness(1.5) saturate(.7)', 'brightness(1) saturate(1)'] },
+      { duration: duration * 1.35, easing: 'ease-out', fill: 'both', pseudoElement: '::view-transition-new(root)' });
+  }).catch(done);
+  vt.finished.then(done, done);
+}
+
+/* =========================================================================
+   Layout switch (the dock lives in the sheet on a phone) and boot
+   ========================================================================= */
+function placeDock() {
+  const dock = $('#dock');
+  if (isMobile()) { if (dock.parentElement !== $('#side')) $('#side').insertBefore(dock, $('#rail')); }
+  else if (dock.parentElement !== $('#stage')) $('#stage').append(dock);
+}
+buildWarp(); buildUnderlay(); buildBase(); buildHandles();
+$('#crt-btn').setAttribute('aria-pressed', String(root.dataset.crt === 'on'));
+placeDock();
+VIEW = targetView();
+renderAll();
+if (reduceMQ.matches) $('.brand').classList.remove('draw');
+let rzT;
+addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { buildHandles(); placeDock(); retarget(false); renderDock(); renderMorph(); placeNewStn(); }, 120); });
+mobileMQ.addEventListener('change', () => { placeDock(); renderAll(); retarget(false); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { twCache.clear(); renderMorph(); draw(); renderDock(); });
+setInterval(() => { state.signHi = !state.signHi; renderSign(); }, 6000);
+</script>
+</body>
+</html>

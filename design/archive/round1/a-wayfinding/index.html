@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E2A35">
+<title>Chalo चलो: weekend lines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wdth,wght@75..125,300..800&family=Anek+Latin:wdth,wght@75..125,300..800&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------
+   Chalo, direction A: Wayfinding / station signage
+   Type: Anek Latin + Anek Devanagari (Ek Type). One family, two scripts,
+   width axis 75-125: condensed for times and station names, wide for signs.
+   ------------------------------------------------------------------ */
+:root{
+  --f:"Anek Latin","Anek Devanagari",system-ui,sans-serif;
+  --fh:"Anek Devanagari","Anek Latin",system-ui,sans-serif;
+  --m-yellow:#F2B200; --m-blue:#1D5EC6; --m-violet:#7B3FA3; --m-magenta:#C22F86;
+  --m-red:#D2262E; --m-pink:#E06AA6; --m-orange:#E88A2B;
+  --hz-y:#F2B200; --hz-k:#18222B;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --y:#F2B200; --b:#1D5EC6; --r:#D2262E; --g:#11884A;
+  --ground:#C8CFCB; --panel:#F6F8F5; --panel-2:#E8EDEA; --panel-3:#DAE1DD;
+  --sheen:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 180px);
+  --rim:#A9B4AF; --rim-2:#B7C0BC;
+  --sign:#1E2A35; --sign-2:#2B3A47; --sign-ink:#F6F8F5; --sign-dim:#A3B3BC; --sign-rule:rgba(246,248,245,.13);
+  --keyline:rgba(246,248,245,.5);
+  --ink:#16202A; --ink-2:#4B5963; --ink-3:#85929A; --rule:#CCD4D0; --grid:rgba(22,32,42,.075);
+  --focus:#1D5EC6; --warn:#C81F27;
+  --land:#E6EAE4; --minor:#D3DAD4; --road:#FFFFFF; --casing:#BCC5BF; --green:#C6DBBE; --water:#AFCBDD; --underlay:.42;
+  --steel-1:#DDE3E4; --steel-2:#AEB8BC; --door-ink:#1E2A35;
+  --glow:0 0 0 transparent;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --y:#FFC933; --b:#5A93F5; --r:#FF5D57; --g:#3BCB7F;
+  --m-yellow:#FFC933; --m-blue:#5A93F5; --m-violet:#A577D6; --m-magenta:#EE5BB0; --m-red:#FF5D57;
+  --ground:#0D1B22; --panel:#14252E; --panel-2:#1B303A; --panel-3:#233C48;
+  --sheen:linear-gradient(180deg,rgba(255,236,200,.035),rgba(255,255,255,0) 200px);
+  --rim:#07121A; --rim-2:#0A1820;
+  --sign:#08141A; --sign-2:#142630; --sign-ink:#EEF3EF; --sign-dim:#7F97A3; --sign-rule:rgba(238,243,239,.09);
+  --keyline:rgba(238,243,239,.26);
+  --ink:#E7EEEA; --ink-2:#A5B6BE; --ink-3:#67808B; --rule:#243C47; --grid:rgba(231,238,234,.055);
+  --focus:#FFC933; --warn:#FF5D57;
+  --land:#11212A; --minor:#182D37; --road:#294452; --casing:#0B171D; --green:#143329; --water:#0E3149; --underlay:.55;
+  --steel-1:#4A565C; --steel-2:#232D32; --door-ink:#EEF3EF;
+  --glow:0 0 14px;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+  background:var(--ground); color:var(--ink);
+  font-family:var(--f); font-size:16px; line-height:1.35; font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+:root[data-theme="dark"] body{
+  background:radial-gradient(1400px 520px at 50% -160px,rgba(255,210,140,.07),transparent 70%),var(--ground);
+}
+[lang="hi"]{font-family:var(--fh);font-style:normal}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.ic{width:1.2em;height:1.2em;flex:none;display:inline-block;vertical-align:-.22em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Day roundel: the line colour carries the day */
+.rnd{
+  --s:30px; width:var(--s); height:var(--s); flex:none; border-radius:50%;
+  display:inline-grid; place-items:center; background:var(--lc); color:var(--lon);
+  font-weight:760; font-size:12.5px; font-stretch:95%; letter-spacing:.01em;
+}
+.rnd.sm{--s:24px;font-size:10.5px}
+.rnd.lg{--s:44px;font-size:16px}
+button.rnd:disabled{opacity:.28}
+button.rnd:not(:disabled):hover{box-shadow:0 0 0 3px var(--panel),0 0 0 5px var(--lc)}
+.mr{width:14px;height:14px;border-radius:50%;background:var(--mc);flex:none;box-shadow:inset 0 0 0 2.5px var(--panel);border:1.5px solid var(--mc)}
+
+/* ================= Header: the station fascia ================= */
+.top{
+  flex:none; height:76px; display:flex; align-items:stretch;
+  background:var(--sign); color:var(--sign-ink); position:relative; z-index:6;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:0 24px 0 18px;color:inherit;text-decoration:none;border-right:1px solid var(--sign-rule);flex:none}
+.logo{width:44px;height:44px;flex:none}
+.logo .lt{fill:var(--y)} .logo .ls{fill:none;stroke:#16202A;stroke-width:5.5;stroke-linejoin:round}
+.logo .lst{fill:#F6F8F5;stroke:#16202A;stroke-width:3}
+.wordmark{display:flex;flex-direction:column;line-height:.92}
+.wordmark b{font-size:27px;font-weight:800;font-stretch:125%;letter-spacing:-.015em}
+.wordmark [lang="hi"]{font-size:16px;font-weight:600;color:var(--sign-dim)}
+
+.weekends{display:flex;flex:1;min-width:0}
+.wk{
+  flex:1 1 0; max-width:210px; min-width:0; display:flex; flex-direction:column; justify-content:center; overflow:hidden;
+  padding:0 18px; border-right:1px solid var(--sign-rule); position:relative; color:var(--sign-dim);
+}
+.wk:hover{background:var(--sign-2)}
+.wk-l,.wk-d,.wk-n{overflow:hidden;text-overflow:ellipsis}
+.wk-l{font-size:14px;font-weight:500;font-stretch:92%;white-space:nowrap}
+.wk-d{font-size:23px;font-weight:720;font-stretch:84%;color:var(--sign-ink);white-space:nowrap;line-height:1.05}
+.wk-n{font-size:12.5px;font-stretch:88%;white-space:nowrap}
+.wk[aria-pressed="true"]{background:var(--sign-2);color:var(--sign-ink)}
+.wk[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--stripe)}
+
+.views{display:flex;border-left:1px solid var(--sign-rule)}
+.vbtn{display:flex;align-items:center;gap:10px;padding:0 20px;color:var(--sign-dim);position:relative}
+.vbtn .ic{width:26px;height:26px}
+.vbtn b{display:block;font-size:17px;font-weight:650;color:inherit;line-height:1.1}
+.vbtn [lang="hi"]{display:block;font-size:13px}
+.vbtn:hover{color:var(--sign-ink)}
+.vbtn[aria-pressed="true"]{background:var(--panel);color:var(--ink)}
+.add-btn{display:flex;align-items:center;gap:8px;padding:0 20px;background:var(--y);color:#16202A;font-weight:720;font-size:16px;font-stretch:96%}
+.add-btn .ic{width:20px;height:20px}
+.add-btn:hover{filter:brightness(1.06)}
+
+/* Theme toggle: a pair of platform screen doors */
+.doorbtn{display:flex;align-items:center;gap:11px;padding:0 20px 0 18px;border-left:1px solid var(--sign-rule);flex:none}
+.db-unit{position:relative;width:40px;height:46px;flex:none}
+.db-light{position:absolute;top:0;left:50%;width:16px;height:6px;translate:-50% 0;border-radius:2px;background:var(--db-light,#FFD978);box-shadow:0 0 10px var(--db-light,#FFD978)}
+:root[data-theme="dark"] .db-light{--db-light:#7DB2FF}
+.db-frame{position:absolute;top:10px;left:0;right:0;bottom:0;border:2px solid var(--sign-dim);border-radius:3px 3px 0 0;border-bottom:0;display:flex;justify-content:space-between;padding:2px 2px 0;overflow:hidden}
+.db-l,.db-r{width:14px;position:relative;background:var(--sign-dim);transition:translate .28s cubic-bezier(.5,0,.3,1)}
+.db-l::after,.db-r::after{content:"";position:absolute;left:3px;right:3px;top:4px;height:14px;background:var(--sign);border-radius:1px}
+.db-l{box-shadow:inset -3px 0 0 var(--hz-y)} .db-r{box-shadow:inset 3px 0 0 var(--hz-y)}
+.doorbtn:hover .db-l{translate:-3px 0} .doorbtn:hover .db-r{translate:3px 0}
+.doorbtn.closing .db-l{translate:2px 0} .doorbtn.closing .db-r{translate:-2px 0}
+.doorbtn.closing .db-light{--db-light:#FF8A1F;animation:blink .36s steps(1) infinite}
+.db-txt b{display:block;font-size:16px;font-weight:700;line-height:1.1}
+.db-txt [lang="hi"]{display:block;font-size:13px;color:var(--sign-dim)}
+@keyframes blink{50%{background:#4b3320;box-shadow:none}}
+
+/* ================= App frame: three sign panels ================= */
+.app{
+  flex:1; min-height:0; display:grid; gap:12px; padding:12px;
+  grid-template-columns:288px minmax(0,1fr) 348px;
+}
+@media (min-width:1600px){ .app{grid-template-columns:318px minmax(0,1fr) 384px} }
+body[data-view="platform"] .app{grid-template-columns:minmax(0,1fr) 348px}
+@media (min-width:1600px){ body[data-view="platform"] .app{grid-template-columns:minmax(0,1fr) 384px} }
+body[data-view="platform"] .rail{display:none}
+.pane{
+  min-height:0; overflow:auto; position:relative; border-radius:7px;
+  background:var(--sheen),var(--panel);
+  box-shadow:0 0 0 1px var(--rim),0 2px 0 1px var(--rim-2);
+  scrollbar-width:thin; scrollbar-color:var(--panel-3) transparent;
+}
+.stage{overflow:hidden;display:flex;container:stage / inline-size;background:var(--panel)}
+.view{display:none;flex:1;min-width:0;height:100%}
+body[data-view="lines"] .v-lines,body[data-view="map"] .v-map,body[data-view="platform"] .v-platform{display:block}
+
+/* A dark enamel sign with an inset keyline, used for every pane header */
+.psign{background:var(--sign);color:var(--sign-ink);border-radius:4px;position:relative;margin:8px}
+.psign::before{content:"";position:absolute;inset:5px;border:1.5px solid var(--keyline);border-radius:2px;pointer-events:none}
+
+/* ================= Platform rail (left) ================= */
+.rail-sign{padding:18px 18px 16px;display:flex;align-items:center;gap:12px}
+.rail-sign .ic{width:34px;height:34px;color:var(--y)}
+.rail-sign h2{margin:0;font-size:25px;font-weight:760;font-stretch:118%;line-height:1}
+.rail-sign [lang="hi"]{font-size:15px;color:var(--sign-dim)}
+.rail-sign .count{margin-left:auto;text-align:right;font-size:13px;color:var(--sign-dim);line-height:1.1}
+.rail-sign .count b{display:block;font-size:26px;color:var(--sign-ink);font-stretch:80%}
+.rail-note{margin:6px 18px 12px;font-size:14px;color:var(--ink-2);max-width:34ch}
+.tk-list{list-style:none;margin:0;padding:0 14px 6px;display:flex;flex-direction:column;gap:10px}
+.tkt{
+  position:relative; display:grid; grid-template-columns:44px minmax(0,1fr); min-height:84px;
+  background:var(--panel-2); border-radius:5px; cursor:pointer;
+  -webkit-mask:radial-gradient(circle 7px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 7px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 7px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+}
+.tkt:hover{background:var(--panel-3)}
+.tkt.sel{background:var(--sign);color:var(--sign-ink)}
+.tkt.sel .tkt-meta{color:var(--sign-dim)} .tkt.sel .tkt-stub{border-color:var(--sign-rule)}
+.tkt-stub{display:grid;place-items:center;border-right:2px dashed var(--rule);color:inherit}
+.tkt-stub .ic{width:22px;height:22px}
+.tkt-main{padding:10px 14px 11px 12px;min-width:0}
+.tkt-title{display:block;font-size:16.5px;font-weight:650;font-stretch:90%;line-height:1.15}
+.tkt-meta{display:flex;flex-wrap:wrap;column-gap:12px;font-size:13.5px;color:var(--ink-2);margin-top:3px;font-stretch:92%}
+.tkt-board{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;color:inherit;opacity:.85}
+.tkt-board > span{margin-right:2px}
+.tkt-note{margin-top:7px;font-size:13px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.linkbtn{text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.tkt.visited .tkt-stub,.tkt.missed .tkt-stub{opacity:.55}
+.tkt.visited .tkt-stub::after{content:"";position:absolute;left:14px;bottom:12px;width:12px;height:12px;border-radius:50%;background:var(--panel);box-shadow:inset 0 0 0 2px var(--ink-3)}
+.tkt.missed .tkt-title{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ink-2)}
+.rail-add{display:flex;align-items:center;gap:8px;margin:14px 14px 4px;width:calc(100% - 28px);height:48px;padding:0 14px;border:2px dashed var(--rim);border-radius:5px;font-weight:650;color:var(--ink-2)}
+.rail-add:hover{border-style:solid;color:var(--ink)}
+.rail-done{margin:14px 0 18px}
+.rail-done summary{cursor:pointer;margin:0 14px 10px;padding:8px 2px;border-top:2px solid var(--ink);font-weight:650;font-size:14.5px;list-style:none;display:flex;justify-content:space-between}
+.rail-done summary::-webkit-details-marker{display:none}
+.rail-done summary::after{content:"Show";font-weight:500;color:var(--ink-2)}
+.rail-done[open] summary::after{content:"Hide"}
+
+/* ================= Lines view: horizontal, roughly to scale ================= */
+.v-lines{overflow:auto;position:relative;scrollbar-width:thin}
+.hwrap{position:relative;min-height:100%;--gx:34px;padding-bottom:30px}
+.vwrap{display:none}
+@container stage (max-width:659px){ .hwrap{display:none} .vwrap{display:block} }
+.ruler{position:sticky;top:0;z-index:4;height:42px;background:var(--panel);border-bottom:3px solid var(--ink)}
+.ruler-in{position:absolute;left:var(--gx);right:var(--gx);top:0;bottom:0}
+.hr-l{position:absolute;bottom:7px;translate:-50% 0;font-size:14px;font-weight:600;font-stretch:78%;color:var(--ink-2);white-space:nowrap}
+.hr-l.noon{color:var(--ink);font-weight:760}
+.hr-l::after{content:"";position:absolute;left:50%;bottom:-10px;width:2px;height:6px;background:var(--ink);translate:-50% 0}
+.hgrid{position:absolute;left:var(--gx);right:var(--gx);top:42px;bottom:0;pointer-events:none}
+.hgrid i{position:absolute;top:0;bottom:0;border-left:1px solid var(--grid)}
+.hgrid i.noon{border-left:2px solid var(--grid)}
+.lrow{position:relative;z-index:1;padding:22px var(--gx) 8px;border-bottom:1px solid var(--rule)}
+.lhead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;row-gap:10px;position:relative;background:var(--panel);padding-bottom:4px}
+.lbadge{width:60px;height:60px;border-radius:6px;background:var(--lc);color:var(--lon);display:grid;place-items:center;font-size:21px;font-weight:800;font-stretch:112%;flex:none;box-shadow:var(--glow) color-mix(in srgb,var(--lc) 45%,transparent)}
+.lbadge:hover{filter:brightness(1.07)}
+.ltitle{min-width:0}
+.ltitle h2{margin:0;font-size:36px;font-weight:760;font-stretch:114%;line-height:.95;letter-spacing:-.012em;white-space:nowrap}
+.ltitle h2 span{font-weight:420;color:var(--ink-2)}
+.lsub{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:16px}
+.lline b{font-weight:680}
+.lline [lang="hi"]{color:var(--ink-2)}
+.lname{font-weight:600;font-stretch:96%;padding:0 4px;margin:0 -4px;border-radius:3px;outline-offset:1px;cursor:text}
+.lname::before{content:"\201C"} .lname::after{content:"\201D"}
+.lname:empty::before{content:attr(data-ph);color:var(--ink-3)} .lname:empty::after{content:""}
+.lname:hover{background:var(--panel-2)}
+.lstats{margin:0 0 0 auto;display:flex;gap:26px}
+.lstats div{display:flex;flex-direction:column-reverse}
+.lstats dt{font-size:13px;color:var(--ink-2);font-stretch:92%}
+.lstats dd{margin:0;font-size:25px;font-weight:700;font-stretch:78%;line-height:1}
+.track{position:relative;margin-top:4px}
+.up{position:relative;height:var(--up-h,120px)}
+.rl{position:relative;height:32px}
+.dn{position:relative;height:var(--dn-h,60px)}
+.seg{position:absolute;top:50%;translate:0 -50%;height:11px;display:block}
+.seg.road{background:var(--lc);box-shadow:var(--glow) color-mix(in srgb,var(--lc) 55%,transparent)}
+.seg.metro{height:13px;background:linear-gradient(var(--lc) 0 34%,var(--panel) 34% 66%,var(--lc) 66%);box-shadow:var(--glow) color-mix(in srgb,var(--lc) 55%,transparent)}
+.seg.walk{height:9px;background:radial-gradient(circle at 4.5px 4.5px,var(--lc) 3.6px,transparent 4.1px) 0 0/10px 9px repeat-x}
+.seg.free{height:4px;background:color-mix(in srgb,var(--lc) 42%,transparent)}
+.seg.cap{
+  height:30px; min-width:16px; border-radius:15px; z-index:2; overflow:hidden;
+  background:var(--panel); border:4px solid var(--ink); color:var(--ink);
+  display:flex; align-items:center; justify-content:center; transition:background .15s;
+}
+.seg.cap .ic{width:17px;height:17px;position:relative}
+.seg.cap.tiny .ic{display:none}
+.seg.cap:hover,.seg.cap.hl{background:var(--panel-3)}
+.seg.cap.sel{background:var(--ink);color:var(--panel);box-shadow:0 0 0 4px var(--lc)}
+.seg.cap .hatch{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(-45deg,var(--warn) 0 4px,transparent 4px 8px)}
+.seg.cap.punched::after{content:"";position:absolute;right:5px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;background:var(--ground);box-shadow:inset 0 0 0 2px var(--ink)}
+.term{position:absolute;top:50%;width:7px;height:32px;translate:-50% -50%;background:var(--ink);border-radius:1px;z-index:1}
+.ghost-line{position:absolute;left:0;right:0;top:50%;height:4px;translate:0 -50%;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--lc) 60%,transparent) 0 18px,transparent 18px 28px)}
+.sg{
+  position:absolute; left:0; bottom:calc(var(--tier,0) * 54px + 14px); z-index:1;
+  display:flex; align-items:stretch; gap:8px; padding:5px 11px 5px 5px; white-space:nowrap;
+  background:var(--sign); color:var(--sign-ink); border-radius:4px;
+}
+.sg::after{content:"";position:absolute;left:var(--lead-x,12px);top:100%;width:2px;height:calc(var(--tier,0) * 54px + 14px);background:var(--sign)}
+.sg-n{display:grid;place-items:center;min-width:28px;background:var(--lc);color:var(--lon);border-radius:2px;font-weight:800;font-size:17px;font-stretch:90%}
+.sg-t{display:flex;flex-direction:column;justify-content:center}
+.sg-t b{font-size:16px;font-weight:650;font-stretch:86%;line-height:1.12}
+.sg-t > span{font-size:13px;color:var(--sign-dim);font-stretch:88%;line-height:1.2}
+.sg:hover,.sg.hl{background:var(--sign-2)}
+.sg.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--lc)}
+.dl{position:absolute;left:0;top:calc(var(--tier,0) * 25px + 6px);height:22px;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;font-stretch:80%;white-space:nowrap;color:var(--ink-2)}
+.dl .ic{width:15px;height:15px}
+.dl-time{color:var(--ink);font-weight:720;font-size:15px}
+.dl-off{color:var(--ink)}
+.dl .mode{width:22px;height:22px;display:grid;place-items:center;background:var(--ink);color:var(--panel);border-radius:3px}
+.dl-free{color:var(--ink-3);font-weight:520}
+.dl-late{background:var(--warn);color:#fff;padding:0 8px 0 5px;border-radius:3px}
+.empty-line{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 0 14px}
+.empty-line p{margin:0;font-size:16px;color:var(--ink-2)}
+.empty-line b{color:var(--ink)}
+.lrow.is-empty .up{height:auto} .lrow.is-empty .dn{height:24px}
+.addday{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:22px var(--gx) 10px;position:relative;z-index:1}
+.addday-l{font-weight:650;font-size:15px;margin-right:6px}
+.addday-b{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border:2px dashed var(--rim);border-radius:6px;text-align:left;background:var(--panel)}
+.addday-b:hover{border-style:solid;border-color:var(--lc)}
+.addday-b b{display:block;font-size:15px} .addday-b i{display:block;font-style:normal;font-size:13px;color:var(--ink-2)}
+
+/* ================= Lines view: vertical (narrow stage) ================= */
+.vtabs{display:flex;gap:6px;padding:10px 10px 0;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:var(--panel);z-index:3;border-bottom:3px solid var(--ink)}
+.vtab{display:flex;align-items:center;gap:8px;padding:8px 14px 10px 8px;border-radius:6px 6px 0 0;flex:none;color:var(--ink-2);position:relative}
+.vtab b{display:block;font-size:16px;color:var(--ink);font-weight:680;line-height:1.1} .vtab i{display:block;font-style:normal;font-size:13px}
+.vtab[aria-pressed="true"]{background:var(--sign);color:var(--sign-dim)} .vtab[aria-pressed="true"] b{color:var(--sign-ink)}
+.vtab.add{border:2px dashed var(--rim);border-bottom:0;padding:6px 12px}
+.vhead{padding:18px 16px 6px}
+.vhead h2{margin:0;font-size:30px;font-weight:760;font-stretch:112%;line-height:1}
+.vhead h2 span{font-weight:420;color:var(--ink-2)}
+.vhead .lsub{font-size:15px}
+.vhead .lstats{margin:14px 0 0;gap:22px;flex-wrap:wrap}
+.vl{list-style:none;margin:8px 0 0;padding:0 12px 40px 4px}
+.vl > li{display:grid;grid-template-columns:54px 36px minmax(0,1fr);column-gap:10px;min-height:var(--h,40px)}
+.vt{text-align:right;font-stretch:80%;display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
+.vt b{font-size:20px;font-weight:720;line-height:1}
+.vt em{font-style:normal;font-size:14px;color:var(--ink-2)}
+.vline{position:relative}
+.vline::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:11px;translate:-50% 0;background:var(--lc)}
+.v-leg.walk .vline::before{width:10px;background:radial-gradient(circle at 5px 5px,var(--lc) 3.6px,transparent 4.1px) 0 0/10px 10px repeat-y}
+.v-leg.metro .vline::before{width:13px;background:linear-gradient(90deg,var(--lc) 0 34%,var(--panel) 34% 66%,var(--lc) 66%)}
+.v-free .vline::before{width:4px;background:color-mix(in srgb,var(--lc) 42%,transparent)}
+.v-free.cut .vline::after{content:"";position:absolute;left:50%;top:50%;width:24px;height:9px;translate:-50% -50%;rotate:-18deg;background:var(--panel);border-block:2px solid var(--ink-3)}
+.v-off .vline::before{top:50%} .v-end .vline::before{bottom:50%}
+.vterm{position:absolute;left:50%;top:50%;width:32px;height:7px;translate:-50% -50%;background:var(--ink);border-radius:1px}
+.vcap{position:absolute;left:50%;top:3px;bottom:3px;width:30px;translate:-50% 0;border-radius:15px;border:4px solid var(--ink);background:var(--panel);z-index:1;display:grid;place-items:center;overflow:hidden;color:var(--ink)}
+.vcap .ic{width:16px;height:16px}
+.vcap.sel{background:var(--ink);color:var(--panel);box-shadow:0 0 0 4px var(--lc)}
+.vcap .hatch{position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(-45deg,var(--warn) 0 4px,transparent 4px 8px)}
+.vc{align-self:center;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14.5px;font-weight:600;font-stretch:84%;color:var(--ink-2);padding:6px 0}
+.vc .mode{width:24px;height:24px;display:grid;place-items:center;background:var(--ink);color:var(--panel);border-radius:3px}
+.vc .ic{width:16px;height:16px}
+.v-free .vc{color:var(--ink-3);font-weight:520}
+.vbody{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.vsign{margin:4px 0;display:flex;gap:8px;padding:5px 11px 6px 5px;background:var(--sign);color:var(--sign-ink);border-radius:4px;text-align:left;max-width:100%}
+.vsign.sel{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--lc)}
+.vsign .sg-t b{white-space:normal}
+.vlate{grid-column:3;display:inline-flex;align-items:center;gap:5px;background:var(--warn);color:#fff;padding:2px 8px 2px 5px;border-radius:3px;font-size:14px;font-weight:650;font-stretch:84%;width:max-content;margin-bottom:6px}
+.vempty{padding:24px 16px;color:var(--ink-2)}
+.vempty b{color:var(--ink)}
+.vempty .sbtn{margin-top:12px}
+
+/* ================= Map view ================= */
+.v-map{position:relative;overflow:hidden;background:var(--land)}
+.mapsvg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.m-land{fill:var(--land)}
+.m-minor{fill:none;stroke:var(--minor);stroke-width:1;vector-effect:non-scaling-stroke}
+.m-green{fill:var(--green)}
+.m-river{fill:none;stroke:var(--water);stroke-width:30;stroke-linecap:round;stroke-linejoin:round}
+.m-lake{fill:var(--water)}
+.m-casing{fill:none;stroke:var(--casing);stroke-width:7.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.m-road{fill:none;stroke:var(--road);stroke-width:4.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.m-ig{fill:none;stroke:var(--road);stroke-width:4;vector-effect:non-scaling-stroke}
+.m-mline{fill:none;stroke-width:3.5;opacity:var(--underlay);stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.r-case{fill:none;stroke:var(--panel);stroke-width:12;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.r-road{fill:none;stroke-width:6.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.r-walk{fill:none;stroke-width:5.5;stroke-linecap:round;stroke-dasharray:.1 10;vector-effect:non-scaling-stroke}
+.r-mcase{fill:none;stroke:var(--panel);stroke-width:16;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.r-metro{fill:none;stroke-width:11;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.r-mcore{fill:none;stroke-width:3.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.m-routes .faded{opacity:.28}
+:root[data-theme="dark"] .r-road,:root[data-theme="dark"] .r-metro{filter:drop-shadow(0 0 5px currentColor)}
+.map-ov{position:absolute;inset:0;pointer-events:none}
+.map-ov > *{position:absolute;left:0;top:0;pointer-events:auto}
+.gl{pointer-events:none!important;translate:-50% -50%;font-size:14px;font-weight:560;font-stretch:118%;color:var(--ink-3);white-space:nowrap;letter-spacing:.02em}
+.gl [lang="hi"]{display:block;text-align:center;font-size:13px;letter-spacing:0}
+.ms{pointer-events:none!important;display:none;align-items:center;gap:5px;translate:-5px -50%;font-size:12.5px;font-weight:600;font-stretch:84%;color:var(--ink-3);white-space:nowrap}
+.ms::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 2px var(--ink-3)}
+.v-map.z2 .ms{display:flex}
+.mk{width:0;height:0}
+.mk-dot{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;background:var(--panel);border:5px solid var(--lc);display:grid;place-items:center;font-weight:800;font-size:15px;font-stretch:90%;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.mk.sel .mk-dot{background:var(--ink);color:var(--panel);box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+.mk.faded .mk-dot{left:-9px;top:-9px;width:18px;height:18px;border-width:4px;font-size:0;box-shadow:none;opacity:.6}
+.mk-sign{position:absolute;top:-24px;display:flex;flex-direction:column;padding:6px 11px 7px;background:var(--sign);color:var(--sign-ink);border-radius:4px;white-space:nowrap;border-left:6px solid var(--lc)}
+.mk-sign b{font-size:15.5px;font-weight:650;font-stretch:86%;line-height:1.15}
+.mk-sign span{font-size:13px;color:var(--sign-dim);font-stretch:88%}
+.mk-sign em{font-style:normal;font-size:13px;font-weight:650;font-stretch:80%}
+.side-r .mk-sign{left:24px} .side-l .mk-sign{right:24px;border-left:0;border-right:6px solid var(--lc);text-align:right}
+.side-b .mk-sign{top:24px;left:-30px} .side-t .mk-sign{top:auto;bottom:24px;left:-30px}
+.mk:hover .mk-sign,.mk.sel .mk-sign{background:var(--sign-2)}
+.mchip{translate:-50% -50%;display:flex;align-items:center;gap:5px;padding:2px 8px 2px 2px;border-radius:3px;background:var(--panel);box-shadow:0 0 0 1.5px var(--ink);font-size:13.5px;font-weight:650;font-stretch:82%;white-space:nowrap;pointer-events:none!important}
+.mchip .mode{width:20px;height:20px;display:grid;place-items:center;background:var(--ink);color:var(--panel);border-radius:2px}
+.mchip .ic{width:14px;height:14px}
+.mchip.late{background:var(--warn);color:#fff;box-shadow:none}
+.tok{translate:-50% -50%;display:flex;align-items:center}
+.tok-ic{width:34px;height:24px;display:grid;place-items:center;background:var(--sign);color:var(--y);
+  -webkit-mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat}
+.tok-ic .ic{width:15px;height:15px}
+.tok-lab{position:absolute;left:24px;top:50%;translate:0 -50%;padding:3px 8px;background:var(--sign);color:var(--sign-ink);font-size:13px;font-weight:600;font-stretch:86%;border-radius:3px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.tok:hover .tok-lab,.tok:focus-visible .tok-lab,.tok.sel .tok-lab,.v-map.z2 .tok-lab{opacity:1}
+.tok.visited .tok-ic{background:var(--panel-3);color:var(--ink-3)}
+.tok.sel .tok-ic{background:var(--y);color:#16202A}
+.mtrain{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 5px var(--lc),0 0 22px 6px color-mix(in srgb,var(--lc) 70%,transparent);opacity:0;pointer-events:none;transition:opacity .25s;z-index:3}
+.mtrain.on{opacity:1}
+.mpanel{position:absolute;left:14px;top:14px;width:282px;background:var(--panel);border-radius:6px;box-shadow:0 0 0 1px var(--rim),0 6px 24px rgba(0,0,0,.14);z-index:4;padding-bottom:12px}
+.mp-sign{margin:6px;padding:13px 14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.mp-sign .ic{width:22px;height:22px;color:var(--y)}
+.mp-sign b{font-size:17px;font-weight:700;font-stretch:108%}
+.mp-sign [lang="hi"]{font-size:14px;color:var(--sign-dim)}
+.mdays{display:flex;flex-direction:column;padding:4px 10px 8px;gap:2px}
+.mday{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:4px;font-weight:600;font-size:15px}
+.mday:hover{background:var(--panel-2)}
+.mday[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.mday-all{display:flex;width:24px;height:24px;border-radius:50%;overflow:hidden;flex:none;rotate:45deg}
+.mday-all i{flex:1}
+.mlegend{list-style:none;margin:0 10px;padding:10px 8px 0;border-top:2px solid var(--ink);display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;font-size:13.5px;font-stretch:90%}
+.mlegend li{display:flex;align-items:center;gap:7px}
+.mlegend [lang="hi"]{color:var(--ink-2)}
+.lg{width:30px;height:10px;flex:none;display:inline-grid;place-items:center}
+.lg-walk{background:radial-gradient(circle at 4.5px 5px,var(--ink) 3.2px,transparent 3.7px) 0 0/10px 10px repeat-x}
+.lg-road{height:7px;background:var(--ink);border-radius:4px}
+.lg-metro{height:11px;background:linear-gradient(var(--m-yellow) 0 34%,var(--ink) 34% 66%,var(--m-yellow) 66%);border-radius:5px}
+.lg-tok{height:18px;background:var(--sign);color:var(--y);border-radius:3px}
+.lg-tok .ic{width:13px;height:13px}
+.mnop{margin:12px 10px 0;padding:10px 8px 0;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.mnop > span{color:var(--ink-2)}
+.mnop-t{display:flex;align-items:center;gap:7px;font-weight:600;font-stretch:90%;text-align:left}
+.mnop-t:hover{text-decoration:underline}
+.mscale{position:absolute;right:16px;bottom:16px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px;font-weight:650;font-stretch:85%;z-index:4;pointer-events:none}
+.mscale i{display:block;height:8px;border:2.5px solid var(--ink);border-top:0}
+.mnorth{position:absolute;right:16px;top:16px;width:44px;height:44px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 1px var(--rim);display:grid;place-items:center;font-weight:800;font-size:13px;z-index:4;pointer-events:none}
+.mnorth svg{width:20px;height:20px;margin-top:-4px}
+.mnorth span{margin-top:-14px}
+
+/* ================= Platform view: a departures board ================= */
+.v-platform{overflow:auto}
+.board{min-height:100%;display:flex;flex-direction:column}
+.bhead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:24px;padding:22px 26px 22px 26px}
+.bhead::before{inset:6px}
+.bhead-t{display:flex;align-items:center;gap:16px}
+.bhead-t .ic{width:52px;height:52px;color:var(--y)}
+.bhead h1{margin:0;font-size:52px;font-weight:780;font-stretch:122%;line-height:.9;letter-spacing:-.015em}
+.bhead h1 [lang="hi"]{display:block;font-size:24px;font-weight:600;color:var(--sign-dim);letter-spacing:0;margin-top:6px}
+.bhead p{margin:0;font-size:17px;color:var(--sign-dim);max-width:46ch}
+.bhead p b{color:var(--sign-ink)}
+.bhead .add-btn{height:52px;border-radius:4px}
+.bcols,.brow{display:grid;grid-template-columns:76px minmax(220px,2.2fr) minmax(150px,1.3fr) minmax(130px,1fr) minmax(190px,auto);align-items:center;column-gap:20px;padding:0 28px}
+.bcols{font-size:13.5px;color:var(--ink-2);font-weight:600;padding-top:12px;padding-bottom:8px;border-bottom:3px solid var(--ink);margin:0 8px}
+.blist{list-style:none;margin:0 8px;padding:0}
+.brow{min-height:88px;border-bottom:1px solid var(--rule);cursor:pointer;padding-top:10px;padding-bottom:10px}
+.brow:hover{background:var(--panel-2)}
+.brow.sel{background:var(--panel-2);box-shadow:inset 6px 0 0 var(--ink)}
+.bkind{width:56px;height:56px;border-radius:5px;background:var(--sign);color:var(--y);display:grid;place-items:center}
+.bkind .ic{width:28px;height:28px}
+.btitle b{display:block;font-size:22px;font-weight:680;font-stretch:96%;line-height:1.1}
+.btitle span{display:block;font-size:14px;color:var(--ink-2);margin-top:3px}
+.bwhere{font-size:16.5px;font-weight:560;line-height:1.2}
+.bwhere [lang="hi"]{display:block;font-size:14px;color:var(--ink-2);font-weight:500}
+.bwhere em{font-style:normal;color:var(--ink-3)}
+.bwhen{font-size:18px;font-weight:650;font-stretch:84%}
+.bboard{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--ink-2)}
+.bboard .rnd{--s:40px;font-size:13.5px}
+.bsub{margin:34px 8px 0;padding:0 28px 8px;border-bottom:3px solid var(--ink);font-size:18px;font-weight:700;display:flex;gap:12px;align-items:baseline}
+.bsub [lang="hi"]{font-weight:500;color:var(--ink-2);font-size:15px}
+.blist.done .brow{opacity:.72}
+.blist.done .bkind{background:var(--panel-3);color:var(--ink-2)}
+.stamp{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:2px solid currentColor;border-radius:3px;font-weight:700;font-size:14px;rotate:-3deg}
+.stamp.visited{color:var(--g)} .stamp.missed{color:var(--warn)}
+
+/* ================= Detail pane ================= */
+.dp{display:flex;flex-direction:column;min-height:100%}
+.dsign{padding:0 0 18px;border-top:10px solid var(--lc);overflow:hidden}
+.dsign::before{top:5px}
+.dsign-top{display:flex;align-items:center;gap:10px;padding:14px 12px 0 16px;font-size:14px}
+.dsign-top b{font-weight:680}
+.dsign-top [lang="hi"]{color:var(--sign-dim)}
+.dsign-seq{color:var(--sign-dim);white-space:nowrap}
+.x{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;border-radius:3px;flex:none;position:relative;z-index:1}
+.x:hover{background:var(--sign-2)}
+.x .ic{width:20px;height:20px}
+.dsign h2{margin:14px 18px 0;font-size:31px;line-height:1.02;font-weight:760;font-stretch:104%;text-wrap:balance;letter-spacing:-.01em}
+.dsign-place{margin:7px 18px 0;font-size:17px;color:var(--sign-dim)}
+.dsign-place [lang="hi"]{margin-left:6px}
+.dsign-kind{margin:12px 18px 0;display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:4px 9px 4px 6px;background:var(--sign-2);border-radius:3px}
+.dsign-kind [lang="hi"]{color:var(--sign-dim)}
+.warnbar{margin:4px 8px 4px;display:flex;gap:10px;align-items:flex-start;padding:11px 12px 11px 14px;background:var(--warn);color:#fff;border-radius:4px;font-size:14.5px;position:relative;overflow:hidden}
+.warnbar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(-45deg,var(--hz-y) 0 5px,var(--hz-k) 5px 10px)}
+.warnbar .ic{width:22px;height:22px;flex:none}
+.warnbar b{display:block;font-size:16px}
+.dtimes{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 8px 0;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.dtimes > div{padding:9px 12px 10px;border-right:2px solid var(--ink)}
+.dtimes > div:last-child{border-right:0}
+.dtimes > div.key{background:var(--lc);color:var(--lon)}
+.dtimes > div.key span,.dtimes > div.key em{color:inherit;opacity:.8}
+.dtimes span{display:block;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.dtimes b{font-size:33px;font-weight:720;font-stretch:76%;line-height:1}
+.dtimes em{font-style:normal;font-size:14px;margin-left:3px;color:var(--ink-2)}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.clab{font-weight:650;font-size:15px}
+.clab [lang="hi"]{display:block;font-weight:500;font-size:13px;color:var(--ink-2)}
+.stepper{display:flex;align-items:stretch;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.stepper button{width:40px;height:38px;display:grid;place-items:center}
+.stepper button:hover{background:var(--panel-2)}
+.stepper output{min-width:78px;text-align:center;font-weight:720;font-size:19px;font-stretch:82%;border-inline:2px solid var(--ink);line-height:38px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.sbtn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;border:2px solid var(--ink);border-radius:4px;font-weight:620;font-size:14.5px;font-stretch:92%;color:var(--ink);text-decoration:none;background:var(--panel);white-space:nowrap}
+.sbtn:hover{background:var(--panel-2)}
+.sbtn .ic{width:17px;height:17px}
+.sbtn.dayb{padding-left:4px}
+.sbtn.dayb .rnd{--s:26px;font-size:10.5px}
+.dsec{padding:14px 16px;border-bottom:1px solid var(--rule)}
+.dsec h3{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+.dsec h3 [lang="hi"]{font-weight:500;color:var(--ink-2);font-size:13px}
+.leg{display:flex;gap:12px;align-items:flex-start}
+.legmode{width:46px;height:46px;flex:none;border-radius:4px;background:var(--ink);color:var(--panel);display:grid;place-items:center}
+.legmode .ic{width:26px;height:26px}
+.leg b{font-size:17px;font-weight:680}
+.leg b [lang="hi"]{font-weight:500;color:var(--ink-2);font-size:14px}
+.leg p{margin:3px 0 0;color:var(--ink-2);font-size:14.5px;line-height:1.35}
+.leg .metroline{display:flex;align-items:center;gap:6px;color:var(--ink);font-weight:600;margin-top:4px}
+.leg + .sbtn{margin-top:12px}
+.dfoot{margin-top:auto;padding:16px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.punch{
+  display:flex;align-items:center;gap:12px;height:66px;padding:0 22px;border-radius:5px;
+  background:var(--y);color:#16202A;text-align:left;
+  -webkit-mask:radial-gradient(circle 9px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+          mask:radial-gradient(circle 9px at 0 50%,#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 50%,#0000 97%,#000) right/51% 100% no-repeat;
+}
+.punch .ic{width:30px;height:30px}
+.punch b{display:block;font-size:18px;font-weight:740}
+.punch [lang="hi"]{display:block;font-size:13.5px}
+.punch:hover{filter:brightness(1.05)}
+.punch.on{background:var(--panel-3);color:var(--ink)}
+.punch.pop .ic{animation:punchpop .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes punchpop{0%{scale:1}35%{scale:.7;rotate:-12deg}100%{scale:1;rotate:0deg}}
+.ghostbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;border:2px solid var(--rule);border-radius:4px;font-weight:600;color:var(--ink-2)}
+.ghostbtn:hover{border-color:var(--ink);color:var(--ink)}
+.dstats{display:grid;grid-template-columns:1fr 1fr;margin:8px 8px 0;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.dstats div{padding:9px 12px;display:flex;flex-direction:column-reverse}
+.dstats div:nth-child(odd){border-right:2px solid var(--ink)}
+.dstats div:nth-child(-n+2){border-bottom:2px solid var(--ink)}
+.dstats dt{font-size:13px;color:var(--ink-2)} .dstats dd{margin:0;font-size:27px;font-weight:720;font-stretch:78%;line-height:1}
+.rlist{list-style:none;margin:6px 0 0;padding:8px 16px 10px}
+.rlist li{display:grid;grid-template-columns:50px 22px minmax(0,1fr);column-gap:10px;position:relative}
+.rlist li::before{content:"";grid-column:2;grid-row:1;justify-self:center;width:7px;background:var(--lc)}
+.rlist li.r-free::before{width:3px;background:color-mix(in srgb,var(--lc) 42%,transparent)}
+.rlist li.r-leg.walk::before{width:7px;background:radial-gradient(circle at 3.5px 3.5px,var(--lc) 2.8px,transparent 3.3px) 0 0/7px 8px repeat-y}
+.rlist li:first-child::before{margin-top:18px} .rlist li:last-child::before{margin-bottom:18px}
+.r-time{grid-column:1;grid-row:1;text-align:right;font-size:17px;font-weight:720;font-stretch:80%;padding-top:10px}
+.r-dot{grid-column:2;grid-row:1;justify-self:center;align-self:start;margin-top:12px;width:20px;height:20px;border-radius:50%;background:var(--panel);border:4px solid var(--ink);z-index:1}
+.r-stop .r-body{grid-column:3;grid-row:1;text-align:left;padding:8px 0 10px}
+.r-stop .r-body b{display:block;font-size:16px;font-weight:650;line-height:1.15}
+.r-stop .r-body span{font-size:13.5px;color:var(--ink-2)}
+.r-stop .r-body:hover b{text-decoration:underline;text-underline-offset:3px}
+.r-minor{grid-column:3;grid-row:1;font-size:13.5px;color:var(--ink-2);padding:6px 0;display:flex;align-items:center;gap:6px;font-stretch:90%}
+.r-minor .ic{width:15px;height:15px}
+.r-minor.late{color:var(--warn);font-weight:650}
+.dday-other{padding:12px 16px 18px;display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--rule);margin-top:auto}
+.dday-other > span{width:100%;font-size:13.5px;color:var(--ink-2)}
+.dempty{padding:18px 18px;color:var(--ink-2);font-size:15px}
+.dempty b{color:var(--ink);display:block;font-size:17px;margin-bottom:4px}
+.tinfo{margin:8px 8px 0;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.tinfo div{display:grid;grid-template-columns:92px 1fr;border-bottom:1px solid var(--rule)}
+.tinfo div:last-child{border-bottom:0}
+.tinfo dt{padding:10px 12px;font-size:13.5px;color:var(--ink-2);background:var(--panel-2)}
+.tinfo dd{margin:0;padding:9px 12px;font-weight:620;font-size:16px}
+.tinfo dd [lang="hi"]{display:block;font-weight:500;font-size:13.5px;color:var(--ink-2)}
+.bigboard{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 10px;border:2px solid var(--ink);border-radius:5px;text-align:left;margin-bottom:8px;background:var(--panel)}
+.bigboard:hover:not(:disabled){background:var(--lc);color:var(--lon);border-color:var(--lc)}
+.bigboard:hover:not(:disabled) .rnd{box-shadow:0 0 0 2px var(--lon)}
+.bigboard:disabled{opacity:.4}
+.bigboard b{display:block;font-size:17px;font-weight:680}
+.bigboard i{display:block;font-style:normal;font-size:13.5px;opacity:.8}
+.dnote{margin:0 0 10px;font-size:14.5px;color:var(--ink-2)}
+
+/* ================= Mobile pieces ================= */
+.tabbar{display:none}
+.scrim{display:none}
+.toast{
+  position:fixed;left:50%;bottom:24px;z-index:40;translate:-50% 140%;opacity:0;
+  display:flex;align-items:center;gap:12px;padding:12px 18px 12px 14px;max-width:min(92vw,560px);
+  background:var(--sign);color:var(--sign-ink);border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.25);
+  font-weight:600;font-size:15px;transition:translate .35s cubic-bezier(.3,.8,.3,1),opacity .2s;
+}
+.toast::before{content:"";width:12px;height:12px;border-radius:50%;background:#3BCB7F;box-shadow:0 0 12px #3BCB7F;flex:none}
+.toast.on{translate:-50% 0;opacity:1}
+
+/* ================= Add dialog ================= */
+.addlg{border:0;padding:0;border-radius:8px;width:min(560px,94vw);background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--rim),0 30px 80px rgba(0,0,0,.35)}
+.addlg::backdrop{background:rgba(8,18,24,.55)}
+.addform{display:flex;flex-direction:column}
+.addform .psign{padding:20px 22px 18px}
+.addform h2{margin:0;font-size:28px;font-weight:760;font-stretch:116%}
+.addform h2 [lang="hi"]{font-size:18px;color:var(--sign-dim);font-weight:600;margin-left:8px}
+.addform .psign p{margin:6px 0 0;color:var(--sign-dim);font-size:15px}
+.fld{display:flex;flex-direction:column;gap:6px;padding:10px 22px 4px;font-weight:650;font-size:15px}
+.fld input{font:inherit;font-weight:500;font-size:17px;height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:4px;background:var(--panel);color:var(--ink)}
+.fld input::placeholder{color:var(--ink-3)}
+.kinds{border:0;margin:0;padding:10px 22px 4px}
+.kinds legend{font-weight:650;font-size:15px;padding:0;margin-bottom:6px}
+.kinds-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kinds label{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:2px solid var(--rule);border-radius:4px;cursor:pointer;font-size:13.5px;font-weight:600}
+.kinds label .ic{width:24px;height:24px}
+.kinds input{position:absolute;opacity:0;pointer-events:none}
+.kinds label:has(input:checked){background:var(--sign);color:var(--sign-ink);border-color:var(--sign)}
+.kinds label:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px;padding:18px 22px 22px}
+.dlg-actions .primary{background:var(--y);color:#16202A;border-color:var(--y)}
+
+/* ================= Platform screen doors (theme transition) ================= */
+.psd{position:fixed;inset:0;z-index:100;display:none;pointer-events:none;overflow:hidden}
+.psd.on{display:block;pointer-events:auto}
+.psd.gone .psd-door,.psd.gone .psd-head{display:none}
+.psd-door{
+  position:absolute;top:0;bottom:0;width:50%;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px),
+    linear-gradient(90deg,var(--steel-2),var(--steel-1) 16%,var(--steel-1) 84%,var(--steel-2));
+  box-shadow:inset 0 -60px 80px rgba(0,0,0,.18);
+}
+.psd-door.l{left:0;transform:translateX(-101%);view-transition-name:psd-l}
+.psd-door.r{right:0;transform:translateX(101%);view-transition-name:psd-r}
+.psd-glass{position:absolute;top:17%;bottom:31%;left:13%;right:15%;border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#0A161D,#122630);
+  box-shadow:inset 0 0 0 6px #6A777C,inset 0 0 0 8px #232D32,inset 0 0 40px rgba(0,0,0,.6)}
+.psd-door.r .psd-glass{left:15%;right:13%}
+.psd-glass::before{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(112deg,transparent 28%,rgba(255,255,255,.12) 29% 37%,transparent 38% 55%,rgba(255,255,255,.06) 56% 60%,transparent 61%)}
+.psd-glass::after{content:"";position:absolute;left:0;right:0;top:48%;height:3px;background:rgba(255,214,150,.25);box-shadow:0 0 14px rgba(255,214,150,.5)}
+.psd-train{
+  position:absolute;top:16%;height:68%;left:var(--gx0,0px);width:260vw;transform:translateX(110vw);z-index:1;
+  background-color:#D5DCDE;
+  background-image:
+    linear-gradient(var(--tc,#F2B200),var(--tc,#F2B200)),
+    repeating-linear-gradient(90deg,transparent 0 30px,#1A2730 30px 150px,transparent 150px 186px,#1A2730 186px 214px,transparent 214px 250px);
+  background-size:100% 9%,100% 40%;background-position:0 80%,0 20%;background-repeat:no-repeat,repeat-x;
+  border-radius:40px 0 0 40px; filter:blur(1.5px);
+}
+.psd.passing .psd-train{animation:trainpass .62s cubic-bezier(.35,0,.65,1) both}
+@keyframes trainpass{from{transform:translateX(110vw)}to{transform:translateX(-270vw)}}
+.psd-label{position:absolute;top:73%;left:13%;right:15%;color:var(--door-ink);font-weight:650;font-size:clamp(14px,1.35vw,20px);line-height:1.25;display:flex;align-items:flex-start;gap:12px}
+.psd-door.r .psd-label{left:15%;right:13%}
+.psd-label .ic{width:2.2em;height:2.2em;flex:none}
+.psd-label [lang="hi"]{display:block;font-weight:550;opacity:.85}
+.psd-edge{position:absolute;top:0;bottom:0;width:26px;background:repeating-linear-gradient(-45deg,var(--hz-y) 0 12px,var(--hz-k) 12px 24px)}
+.psd-edge::after{content:"";position:absolute;top:0;bottom:0;width:7px;background:#0B1216}
+.psd-door.l .psd-edge{right:0} .psd-door.l .psd-edge::after{right:0}
+.psd-door.r .psd-edge{left:0} .psd-door.r .psd-edge::after{left:0}
+.psd-head{
+  position:absolute;left:0;right:0;top:0;height:76px;z-index:2;transform:translateY(-101%);view-transition-name:psd-head;
+  display:flex;align-items:center;justify-content:center;gap:18px;padding:0 20px;
+  background:#0B171D;color:#EEF3EF;border-bottom:5px solid #05090B;
+}
+.psd-light{width:22px;height:22px;border-radius:50%;flex:none;background:#FF8A1F;box-shadow:0 0 0 5px rgba(255,138,31,.22),0 0 26px #FF8A1F;animation:blink .36s steps(1) infinite}
+.psd.closed .psd-light{animation:none;background:var(--next-light,#7DB2FF);box-shadow:0 0 0 5px color-mix(in srgb,var(--next-light,#7DB2FF) 25%,transparent),0 0 26px var(--next-light,#7DB2FF)}
+.psd-msg{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;justify-content:center}
+.psd-msg b{font-size:clamp(19px,2vw,28px);font-weight:760;font-stretch:112%}
+.psd-msg [lang="hi"]{font-size:clamp(15px,1.5vw,21px);color:#9FB3BD}
+
+::view-transition-old(root){animation:none;opacity:0}
+::view-transition-new(root){animation:none;opacity:1;mix-blend-mode:normal}
+::view-transition-old(psd-l){animation:psdOutL .66s cubic-bezier(.45,0,.2,1) both}
+::view-transition-old(psd-r){animation:psdOutR .66s cubic-bezier(.45,0,.2,1) both}
+::view-transition-old(psd-head){animation:psdHeadOut .34s .3s ease-in both}
+@keyframes psdOutL{to{transform:translateX(-101%)}}
+@keyframes psdOutR{to{transform:translateX(101%)}}
+@keyframes psdHeadOut{to{transform:translateY(-101%)}}
+
+/* ================= Responsive ================= */
+@media (max-width:1279px){
+  .app{grid-template-columns:minmax(0,1fr) 340px}
+  body[data-view="platform"] .app{grid-template-columns:minmax(0,1fr) 340px}
+  .rail{display:none}
+  .vbtn{padding:0 14px}
+  .wk{padding:0 14px}
+  .bcols,.brow{grid-template-columns:64px minmax(180px,2fr) minmax(130px,1.2fr) minmax(110px,1fr) auto;column-gap:14px;padding-inline:18px}
+}
+@media (max-width:1100px){
+  .views .vbtn [lang="hi"]{display:none}
+  .add-btn span{display:none}
+  .wk-n{display:none}
+}
+@media (max-width:899px){
+  .top{height:auto;flex-wrap:wrap}
+  .brand{height:58px;border-right:0;padding-left:14px}
+  .logo{width:38px;height:38px}
+  .wordmark b{font-size:23px}
+  .views,.top > .add-btn{display:none}
+  .doorbtn{margin-left:auto;height:58px;border-left:0;padding-right:14px}
+  .weekends{order:3;flex-basis:100%;overflow-x:auto;border-top:1px solid var(--sign-rule);scrollbar-width:none}
+  .wk{flex:none;min-width:128px;padding:9px 14px 11px}
+  .wk-d{font-size:20px}
+  .app,body[data-view="platform"] .app{grid-template-columns:minmax(0,1fr);padding:8px;gap:0}
+  .detail{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;max-height:84dvh;border-radius:12px 12px 0 0;
+    transform:translateY(105%);transition:transform .34s cubic-bezier(.3,.75,.25,1);
+    padding-top:14px;box-shadow:0 -10px 40px rgba(0,0,0,.3);
+  }
+  .detail::before{content:"";position:absolute;left:50%;top:6px;width:44px;height:5px;border-radius:3px;background:var(--rim);translate:-50% 0}
+  body.sheet .detail{transform:none}
+  .scrim{display:block;position:fixed;inset:0;z-index:29;background:rgba(6,14,19,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.sheet .scrim{opacity:1;pointer-events:auto}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);flex:none;background:var(--sign);color:var(--sign-dim);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  .tabbar button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 0 9px;font-size:13px;font-weight:600;line-height:1.1}
+  .tabbar .ic{width:24px;height:24px;margin-bottom:3px}
+  .tabbar [lang="hi"]{font-size:11.5px;font-weight:500}
+  .tabbar [aria-pressed="true"]{color:var(--sign-ink);box-shadow:inset 0 4px 0 var(--y)}
+  .tabbar .tb-add{color:#16202A;background:var(--y)}
+  .toast{bottom:84px}
+  .mpanel{left:8px;right:8px;top:8px;width:auto;padding-bottom:0;box-shadow:0 0 0 1px var(--rim),0 4px 14px rgba(0,0,0,.15)}
+  .mp-sign,.mlegend,.mnop{display:none}
+  .mdays{flex-direction:row;overflow-x:auto;padding:6px;scrollbar-width:none}
+  .mday{flex:none;padding:6px 10px 6px 6px;font-size:14px}
+  .mnorth{top:auto;bottom:16px;left:16px;right:auto}
+  .side-l .mk-sign,.side-r .mk-sign{max-width:46vw}
+  .mk-sign b{white-space:normal}
+  .bhead{grid-template-columns:1fr;gap:12px;padding:20px 18px}
+  .bhead h1{font-size:40px}
+  .bhead .add-btn{display:none}
+  .bcols{display:none}
+  .brow{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"k t" "k w" "k n" "k b";row-gap:6px;padding:14px 12px;column-gap:14px;align-items:start}
+  .bkind{grid-area:k;width:48px;height:48px}
+  .btitle{grid-area:t} .btitle b{font-size:19px}
+  .bwhere{grid-area:w;font-size:15px} .bwhere [lang="hi"]{display:inline;margin-left:6px}
+  .bwhen{grid-area:n;font-size:15px}
+  .bboard{grid-area:b;margin-top:4px}
+  .bsub{padding-inline:12px}
+  .dtimes b{font-size:29px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body data-view="lines">
+
+<!-- Pictograms: one 24px grid, solid shapes with 2.2-2.6 strokes, like enamel sign pictos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13.6" cy="3.7" r="2.4" fill="currentColor"/><path d="M13 7.6 10.6 14l3.3 3.4.6 4.6M10.6 14l-2.1 7.5M12.3 8.7 8.2 10.9l-.9 3.4M12.8 8.9l2.6 3.4 3.5 1.2" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-metro" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8 2.5h8A3.5 3.5 0 0 1 19.5 6v9a3.5 3.5 0 0 1-3.5 3.5H8A3.5 3.5 0 0 1 4.5 15V6A3.5 3.5 0 0 1 8 2.5ZM7 6v5h10V6ZM8.5 13.1a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm7 0a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/><path d="M8.2 19.2 6.3 22M15.8 19.2l1.9 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-road" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.8 15.6V10.8C2.8 7 5.4 4.4 9.3 4.4h6.4c.8 0 1.5.4 1.9 1.1l3.6 6.6v3.5ZM11.9 6.8v5.1h7.3l-2.6-4.7a.9.9 0 0 0-.8-.4Z"/><circle cx="6.8" cy="18.8" r="2.3" fill="currentColor"/><circle cx="17.6" cy="18.8" r="2.3" fill="currentColor"/></symbol>
+    <symbol id="i-lines" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2.5 7h3.3M11.2 7h10.3M2.5 17h10.3M18.2 17h3.3"/><circle cx="8.5" cy="7" r="2.5" stroke-width="2.2"/><circle cx="15.5" cy="17" r="2.5" stroke-width="2.2"/></g></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 6.2 9 4l6 2.2L21 4v13.8L15 20l-6-2.2L3 20Z"/><path d="M9 4v13.8M15 6.2V20"/></g></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4ZM15 7h1.6v2.2H15Zm0 3.9h1.6v2.2H15Zm0 3.9h1.6V17H15Z"/></symbol>
+    <symbol id="i-punch" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5V10a2 2 0 0 0 0 4v3.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V14a2 2 0 0 0 0-4ZM10 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4ZM15.4 7H17v2.2h-1.6Zm0 3.9H17v2.2h-1.6Zm0 3.9H17V17h-1.6Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></symbol>
+    <symbol id="i-event" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5ZM6 10v8h12v-8Zm7.2 3.3h3.2v3.2h-3.2Z"/><path d="M8 2.8v4M16 2.8v4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-space" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.6 21 7.4v1.8H3V7.4ZM4.8 10.6h2.7v7H4.8Zm5.85 0h2.7v7h-2.7Zm5.85 0h2.7v7h-2.7ZM3 18.8h18V21.2H3Z"/></symbol>
+    <symbol id="i-workshop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M8.6 15.3 18 3.5M15.4 15.3 6 3.5"/></g></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path fill="currentColor" d="M2.5 11.6h19a9.5 8.4 0 0 1-19 0Z"/><path d="M9 2.8c-1.2 1.5 1.2 2.7 0 4.7M14.6 2.8c-1.2 1.5 1.2 2.7 0 4.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-other" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4.5 3.5h15A1.5 1.5 0 0 1 21 5v10.5a1.5 1.5 0 0 1-1.5 1.5H11l-5 4.2V17H4.5A1.5 1.5 0 0 1 3 15.5V5a1.5 1.5 0 0 1 1.5-1.5ZM6.9 9.1v2.3h2.3V9.1Zm3.95 0v2.3h2.3V9.1Zm3.95 0v2.3h2.3V9.1Z"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2.5 22.6 21H1.4ZM10.9 9h2.2v6.2h-2.2Zm0 7.6h2.2v2.2h-2.2Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 21.5 11.2H19V20.5h-5v-6h-4v6H5v-9.3H2.5Z"/></symbol>
+    <symbol id="i-dir" viewBox="0 0 24 24"><path d="M5.5 20.5v-7a4 4 0 0 1 4-4h9.5M14.5 5l4.5 4.5-4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15 12 9l6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path fill="currentColor" d="M8 21.5c-2.6-1.3-4-3.5-4-6.2V11a1.6 1.6 0 0 1 3.2 0v3h.8V5a1.6 1.6 0 0 1 3.2 0v7.5h.8V3.6a1.6 1.6 0 0 1 3.2 0v8.9h.8V5.2a1.6 1.6 0 0 1 3.2 0v10c0 3.4-2.3 6.3-5.7 6.3Z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Chalo, weekend lines">
+    <!-- Chalo mark: the Devanagari headline (shirorekha) is the metro line; a branch drops off it and terminates in a station -->
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect class="lt" width="48" height="48" rx="7"/>
+      <path class="ls" d="M5 15.5h38M13.5 15.5v7.5M31 15.5v9l-9.6 9.6"/>
+      <circle class="lst" cx="19" cy="36.5" r="4.5"/>
+    </svg>
+    <span class="wordmark"><b>Chalo</b><span lang="hi">चलो</span></span>
+  </a>
+  <nav class="weekends" aria-label="Weekend"></nav>
+  <nav class="views" aria-label="View">
+    <button class="vbtn" data-act="view" data-v="lines"><svg class="ic" aria-hidden="true"><use href="#i-lines"/></svg><span><b>Lines</b><span lang="hi">लाइनें</span></span></button>
+    <button class="vbtn" data-act="view" data-v="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span><b>Map</b><span lang="hi">नक्शा</span></span></button>
+    <button class="vbtn" data-act="view" data-v="platform"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg><span><b>Platform</b><span lang="hi">प्लेटफ़ॉर्म</span></span></button>
+  </nav>
+  <button class="add-btn" data-act="add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span>Add a thing</span></button>
+  <button class="doorbtn" data-act="theme" aria-label="Switch to night service">
+    <span class="db-unit" aria-hidden="true"><span class="db-light"></span><span class="db-frame"><span class="db-l"></span><span class="db-r"></span></span></span>
+    <span class="db-txt"><b>Day</b><span lang="hi">दिन</span></span>
+  </button>
+</header>
+
+<div class="app">
+  <aside class="pane rail" aria-label="Platform"></aside>
+  <main class="pane stage">
+    <section class="view v-lines" aria-label="Lines"><div class="hwrap"></div><div class="vwrap"></div></section>
+    <section class="view v-map" aria-label="Map">
+      <svg class="mapsvg" viewBox="520 120 600 800" role="img" aria-label="Illustrative map of central and south Delhi with the day's route"></svg>
+      <div class="map-ov"></div>
+      <i class="mtrain" aria-hidden="true"></i>
+      <div class="mpanel"></div>
+      <div class="mnorth" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 1 15 15 10 12 5 15Z" fill="currentColor"/></svg><span>N</span></div>
+      <div class="mscale" aria-hidden="true"><span></span><i></i></div>
+    </section>
+    <section class="view v-platform" aria-label="Platform"></section>
+  </main>
+  <aside class="pane detail" aria-label="Details"></aside>
+</div>
+
+<nav class="tabbar" aria-label="View">
+  <button data-act="view" data-v="lines"><svg class="ic" aria-hidden="true"><use href="#i-lines"/></svg>Lines<span lang="hi">लाइनें</span></button>
+  <button data-act="view" data-v="map"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Map<span lang="hi">नक्शा</span></button>
+  <button data-act="view" data-v="platform"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg>Platform<span lang="hi">प्लेटफ़ॉर्म</span></button>
+  <button class="tb-add" data-act="add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add<span lang="hi">जोड़ें</span></button>
+</nav>
+<div class="scrim" data-act="close"></div>
+
+<div class="psd" aria-hidden="true">
+  <div class="psd-door l">
+    <div class="psd-glass"><div class="psd-train"></div></div>
+    <div class="psd-label"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Please stand clear of the doors<span lang="hi">कृपया दरवाज़ों से दूर रहें</span></span></div>
+    <div class="psd-edge"></div>
+  </div>
+  <div class="psd-door r">
+    <div class="psd-edge"></div>
+    <div class="psd-glass"><div class="psd-train"></div></div>
+    <div class="psd-label"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Do not lean on the doors<span lang="hi">दरवाज़ों पर न झुकें</span></span></div>
+  </div>
+  <div class="psd-head"><span class="psd-light"></span><span class="psd-msg"><b>Doors closing</b><span lang="hi">दरवाज़े बंद हो रहे हैं</span></span></div>
+</div>
+
+<div class="toast" role="status" aria-live="polite"></div>
+
+<dialog class="addlg" aria-labelledby="addlg-h">
+  <form method="dialog" class="addform">
+    <header class="psign"><h2 id="addlg-h">Add a thing<span lang="hi">कुछ जोड़ें</span></h2><p>It waits on the platform until you board it onto a day.</p></header>
+    <label class="fld"><span>What is it?</span><input name="title" autocomplete="off" placeholder="Qawwali night at Nizamuddin"></label>
+    <fieldset class="kinds"><legend>Kind</legend><div class="kinds-row"></div></fieldset>
+    <label class="fld"><span>Where</span><input name="where" autocomplete="off" placeholder="Place or area, if you know it"></label>
+    <label class="fld"><span>When</span><input name="when" autocomplete="off" placeholder="A date, till a date, or any day"></label>
+    <div class="dlg-actions"><button class="sbtn" value="cancel" formnovalidate>Cancel</button><button class="sbtn primary" value="ok">Put on platform</button></div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (id, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const T = (h, m = 0) => h * 60 + m;
+const pad = n => String(n).padStart(2, '0');
+const fmt = t => { const h = Math.floor(t / 60) % 24; return `${(h + 11) % 12 + 1}:${pad(((t % 60) + 60) % 60)}`; };
+const ap = t => (Math.floor(t / 60) % 24) < 12 ? 'am' : 'pm';
+const fmtAP = t => `${fmt(t)} ${ap(t)}`;
+const dur = m => { m = Math.round(m); if (m < 60) return `${m} min`; const h = Math.floor(m / 60), r = m % 60; return r ? `${h}h ${r}m` : `${h}h`; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = () => matchMedia('(max-width: 899px)').matches;
+
+/* ---------- vocabulary ---------- */
+const LINES = {
+  fri: { en: 'Red line',    hi: 'लाल लाइन',  day: 'Friday',   short: 'Fri', c: '--r', on: '#FFFFFF' },
+  sat: { en: 'Yellow line', hi: 'पीली लाइन', day: 'Saturday', short: 'Sat', c: '--y', on: '#16202A' },
+  sun: { en: 'Blue line',   hi: 'नीली लाइन', day: 'Sunday',   short: 'Sun', c: '--b', on: '#FFFFFF' },
+  mon: { en: 'Green line',  hi: 'हरी लाइन',  day: 'Monday',   short: 'Mon', c: '--g', on: '#FFFFFF' },
+};
+const DAY_ORDER = ['fri', 'sat', 'sun', 'mon'];
+const lcs = k => `--lc:var(${LINES[k].c});--lon:${LINES[k].on}`;
+const KINDS = {
+  event:    { en: 'Event',    hi: 'कार्यक्रम' },
+  space:    { en: 'Space',    hi: 'स्थान' },
+  workshop: { en: 'Workshop', hi: 'वर्कशॉप' },
+  food:     { en: 'Food',     hi: 'खाना' },
+  other:    { en: 'Other',    hi: 'अन्य' },
+};
+const MODES = { walk: { en: 'Walk', hi: 'पैदल' }, road: { en: 'Road', hi: 'सड़क' }, metro: { en: 'Metro', hi: 'मेट्रो' } };
+
+/* Map space: x = (lng - 77.08) / 0.28 * 1600, y = (28.665 - lat) / 0.16 * 1000 (about 57 units per km) */
+const PLACES = {
+  lodhi:     { en: 'Lodhi Garden',         hi: 'लोधी गार्डन',          x: 800, y: 450, side: 'l' },
+  khan:      { en: 'Khan Market',          hi: 'ख़ान मार्केट',          x: 842, y: 404, side: 'r' },
+  bikaner:   { en: 'Bikaner House',        hi: 'बीकानेर हाउस',         x: 846, y: 331, side: 'l' },
+  sunder:    { en: 'Sunder Nursery',       hi: 'सुंदर नर्सरी',          x: 937, y: 450, side: 'r' },
+  ihc:       { en: 'India Habitat Centre', hi: 'इंडिया हैबिटेट सेंटर', x: 829, y: 476, side: 'b' },
+  mehrauli:  { en: 'Mehrauli',             hi: 'महरौली',               x: 611, y: 913, side: 'l' },
+  hauzkhas:  { en: 'Hauz Khas',            hi: 'हौज़ ख़ास',              x: 651, y: 700, side: 'l' },
+  knma:      { en: 'KNMA, Saket',          hi: 'केएनएमए, साकेत',       x: 794, y: 856, side: 'r' },
+  triveni:   { en: 'Triveni Kala Sangam',  hi: 'त्रिवेणी कला संगम',     x: 884, y: 250, side: 'r' },
+  chandni:   { en: 'Chandni Chowk',        hi: 'चांदनी चौक',            x: 857, y: 58,  side: 'r' },
+  agrasen:   { en: 'Hailey Road',          hi: 'हेली रोड',              x: 826, y: 246, side: 'l' },
+  dillihaat: { en: 'Dilli Haat, INA',      hi: 'दिल्ली हाट',            x: 731, y: 575, side: 'r' },
+};
+const METRO = {
+  yellow:  { en: 'Yellow line',  c: '--m-yellow',  pts: [[834,-60],[848,56],[815,110],[790,150],[794,200],[780,265],[754,313],[742,370],[740,420],[765,470],[760,520],[745,560],[730,640],[720,763],[700,830],[691,906],[650,935],[606,950],[560,1060]] },
+  violet:  { en: 'Violet line',  c: '--m-violet',  pts: [[880,-60],[884,120],[880,244],[830,282],[754,313],[800,370],[842,404],[872,452],[900,520],[908,565],[960,660],[1010,740],[1100,880],[1150,1060]] },
+  blue:    { en: 'Blue line',    c: '--m-blue',    pts: [[-60,150],[300,168],[560,196],[794,200],[880,244],[960,262],[1060,300],[1300,332],[1660,318]] },
+  magenta: { en: 'Magenta line', c: '--m-magenta', pts: [[240,712],[480,782],[600,790],[720,763],[850,722],[960,690],[1080,712],[1250,780],[1660,830]] },
+  red:     { en: 'Red line',     c: '--m-red',     pts: [[-60,40],[400,48],[700,20],[834,-20]] },
+  pink:    { en: 'Pink line',    c: '--m-pink',    pts: [[300,-60],[250,200],[260,420],[300,620],[380,740],[480,782]] },
+  orange:  { en: 'Airport line', c: '--m-orange',  pts: [[790,150],[700,260],[560,420],[420,600],[300,800],[250,1060]] },
+};
+const STATIONS = [['Chandni Chowk',848,56],['New Delhi',790,150],['Rajiv Chowk',794,200],['Mandi House',880,244],['Patel Chowk',780,265],['Central Secretariat',754,313],['Udyog Bhawan',742,370],['Lok Kalyan Marg',740,420],['Khan Market',842,404],['JLN Stadium',872,452],['Jor Bagh',765,470],['INA',760,520],['AIIMS',745,560],['Green Park',730,640],['Hauz Khas',720,763],['Malviya Nagar',700,830],['Saket',691,906],['Qutub Minar',606,950],['Pragati Maidan',960,262],['Lajpat Nagar',908,565]];
+const GEO = [['Yamuna','यमुना',1078,520],['Central Ridge','मध्य रिज',628,240],['Sanjay Van','संजय वन',585,822]];
+
+/* ---------- the demo data ---------- */
+const mkDay = (key, name, setOff, stops = []) => ({ key, name, setOff, stops });
+const WEEKENDS = [
+  { label: 'This weekend', range: '12–13 Dec', dates: { fri: '11 Dec', sat: '12 Dec', sun: '13 Dec', mon: '14 Dec' }, days: {
+    sat: mkDay('sat', 'gardens & a film', T(7, 30), [
+      { id: 's1', title: 'Morning walk', kind: 'space', place: 'lodhi', start: T(7, 30), end: T(8, 45), leg: null },
+      { id: 's2', title: 'Breakfast', kind: 'food', place: 'khan', start: T(9, 1), end: T(10, 1),
+        leg: { mode: 'walk', dur: 16, parts: [{ mode: 'walk', pts: [[800,450],[811,441],[824,430],[834,418],[842,404]] }] } },
+      { id: 's3', title: 'Street photography show', kind: 'event', place: 'bikaner', start: T(11), end: T(12, 30),
+        leg: { mode: 'road', dur: 15, parts: [{ mode: 'road', pts: [[842,404],[853,390],[858,368],[858,345],[846,331]] }] } },
+      { id: 's4', title: 'Picnic', kind: 'space', place: 'sunder', start: T(13), end: T(15, 30),
+        leg: { mode: 'road', dur: 14, parts: [{ mode: 'road', pts: [[846,331],[868,332],[884,341],[898,372],[915,410],[930,438],[937,450]] }] } },
+      { id: 's5', title: 'Restored classics: film night', kind: 'event', place: 'ihc', start: T(19), end: T(21, 15),
+        leg: { mode: 'road', dur: 18, parts: [{ mode: 'road', pts: [[937,450],[922,466],[880,468],[845,470],[829,476]] }] } },
+    ]),
+    sun: mkDay('sun', 'south side', T(7, 30), [
+      { id: 'u1', title: 'Mehrauli heritage walk', kind: 'event', place: 'mehrauli', start: T(8), end: T(10, 30), leg: { mode: 'road', dur: 25 } },
+      { id: 'u2', title: 'Lake and ruins', kind: 'space', place: 'hauzkhas', start: T(11), end: T(12),
+        leg: { mode: 'metro', dur: 20, metro: { line: 'yellow', from: 'Qutub Minar', to: 'Hauz Khas', stops: 3, changes: 0 },
+          parts: [{ mode: 'walk', pts: [[611,913],[608,932],[606,950]] }, { mode: 'metro', line: 'yellow', pts: [[606,950],[650,935],[691,906],[700,830],[720,763]] }, { mode: 'walk', pts: [[720,763],[700,745],[676,722],[651,700]] }] } },
+      { id: 'u3', title: 'New show at KNMA', kind: 'space', place: 'knma', start: T(12, 30), end: T(14),
+        leg: { mode: 'road', dur: 40, note: 'Weekend traffic on Aurobindo Marg.', parts: [{ mode: 'road', pts: [[651,700],[690,712],[712,740],[735,790],[765,830],[794,856]] }] } },
+    ]),
+  } },
+  { label: 'Next weekend', range: '19–20 Dec', dates: { fri: '18 Dec', sat: '19 Dec', sun: '20 Dec', mon: '21 Dec' }, days: { sat: mkDay('sat', '', T(9)), sun: mkDay('sun', '', T(9)) } },
+  { label: 'In 2 weeks', range: '26–27 Dec', dates: { fri: '25 Dec', sat: '26 Dec', sun: '27 Dec', mon: '28 Dec' }, days: { sat: mkDay('sat', '', T(9)), sun: mkDay('sun', '', T(9)) } },
+  { label: 'In 3 weeks', range: '2–3 Jan', dates: { fri: '1 Jan', sat: '2 Jan', sun: '3 Jan', mon: '4 Jan' }, days: { sat: mkDay('sat', '', T(9)), sun: mkDay('sun', '', T(9)) } },
+];
+let tickets = [
+  { id: 't1', title: 'Group show at Triveni', kind: 'space', place: 'triveni', when: 'Till 3 Jan', until: 3, status: 'waiting' },
+  { id: 't2', title: 'Zine-making workshop', kind: 'workshop', place: null, when: 'Sun 20 Dec, 3:00 pm', fixed: { w: 1, day: 'sun', start: T(15), end: T(17) }, status: 'waiting' },
+  { id: 't3', title: 'Paranthe in Chandni Chowk', kind: 'food', place: 'chandni', when: 'Any day', status: 'waiting' },
+  { id: 't4', title: 'Someone said: a rooftop jazz night', kind: 'other', place: null, when: 'Date unknown', status: 'waiting' },
+  { id: 't5', title: 'Textile fair', kind: 'event', place: 'dillihaat', when: 'Ended 6 Dec', status: 'missed' },
+  { id: 't6', title: 'Agrasen ki Baoli', kind: 'space', place: 'agrasen', when: 'Visited 29 Nov', status: 'visited' },
+];
+
+const state = { view: 'lines', w: 0, sel: null, focusDay: 'sat', mapDay: 'sat', vday: 'sat', animate: true };
+const curW = () => WEEKENDS[state.w];
+const dayKeys = w => DAY_ORDER.filter(k => w.days[k]);
+const isSel = id => state.sel && state.sel.id === id;
+const placeLine = pk => { const P = PLACES[pk]; return P ? `${esc(P.en)} <span lang="hi">${P.hi}</span>` : 'No place yet'; };
+const whereText = t => t.place ? PLACES[t.place].en : (t.placeText || 'No place yet');
+
+function findStop(id) {
+  const W = curW();
+  for (const k of dayKeys(W)) { const d = W.days[k]; const s = d.stops.find(x => x.id === id); if (s) return { k, d, s }; }
+  return null;
+}
+
+/* Walk the day: legs, free gaps, lateness */
+function plan(d) {
+  const segs = []; let moving = 0, free = 0, late = 0;
+  d.stops.forEach((s, i) => {
+    const depart = i === 0 ? d.setOff : d.stops[i - 1].end;
+    const ld = s.leg ? s.leg.dur : 0;
+    const arrive = depart + ld, gap = s.start - arrive;
+    if (ld) segs.push({ t: 'leg', a: depart, b: arrive, leg: s.leg, s });
+    if (gap > 0) segs.push({ t: 'free', a: arrive, b: s.start, s });
+    s._i = i; s._arrive = arrive; s._gap = gap; s._late = gap < 0 ? -gap : 0;
+    segs.push({ t: 'stop', a: s.start, b: s.end, s });
+    moving += ld; if (gap > 0) free += gap; if (gap < 0) late++;
+  });
+  return { segs, moving, free, late };
+}
+const sortDay = d => d.stops.sort((a, b) => a.start - b.start);
+function boardable(t, k) {
+  if (t.status !== 'waiting') return false;
+  if (t.fixed) return t.fixed.w === state.w && t.fixed.day === k;
+  if (t.until != null) return state.w <= t.until;
+  return true;
+}
+const modeChip = leg => `<span class="mode">${ic(leg.mode)}</span>${leg.mode === 'metro' && leg.metro ? `<i class="mr" style="--mc:var(${METRO[leg.metro.line].c})"></i>` : ''}`;
+
+/* ================= Header ================= */
+function renderTop() {
+  $('.weekends').innerHTML = WEEKENDS.map((w, i) => {
+    const keys = dayKeys(w);
+    const stripe = keys.map((k, j) => `var(${LINES[k].c}) ${(j / keys.length * 100).toFixed(2)}% ${((j + 1) / keys.length * 100).toFixed(2)}%`).join(',');
+    const n = keys.reduce((a, k) => a + w.days[k].stops.length, 0);
+    return `<button class="wk" data-act="week" data-w="${i}" aria-pressed="${i === state.w}" style="--stripe:linear-gradient(90deg,${stripe})">
+      <span class="wk-l">${w.label}</span><span class="wk-d">${w.range}</span><span class="wk-n">${n ? `${n} stations` : 'No stations yet'}</span></button>`;
+  }).join('');
+  $$('[data-act="view"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === state.view)));
+  document.body.dataset.view = state.view;
+}
+
+/* ================= Platform rail ================= */
+function boardButtons(t, keys, cls = '') {
+  if (t.status !== 'waiting') return '';
+  if (t.fixed && t.fixed.w !== state.w) {
+    const fw = WEEKENDS[t.fixed.w];
+    return `<div class="tkt-note">On ${LINES[t.fixed.day].short} ${fw.dates[t.fixed.day]} <button class="linkbtn" data-act="week" data-w="${t.fixed.w}">Go to ${fw.label.toLowerCase()}</button></div>`;
+  }
+  return `<div class="tkt-board ${cls}"><span>Board onto</span>${keys.map(k => `<button class="rnd sm" style="${lcs(k)}" data-act="board" data-id="${t.id}" data-to="${k}" ${boardable(t, k) ? '' : 'disabled'} aria-label="Board onto ${LINES[k].day}">${LINES[k].short}</button>`).join('')}</div>`;
+}
+function railTicket(t, keys) {
+  const sel = state.sel && state.sel.t === 'ticket' && state.sel.id === t.id;
+  return `<li class="tkt ${t.status} ${sel ? 'sel' : ''}" data-act="sel-ticket" data-id="${t.id}">
+    <span class="tkt-stub">${ic(t.kind)}</span>
+    <div class="tkt-main">
+      <button class="tkt-title" data-act="sel-ticket" data-id="${t.id}">${esc(t.title)}</button>
+      <div class="tkt-meta"><span>${esc(whereText(t))}</span><span>${esc(t.when)}</span></div>
+      ${boardButtons(t, keys)}
+    </div></li>`;
+}
+function renderRail() {
+  const keys = dayKeys(curW());
+  const wt = tickets.filter(t => t.status === 'waiting'), done = tickets.filter(t => t.status !== 'waiting');
+  $('.rail').innerHTML = `
+    <header class="psign rail-sign">${ic('ticket')}<div><h2>Platform</h2><span lang="hi">प्लेटफ़ॉर्म</span></div><span class="count"><b>${wt.length}</b>waiting</span></header>
+    <p class="rail-note">Things waiting for a train. Board one onto a day and it becomes a station.</p>
+    <ul class="tk-list">${wt.map(t => railTicket(t, keys)).join('')}</ul>
+    <button class="rail-add" data-act="add">${ic('plus')}Add a thing</button>
+    <details class="rail-done"><summary>Punched and missed (${done.length})</summary><ul class="tk-list">${done.map(t => railTicket(t, keys)).join('')}</ul></details>`;
+}
+
+/* ================= Lines: horizontal ================= */
+function timeRange() {
+  const W = curW(); let lo = Infinity, hi = -Infinity;
+  dayKeys(W).forEach(k => { const d = W.days[k]; if (d.stops.length) { lo = Math.min(lo, d.setOff, ...d.stops.map(s => s.start)); hi = Math.max(hi, ...d.stops.map(s => s.end)); } });
+  return [Math.min(T(7), Math.floor(lo / 60) * 60), Math.max(T(22), Math.ceil(hi / 60) * 60)];
+}
+function statsHtml(d, p) {
+  if (!d.stops.length) return '';
+  const last = d.stops[d.stops.length - 1];
+  return `<dl class="lstats"><div><dt>Stations</dt><dd>${d.stops.length}</dd></div><div><dt>On the move</dt><dd>${dur(p.moving)}</dd></div><div><dt>Free</dt><dd>${dur(p.free)}</dd></div><div><dt>Last stop ends</dt><dd>${fmtAP(last.end)}</dd></div></dl>`;
+}
+function emptyHtml(k, cls) {
+  const sugg = tickets.filter(t => t.status === 'waiting' && t.fixed && t.fixed.w === state.w && t.fixed.day === k);
+  return `<div class="${cls}"><p><b>No stations on this line yet.</b> Board something from the platform and it becomes the first station.</p>
+    ${sugg.map(t => `<button class="sbtn" data-act="board" data-id="${t.id}" data-to="${k}">${ic('ticket')}Board ${esc(t.title)}, ${fmtAP(t.fixed.start)}</button>`).join('')}</div>`;
+}
+function rowH(k, d, X) {
+  const L = LINES[k], W = curW(), p = plan(d);
+  let rl = '', up = '', dn = '', extra = '', ends = '';
+  if (d.stops.length) {
+    const last = d.stops[d.stops.length - 1];
+    ends = `data-start="${X(d.setOff)}" data-end="${X(last.end)}"`;
+    rl += `<i class="term" style="left:${X(d.setOff) * 100}%"></i>`;
+    dn += `<span class="dl dl-off" data-x="${X(d.setOff)}" data-a="l" data-dx="-4">${ic('home')}Set off ${fmt(d.setOff)}</span>`;
+    p.segs.forEach(sg => {
+      const l = X(sg.a) * 100, w = Math.max(0, (X(sg.b) - X(sg.a)) * 100), mid = (X(sg.a) + X(sg.b)) / 2;
+      if (sg.t === 'leg') {
+        rl += `<i class="seg ${sg.leg.mode}" style="left:${l}%;width:${w}%"></i>`;
+        dn += `<span class="dl dl-leg" data-x="${mid}" data-a="c">${modeChip(sg.leg)}${dur(sg.leg.dur)}</span>`;
+      } else if (sg.t === 'free') {
+        rl += `<i class="seg free" style="left:${l}%;width:${w}%"></i>`;
+        if (sg.b - sg.a >= 10) dn += `<span class="dl dl-free" data-x="${mid}" data-a="c">${dur(sg.b - sg.a)} free</span>`;
+      } else {
+        const s = sg.s, sel = isSel(s.id);
+        const hatch = s._late ? `<i class="hatch" style="width:${Math.min(100, s._late / (s.end - s.start) * 100)}%"></i>` : '';
+        rl += `<button class="seg cap ${sel ? 'sel' : ''} ${s.punched ? 'punched' : ''}" data-act="sel-stop" data-id="${s.id}" data-x="${X(s.start)}" style="left:${l}%;width:${w}%" aria-label="Station ${s._i + 1}: ${esc(s.title)}, ${fmtAP(s.start)} to ${fmtAP(s.end)}">${hatch}${ic(s.kind)}</button>`;
+        up += `<button class="sg ${sel ? 'sel' : ''}" data-act="sel-stop" data-id="${s.id}" data-x="${X(s.start)}" data-a="l" data-dx="-12" tabindex="-1"><span class="sg-n">${s._i + 1}</span><span class="sg-t"><b>${esc(s.title)}</b><span>${placeLine(s.place)}</span></span></button>`;
+        dn += `<span class="dl dl-time" data-x="${X(s.start)}" data-a="l" data-dx="-2">${fmt(s.start)}–${fmt(s.end)}</span>`;
+        if (s._late) dn += `<span class="dl dl-late" data-x="${X(s.start)}" data-a="l">${ic('warn')}${s._late} min late</span>`;
+      }
+    });
+    rl += `<i class="term" style="left:${X(last.end) * 100}%"></i>`;
+  } else {
+    rl = `<i class="ghost-line"></i>`;
+    extra = emptyHtml(k, 'empty-line');
+  }
+  return `<article class="lrow ${d.stops.length ? '' : 'is-empty'}" style="${lcs(k)}" data-k="${k}">
+    <header class="lhead">
+      <button class="lbadge" data-act="focus-day" data-k="${k}" aria-label="Show the ${L.day} route">${L.short}</button>
+      <div class="ltitle"><h2>${L.day} <span>${W.dates[k]}</span></h2>
+        <p class="lsub"><span class="lline"><b>${L.en}</b> <span lang="hi">${L.hi}</span></span><span class="lname" contenteditable="plaintext-only" spellcheck="false" data-k="${k}" data-ph="Name this line">${esc(d.name)}</span></p></div>
+      ${statsHtml(d, p)}
+    </header>
+    <div class="track">
+      <div class="up">${d.stops.length ? up : extra}</div>
+      <div class="rl" ${ends}>${rl}</div>
+      <div class="dn">${dn}</div>
+    </div></article>`;
+}
+function addDayHtml(W, cls) {
+  const addable = ['fri', 'mon'].filter(k => !W.days[k]);
+  if (!addable.length) return '';
+  return `<div class="${cls}"><span class="addday-l">Add a day to this weekend</span>${addable.map(k => `<button class="addday-b" data-act="add-day" data-k="${k}" style="${lcs(k)}"><span class="rnd">${LINES[k].short}</span><span><b>${LINES[k].day} ${W.dates[k]}</b><i>${LINES[k].en} <span lang="hi">${LINES[k].hi}</span></i></span></button>`).join('')}</div>`;
+}
+function renderLines() {
+  const W = curW(), keys = dayKeys(W);
+  const [T0, T1] = timeRange();
+  const X = t => (t - T0) / (T1 - T0);
+  let ruler = '', grid = '';
+  for (let h = T0 / 60; h <= T1 / 60; h++) {
+    const x = X(h * 60) * 100, noon = h === 12;
+    const lab = noon ? 'Noon' : h < 12 ? `${h}${h === T0 / 60 ? ' am' : ''}` : `${h - 12}${h === 13 ? ' pm' : ''}`;
+    ruler += `<span class="hr-l ${noon ? 'noon' : ''}" style="left:${x}%">${lab}</span>`;
+    grid += `<i class="${noon ? 'noon' : ''}" style="left:${x}%"></i>`;
+  }
+  $('.hwrap').innerHTML = `<div class="ruler"><div class="ruler-in">${ruler}</div></div><div class="hgrid">${grid}</div>${keys.map(k => rowH(k, W.days[k], X)).join('')}${addDayHtml(W, 'addday')}`;
+  renderVertical(W, keys);
+  requestAnimationFrame(() => { layoutTracks(); if (state.animate && state.view === 'lines') revealRows(); state.animate = false; });
+}
+
+/* Greedy label tiers: a sign that would collide moves up one tier, its leader grows */
+function layoutTracks() {
+  $$('.hwrap .track').forEach(tr => {
+    const w = tr.clientWidth; if (!w) return;
+    const run = (sel, gap) => {
+      const ends = []; let max = -1;
+      $$(sel, tr).map(el => {
+        const f = +el.dataset.x, ew = el.offsetWidth;
+        let left = el.dataset.a === 'c' ? f * w - ew / 2 : f * w + (+el.dataset.dx || 0);
+        left = Math.max(-6, Math.min(left, w - ew + 6));
+        return { el, left, ew, f };
+      }).sort((a, b) => a.left - b.left).forEach(it => {
+        let t = 0; while (ends[t] !== undefined && ends[t] > it.left - gap) t++;
+        ends[t] = it.left + it.ew; max = Math.max(max, t);
+        it.el.style.left = it.left + 'px';
+        it.el.style.setProperty('--tier', t);
+        it.el.style.setProperty('--lead-x', (it.f * w + 8 - it.left) + 'px');
+      });
+      return max;
+    };
+    const u = run('.up > .sg', 10), d = run('.dn > .dl', 10);
+    if (!tr.closest('.is-empty')) {
+      tr.style.setProperty('--up-h', (u < 0 ? 16 : (u + 1) * 54 + 14) + 'px');
+      tr.style.setProperty('--dn-h', (d < 0 ? 12 : (d + 1) * 25 + 12) + 'px');
+    }
+    $$('.cap', tr).forEach(c => c.classList.toggle('tiny', c.offsetWidth < 34));
+  });
+}
+
+/* One orchestrated moment: each line draws itself left to right, easing into every station */
+function revealRows() {
+  if (reduced()) return;
+  $$('.hwrap .lrow').forEach((row, ri) => {
+    const rl = $('.rl', row); const caps = $$('.cap', rl); if (!caps.length) return;
+    const f0 = +rl.dataset.start, fEnd = +rl.dataset.end;
+    const pts = [f0]; caps.forEach(c => { const f = +c.dataset.x; if (f > pts[pts.length - 1] + 1e-4) pts.push(f); });
+    if (fEnd > pts[pts.length - 1]) pts.push(fEnd);
+    const times = [0]; pts.slice(1).forEach((f, i) => times.push(times[i] + 240 + (f - pts[i]) * 1500));
+    const total = times[times.length - 1] || 1;
+    const kf = pts.map((f, i) => ({ clipPath: `inset(-10px ${((1 - f) * 100).toFixed(3)}% -10px -10px)`, offset: times[i] / total, easing: 'cubic-bezier(.45,0,.2,1)' }));
+    kf[kf.length - 1].clipPath = 'inset(-10px -10px -10px -10px)';
+    const delay = 150 + ri * 280;
+    rl.animate(kf, { duration: total, delay, fill: 'backwards' });
+    const timeAt = f => {
+      for (let i = 1; i < pts.length; i++) if (f <= pts[i] + 1e-6) { const u = (f - pts[i - 1]) / Math.max(1e-6, pts[i] - pts[i - 1]); return times[i - 1] + Math.max(0, Math.min(1, u)) * (times[i] - times[i - 1]); }
+      return total;
+    };
+    $$('.sg, .dl', row).forEach(el => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: delay + timeAt(+el.dataset.x), fill: 'backwards', easing: 'ease-out' }));
+  });
+}
+
+/* ================= Lines: vertical (narrow) ================= */
+function renderVertical(W, keys) {
+  if (!keys.includes(state.vday)) state.vday = keys[0];
+  const k = state.vday, d = W.days[k], L = LINES[k], p = plan(d);
+  const addable = ['fri', 'mon'].filter(x => !W.days[x]);
+  const tabs = `<div class="vtabs">${keys.map(x => `<button class="vtab" data-act="vday" data-k="${x}" aria-pressed="${x === k}" style="${lcs(x)}"><span class="rnd">${LINES[x].short}</span><span><b>${LINES[x].day}</b><i>${W.dates[x]}</i></span></button>`).join('')}${addable.map(x => `<button class="vtab add" data-act="add-day" data-k="${x}" aria-label="Add ${LINES[x].day}">${ic('plus')}<span><b>${LINES[x].short}</b><i>${LINES[x].en}</i></span></button>`).join('')}</div>`;
+  const head = `<header class="vhead" style="${lcs(k)}"><h2>${L.day} <span>${W.dates[k]}</span></h2>
+    <p class="lsub"><span class="lline"><b>${L.en}</b> <span lang="hi">${L.hi}</span></span><span class="lname" contenteditable="plaintext-only" spellcheck="false" data-k="${k}" data-ph="Name this line">${esc(d.name)}</span></p>${statsHtml(d, p)}</header>`;
+  if (!d.stops.length) { $('.vwrap').innerHTML = tabs + head + emptyHtml(k, 'vempty'); return; }
+  let h = `<ol class="vl" style="${lcs(k)}">`;
+  h += `<li class="v-off" style="--h:44px"><span class="vt"><b>${fmt(d.setOff)}</b></span><span class="vline"><i class="vterm"></i></span><span class="vc">${ic('home')}Set off</span></li>`;
+  p.segs.forEach(sg => {
+    const m = sg.b - sg.a;
+    if (sg.t === 'leg') {
+      h += `<li class="v-leg ${sg.leg.mode}" style="--h:${Math.max(46, m * 1.3)}px"><span class="vt"></span><span class="vline"></span><span class="vc">${modeChip(sg.leg)}${MODES[sg.leg.mode].en} ${dur(sg.leg.dur)}</span></li>`;
+    } else if (sg.t === 'free') {
+      const raw = m * .6;
+      h += `<li class="v-free ${raw > 96 ? 'cut' : ''}" style="--h:${Math.min(Math.max(30, raw), 96)}px"><span class="vt"></span><span class="vline"></span><span class="vc">${dur(m)} free</span></li>`;
+    } else {
+      const s = sg.s, sel = isSel(s.id);
+      const hatch = s._late ? `<i class="hatch" style="height:${Math.min(100, s._late / m * 100)}%"></i>` : '';
+      h += `<li class="v-stop" style="--h:${Math.max(96, m)}px"><span class="vt"><b>${fmt(s.start)}</b><em>${fmt(s.end)}</em></span>
+        <span class="vline"><button class="vcap ${sel ? 'sel' : ''}" data-act="sel-stop" data-id="${s.id}" aria-label="${esc(s.title)}">${hatch}${ic(s.kind)}</button></span>
+        <span class="vbody"><button class="vsign ${sel ? 'sel' : ''}" data-act="sel-stop" data-id="${s.id}" tabindex="-1"><span class="sg-n">${s._i + 1}</span><span class="sg-t"><b>${esc(s.title)}</b><span>${placeLine(s.place)}</span></span></button>
+        ${s._late ? `<span class="vlate">${ic('warn')}${s._late} min late</span>` : ''}</span></li>`;
+    }
+  });
+  h += `<li class="v-end" style="--h:40px"><span class="vt"></span><span class="vline"><i class="vterm"></i></span><span class="vc"></span></li></ol>`;
+  $('.vwrap').innerHTML = tabs + head + h;
+}
+
+/* ================= Map ================= */
+const RIVER = 'M975 -60 C985 120 995 220 1010 300 C1030 420 1060 520 1090 620 C1120 720 1160 820 1200 1060';
+const RIVER_PTS = [[975,-60],[990,150],[1010,300],[1045,450],[1090,620],[1140,780],[1200,1060]];
+const GREENS = [
+  'M600 120 L700 140 L722 262 L664 332 L602 402 L556 340 L568 202Z',
+  'M780 436 L822 436 L822 463 L780 463Z',
+  'M918 430 L958 428 L962 462 L926 466Z',
+  'M618 678 L666 672 L674 716 L640 732 L614 712Z',
+  'M538 778 L620 766 L642 842 L590 884 L528 852Z',
+  'M588 894 L642 888 L648 936 L600 942Z',
+  'M690 398 L722 398 L722 440 L690 440Z',
+  'M760 658 L822 648 L832 702 L770 712Z',
+  'M1000 160 L1030 300 L1070 460 L1110 600 L1080 610 L1040 470 L1000 310 L975 170Z',
+];
+const MAJOR = [
+  'M560 140 C510 300 520 520 600 650 C690 760 900 720 1010 600 C1060 520 1040 300 1000 190 C950 90 700 80 560 140Z',
+  'M700 463 L962 463',
+  'M765 470 L745 560 L728 650 L700 760 L660 870 L620 1000',
+  'M905 250 L905 390 L935 455 L990 560 L1060 680 L1140 820 L1200 1060',
+  'M720 326 L861 334 L960 340',
+  'M500 908 L700 885 L860 862 L1000 822 L1120 780',
+  'M240 640 C430 810 700 860 960 790 C1160 730 1320 580 1330 380 C1340 200 1200 60 1000 -20',
+  'M875 335 L800 400 L760 440',
+  'M794 200 L800 320',
+  'M-60 300 L560 262', 'M-60 600 L520 560', 'M220 -60 L300 1060',
+  'M560 140 L794 200 L990 250',
+  'M651 700 L720 700 L800 690 L900 680',
+  'M794 856 L810 780 L830 700',
+  'M842 404 L853 390 L858 345 L861 334',
+];
+const map = { vb: { x: 520, y: 120, w: 600, h: 800 }, s: 1, ox: 0, oy: 0, fly: 0, train: 0, built: false, dirty: true };
+
+function riverX(y) { for (let i = 1; i < RIVER_PTS.length; i++) if (y <= RIVER_PTS[i][1]) { const [x0, y0] = RIVER_PTS[i - 1], [x1, y1] = RIVER_PTS[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return 1200; }
+function minorRoads() {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let d = ''; const f = n => n.toFixed(1);
+  for (let gx = -120; gx < 1720; gx += 70) for (let gy = -120; gy < 1120; gy += 70) {
+    const cx = gx + 35 + (rnd() - .5) * 14, cy = gy + 35 + (rnd() - .5) * 14;
+    if (Math.abs(cx - riverX(cy)) < 46) { rnd(); rnd(); continue; }
+    const a = (rnd() - .5) * .5 + (rnd() < .18 ? Math.PI / 4 : 0);
+    const ux = Math.cos(a), uy = Math.sin(a), vx = -uy, vy = ux;
+    const n = 2 + Math.floor(rnd() * 3), m = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) { const o = (k - (n - 1) / 2) * (60 / n), L = 28 + rnd() * 8; d += `M${f(cx + vx * o - ux * L)} ${f(cy + vy * o - uy * L)}L${f(cx + vx * o + ux * L)} ${f(cy + vy * o + uy * L)}`; }
+    for (let k = 0; k < m; k++) { const o = (k - (m - 1) / 2) * (56 / m), L = 26 + rnd() * 8; d += `M${f(cx + ux * o - vx * L)} ${f(cy + uy * o - vy * L)}L${f(cx + ux * o + vx * L)} ${f(cy + uy * o + vy * L)}`; }
+  }
+  return d;
+}
+function buildMapBase() {
+  if (map.built) return; map.built = true;
+  let s = `<rect class="m-land" x="-3000" y="-3000" width="8000" height="8000"/><path class="m-minor" d="${minorRoads()}"/>`;
+  s += GREENS.map(d => `<path class="m-green" d="${d}"/>`).join('');
+  s += `<path class="m-river" d="${RIVER}"/><ellipse class="m-lake" cx="646" cy="696" rx="14" ry="8"/>`;
+  s += MAJOR.map(d => `<path class="m-casing" d="${d}"/>`).join('') + MAJOR.map(d => `<path class="m-road" d="${d}"/>`).join('');
+  s += `<circle class="m-ig" cx="872" cy="335" r="11"/>`;
+  s += Object.values(METRO).map(l => `<polyline class="m-mline" style="stroke:var(${l.c})" points="${l.pts.join(' ')}"/>`).join('');
+  s += `<g class="m-routes"></g>`;
+  $('.mapsvg').innerHTML = s;
+}
+const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 3;
+function legParts(leg, from, to) {
+  if (leg.parts && near(leg.parts[0].pts[0], [from.x, from.y]) && near(leg.parts[leg.parts.length - 1].pts.slice(-1)[0], [to.x, to.y])) return leg.parts;
+  const dx = to.x - from.x, dy = to.y - from.y, dd = Math.min(Math.abs(dx), Math.abs(dy));
+  return [{ mode: leg.mode === 'walk' ? 'walk' : 'road', pts: [[from.x, from.y], [from.x + Math.sign(dx) * dd, from.y + Math.sign(dy) * dd], [to.x, to.y]] }];
+}
+function polyMid(pts) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); tot += l; }
+  let h = tot / 2;
+  for (let i = 0; i < seg.length; i++) { if (h <= seg[i]) { const u = h / (seg[i] || 1); return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u]; } h -= seg[i]; }
+  return pts[0];
+}
+function renderMap(mode = 'keep') {
+  if (state.view !== 'map') { map.dirty = true; return; }
+  map.dirty = false; buildMapBase();
+  const W = curW(), keys = dayKeys(W);
+  if (state.mapDay !== 'all' && !keys.includes(state.mapDay)) state.mapDay = keys[0];
+  const focus = state.mapDay;
+  let svg = '', ov = '', markers = '', chips = '';
+  const visible = [];
+  keys.forEach(k => {
+    const d = W.days[k], L = LINES[k]; plan(d);
+    const faded = focus !== 'all' && focus !== k, cls = faded ? 'faded' : '';
+    const run = faded ? '' : `data-run="${k}"`;
+    let prev = null;
+    d.stops.forEach(s => {
+      const P = PLACES[s.place]; if (!P) return;
+      if (prev && s.leg) {
+        const parts = legParts(s.leg, prev, P);
+        parts.forEach(pt => {
+          const dd = 'M' + pt.pts.map(p => p.join(' ')).join(' L');
+          if (pt.mode === 'walk') svg += `<path class="r-walk ${cls}" d="${dd}" style="stroke:var(${L.c})" ${run}/>`;
+          else if (pt.mode === 'metro') svg += `<path class="r-mcase ${cls}" d="${dd}"/><path class="r-metro ${cls}" d="${dd}" style="stroke:var(${METRO[pt.line].c});color:var(${METRO[pt.line].c})"/><path class="r-mcore ${cls}" d="${dd}" style="stroke:var(${L.c})" ${run}/>`;
+          else svg += `<path class="r-case ${cls}" d="${dd}"/><path class="r-road ${cls}" d="${dd}" style="stroke:var(${L.c});color:var(${L.c})" ${run}/>`;
+        });
+        if (focus === k) {
+          const [mx, my] = polyMid(parts.flatMap(p => p.pts));
+          chips += `<span class="mchip ${s._late ? 'late' : ''}" data-mx="${mx}" data-my="${my}">${modeChip(s.leg)}${dur(s.leg.dur)}${s._late ? `, ${s._late} min late` : ''}</span>`;
+        }
+      }
+      visible.push([P.x, P.y]);
+      const sel = isSel(s.id), label = focus === k || sel;
+      markers += `<button class="mk side-${P.side} ${faded ? 'faded' : ''} ${sel ? 'sel' : ''}" data-mx="${P.x}" data-my="${P.y}" data-act="sel-stop" data-id="${s.id}" style="${lcs(k)}" aria-label="${esc(s.title)}">
+        <span class="mk-dot">${s._i + 1}</span>
+        ${label ? `<span class="mk-sign"><b>${esc(s.title)}</b><span>${placeLine(s.place)}</span><em>${fmt(s.start)}–${fmt(s.end)}</em></span>` : ''}</button>`;
+      prev = P;
+    });
+  });
+  $('.m-routes').innerHTML = svg;
+  const geo = GEO.map(([en, hi, x, y]) => `<span class="gl" data-mx="${x}" data-my="${y}">${en}<span lang="hi">${hi}</span></span>`).join('');
+  const st = STATIONS.filter(([, x, y]) => !visible.some(v => Math.hypot(v[0] - x, v[1] - y) < 16)).map(([n, x, y]) => `<span class="ms" data-mx="${x}" data-my="${y}">${n}</span>`).join('');
+  const toks = tickets.filter(t => t.place && t.status !== 'missed').map(t => { const P = PLACES[t.place]; const sel = state.sel && state.sel.t === 'ticket' && state.sel.id === t.id;
+    return `<button class="tok ${t.status} ${sel ? 'sel' : ''}" data-mx="${P.x}" data-my="${P.y}" data-act="sel-ticket" data-id="${t.id}" aria-label="On the platform: ${esc(t.title)}"><span class="tok-ic">${ic(t.kind)}</span><span class="tok-lab">${esc(t.title)}</span></button>`; }).join('');
+  ov = geo + st + toks + chips + markers;
+  $('.map-ov').innerHTML = ov;
+  const noPlace = tickets.filter(t => t.status === 'waiting' && !t.place);
+  $('.mpanel').innerHTML = `<div class="psign mp-sign">${ic('map')}<b>Route on the map</b><span lang="hi">नक्शे पर रास्ता</span></div>
+    <div class="mdays" role="group" aria-label="Which line to show">
+      <button class="mday" data-act="mapday" data-k="all" aria-pressed="${focus === 'all'}"><span class="mday-all">${keys.map(k => `<i style="background:var(${LINES[k].c})"></i>`).join('')}</span>Whole weekend</button>
+      ${keys.map(k => `<button class="mday" data-act="mapday" data-k="${k}" aria-pressed="${focus === k}" style="${lcs(k)}"><span class="rnd sm">${LINES[k].short}</span>${LINES[k].day}, ${LINES[k].en}</button>`).join('')}
+    </div>
+    <ul class="mlegend">
+      <li><i class="lg lg-walk"></i>Walk <span lang="hi">पैदल</span></li>
+      <li><i class="lg lg-road"></i>Road <span lang="hi">सड़क</span></li>
+      <li><i class="lg lg-metro"></i>Metro <span lang="hi">मेट्रो</span></li>
+      <li><i class="lg lg-tok">${ic('ticket')}</i>Platform</li>
+    </ul>
+    ${noPlace.length ? `<div class="mnop"><span>Not on the map yet</span>${noPlace.map(t => `<button class="mnop-t" data-act="sel-ticket" data-id="${t.id}">${ic(t.kind)}${esc(t.title)}</button>`).join('')}</div>` : ''}`;
+  if (mode === 'keep') { placeOverlay(); return; }
+  const t = mapTarget(); if (!t) return;
+  if (mode === 'jump') { setVB(t); return; }
+  flyTo(t, 720).then(ok => { if (ok && focus !== 'all') runTrain(focus); });
+}
+function mapTarget() {
+  const box = $('.v-map'), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return null;
+  const Wk = curW(), keys = (state.mapDay === 'all' ? dayKeys(Wk) : [state.mapDay]).filter(k => Wk.days[k]);
+  const pts = [];
+  keys.forEach(k => { const d = Wk.days[k]; let prev = null; d.stops.forEach(s => { const P = PLACES[s.place]; if (!P) return; pts.push([P.x, P.y]); if (prev && s.leg) legParts(s.leg, prev, P).forEach(p => pts.push(...p.pts)); prev = P; }); });
+  let b = pts.length ? { x0: Math.min(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), x1: Math.max(...pts.map(p => p[0])), y1: Math.max(...pts.map(p => p[1])) } : { x0: 740, y0: 300, x1: 940, y1: 520 };
+  tickets.filter(t => t.place && t.status !== 'missed').forEach(t => { const P = PLACES[t.place]; const reach = state.mapDay === 'all' ? 9999 : 120;
+    if (P.x > b.x0 - reach && P.x < b.x1 + reach && P.y > b.y0 - reach && P.y < b.y1 + reach) b = { x0: Math.min(b.x0, P.x), y0: Math.min(b.y0, P.y), x1: Math.max(b.x1, P.x), y1: Math.max(b.y1, P.y) }; });
+  const m = W < 700;
+  const res = m ? { l: 24, t: 84, r: 24, b: 40 } : { l: 330, t: 40, r: 60, b: 56 };
+  const pad = 46, bw = b.x1 - b.x0 + 2 * pad, bh = b.y1 - b.y0 + 2 * pad;
+  const aw = Math.max(120, W - res.l - res.r), ah = Math.max(120, H - res.t - res.b);
+  const s = Math.min(aw / bw, ah / bh, 4.2);
+  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+  return { x: cx - (res.l + aw / 2) / s, y: cy - (res.t + ah / 2) / s, w: W / s, h: H / s };
+}
+function setVB(v) { map.vb = v; $('.mapsvg').setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); placeOverlay(); }
+function placeOverlay() {
+  const box = $('.v-map'), W = box.clientWidth, H = box.clientHeight; if (!W) return;
+  const vb = map.vb, s = Math.min(W / vb.w, H / vb.h);
+  map.s = s; map.ox = (W - vb.w * s) / 2; map.oy = (H - vb.h * s) / 2;
+  $$('[data-mx]', box).forEach(el => { el.style.transform = `translate(${(map.ox + (el.dataset.mx - vb.x) * s).toFixed(1)}px,${(map.oy + (el.dataset.my - vb.y) * s).toFixed(1)}px)`; });
+  box.classList.toggle('z2', s > 1.7);
+  let km = 1, px = 57.5 * s; if (px > 220) { km = .5; px /= 2; } else if (px < 60) { km = 2; px *= 2; }
+  $('.mscale i').style.width = px.toFixed(0) + 'px';
+  $('.mscale span').textContent = km === .5 ? '500 m' : `${km} km`;
+}
+function flyTo(t, ms) {
+  const token = ++map.fly;
+  if (reduced()) { setVB(t); return Promise.resolve(true); }
+  const a = { ...map.vb }, t0 = performance.now();
+  return new Promise(res => {
+    const step = now => {
+      if (token !== map.fly) return res(false);
+      const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      setVB({ x: a.x + (t.x - a.x) * e, y: a.y + (t.y - a.y) * e, w: a.w + (t.w - a.w) * e, h: a.h + (t.h - a.h) * e });
+      if (u < 1) requestAnimationFrame(step); else res(true);
+    };
+    requestAnimationFrame(step);
+  });
+}
+/* A lit train runs the day's route once, slowing into each stop (and each interchange) */
+async function runTrain(k) {
+  if (reduced()) return;
+  const token = ++map.train, tr = $('.mtrain');
+  const paths = $$(`.m-routes path[data-run="${k}"]`); if (!paths.length) return;
+  tr.style.cssText = `${lcs(k)}`; tr.classList.add('on');
+  for (const p of paths) {
+    const L = p.getTotalLength(), ms = 320 + L * map.s * 2.4;
+    await new Promise(res => {
+      const t0 = performance.now();
+      const step = now => {
+        if (token !== map.train || state.view !== 'map') return res();
+        const u = Math.min(1, (now - t0) / ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const pt = p.getPointAtLength(e * L);
+        tr.style.transform = `translate(${map.ox + (pt.x - map.vb.x) * map.s}px,${map.oy + (pt.y - map.vb.y) * map.s}px)`;
+        if (u < 1) requestAnimationFrame(step); else res();
+      };
+      requestAnimationFrame(step);
+    });
+    if (token !== map.train) return;
+    await wait(170);
+  }
+  if (token === map.train) tr.classList.remove('on');
+}
+
+/* ================= Platform board ================= */
+function boardRow(t, keys) {
+  const sel = state.sel && state.sel.t === 'ticket' && state.sel.id === t.id, P = PLACES[t.place];
+  const where = P ? `${esc(P.en)}<span lang="hi">${P.hi}</span>` : `<em>${esc(t.placeText || 'No place yet')}</em>`;
+  let right;
+  if (t.status === 'visited') right = `<span class="stamp visited">${ic('punch')}Punched, visited</span>`;
+  else if (t.status === 'missed') right = `<span class="stamp missed">Missed</span>`;
+  else if (t.fixed && t.fixed.w !== state.w) right = `<span>On ${LINES[t.fixed.day].short} ${WEEKENDS[t.fixed.w].dates[t.fixed.day]}</span><button class="linkbtn" data-act="week" data-w="${t.fixed.w}">Go to ${WEEKENDS[t.fixed.w].label.toLowerCase()}</button>`;
+  else right = keys.map(k => `<button class="rnd" style="${lcs(k)}" data-act="board" data-id="${t.id}" data-to="${k}" ${boardable(t, k) ? '' : 'disabled'} aria-label="Board onto ${LINES[k].day}">${LINES[k].short}</button>`).join('');
+  return `<li class="brow ${sel ? 'sel' : ''}" data-act="sel-ticket" data-id="${t.id}">
+    <span class="bkind">${ic(t.kind)}</span>
+    <span class="btitle"><button data-act="sel-ticket" data-id="${t.id}"><b>${esc(t.title)}</b></button><span>${KINDS[t.kind].en} <span lang="hi">${KINDS[t.kind].hi}</span></span></span>
+    <span class="bwhere">${where}</span>
+    <span class="bwhen">${esc(t.when)}</span>
+    <span class="bboard">${right}</span></li>`;
+}
+function renderPlatform() {
+  const W = curW(), keys = dayKeys(W);
+  const wt = tickets.filter(t => t.status === 'waiting'), done = tickets.filter(t => t.status !== 'waiting');
+  $('.v-platform').innerHTML = `<div class="board">
+    <header class="psign bhead"><div class="bhead-t">${ic('ticket')}<h1>Platform<span lang="hi">प्लेटफ़ॉर्म</span></h1></div>
+      <p><b>${wt.length} things waiting for a train.</b> Board one onto a day of ${W.label.toLowerCase()} (${W.range}) and it becomes a station on that line.</p>
+      <button class="add-btn" data-act="add">${ic('plus')}<span>Add a thing</span></button></header>
+    <div class="bcols" aria-hidden="true"><span></span><span>Thing</span><span>Where</span><span>When</span><span>Board onto</span></div>
+    <ol class="blist">${wt.map(t => boardRow(t, keys)).join('')}</ol>
+    <h2 class="bsub">Punched and missed <span lang="hi">हो गया, छूट गया</span></h2>
+    <ol class="blist done">${done.map(t => boardRow(t, keys)).join('')}</ol></div>`;
+}
+
+/* ================= Detail pane ================= */
+function renderDetail() {
+  const el = $('.detail'); let h;
+  if (state.sel && state.sel.t === 'stop') { const f = findStop(state.sel.id); if (!f) { state.sel = null; return renderDetail(); } h = stopDetail(f); }
+  else if (state.sel && state.sel.t === 'ticket') { const t = tickets.find(x => x.id === state.sel.id); if (!t) { state.sel = null; return renderDetail(); } h = ticketDetail(t); }
+  else h = dayDetail();
+  el.innerHTML = h;
+}
+function stopDetail({ k, d, s }) {
+  const L = LINES[k], W = curW(); plan(d);
+  const n = d.stops.length, P = PLACES[s.place], prev = d.stops[s._i - 1], next = d.stops[s._i + 1];
+  const kind = KINDS[s.kind];
+  const other = dayKeys(W).filter(x => x !== k);
+  const fromName = prev ? (PLACES[prev.place] ? PLACES[prev.place].en : prev.title) : 'home';
+  let legHtml;
+  if (!s.leg) legHtml = `<div class="leg"><span class="legmode">${ic('home')}</span><div><b>Set off ${fmtAP(d.setOff)}</b><p>This is where the line starts.</p></div></div>`;
+  else {
+    const M = MODES[s.leg.mode];
+    let detail = s.leg.mode === 'walk' ? 'On foot.' : s.leg.mode === 'road' ? `Auto or cab. ${s.leg.note || ''}` : '';
+    const ml = s.leg.metro ? `<span class="metroline"><i class="mr" style="--mc:var(${METRO[s.leg.metro.line].c})"></i>${METRO[s.leg.metro.line].en}, ${s.leg.metro.from} to ${s.leg.metro.to}</span><p>${s.leg.metro.stops} stops, ${s.leg.metro.changes ? `${s.leg.metro.changes} change` : 'no change'}, plus a short walk at each end.</p>` : '';
+    const gap = s._gap > 0 ? `<p>You arrive at ${fmtAP(s._arrive)}, ${dur(s._gap)} before it ${s.kind === 'event' ? 'starts' : 'you planned'}.</p>` : s._late ? `<p><b style="color:var(--warn);font-size:14.5px">You arrive at ${fmtAP(s._arrive)}, ${s._late} min after it starts.</b></p>` : '';
+    const gm = P ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(P.en + ', New Delhi')}&travelmode=${s.leg.mode === 'walk' ? 'walking' : s.leg.mode === 'metro' ? 'transit' : 'driving'}` : null;
+    legHtml = `<div class="leg"><span class="legmode">${ic(s.leg.mode)}</span><div><b>${M.en} <span lang="hi">${M.hi}</span>, ${dur(s.leg.dur)}</b><p>From ${esc(fromName)}. ${detail}</p>${ml}${gap}</div></div>
+      ${gm ? `<a class="sbtn" href="${gm}" target="_blank" rel="noopener">${ic('dir')}Directions</a>` : ''}`;
+  }
+  const after = next ? `<section class="dsec"><h3>Next station <span lang="hi">अगला स्टेशन</span></h3>
+      <button class="leg" data-act="sel-stop" data-id="${next.id}" style="text-align:left"><span class="legmode">${ic(next.leg ? next.leg.mode : 'road')}</span><div><b>${esc(next.title)}</b><p>${next.leg ? `${MODES[next.leg.mode].en} ${dur(next.leg.dur)}, ` : ''}starts ${fmtAP(next.start)}${next._late ? `, <span style="color:var(--warn);font-weight:650">${next._late} min late</span>` : next._gap > 0 ? `, ${dur(next._gap)} free first` : ''}</p></div></button></section>` : '';
+  return `<div class="dp" style="${lcs(k)}">
+    <header class="psign dsign">
+      <div class="dsign-top"><span class="rnd sm">${L.short}</span><span><b>${L.en}</b> <span lang="hi">${L.hi}</span></span><span class="dsign-seq">Station ${s._i + 1} of ${n}</span>
+        <button class="x" data-act="close" aria-label="Close">${ic('close')}</button></div>
+      <h2>${esc(s.title)}</h2>
+      <p class="dsign-place">${placeLine(s.place)}</p>
+      <span class="dsign-kind">${ic(s.kind)}${kind.en} <span lang="hi">${kind.hi}</span></span>
+    </header>
+    ${s._late ? `<div class="warnbar">${ic('warn')}<div><b>You'd be ${s._late} min late.</b>Leave ${esc(fromName)} earlier, or move this stop later.</div></div>` : ''}
+    <div class="dtimes">
+      <div><span>Arrive <span lang="hi">पहुँचें</span></span><b>${fmt(s._arrive)}</b><em>${ap(s._arrive)}</em></div>
+      <div class="key"><span>Start <span lang="hi">शुरू</span></span><b>${fmt(s.start)}</b><em>${ap(s.start)}</em></div>
+      <div><span>Leave <span lang="hi">निकलें</span></span><b>${fmt(s.end)}</b><em>${ap(s.end)}</em></div>
+    </div>
+    <div class="crow"><span class="clab">Stay<span lang="hi">ठहराव</span></span><div class="stepper"><button data-act="stay" data-d="-15" aria-label="Stay 15 minutes less">${ic('minus')}</button><output>${dur(s.end - s.start)}</output><button data-act="stay" data-d="15" aria-label="Stay 15 minutes more">${ic('plus')}</button></div></div>
+    <div class="crow"><span class="clab">Move<span lang="hi">समय बदलें</span></span><div class="btns"><button class="sbtn" data-act="shift" data-d="-15">${ic('up')}15 min earlier</button><button class="sbtn" data-act="shift" data-d="15">${ic('down')}15 min later</button></div></div>
+    ${other.length ? `<div class="crow"><span class="clab">Move to another day<span lang="hi">दूसरा दिन</span></span><div class="btns">${other.map(x => `<button class="sbtn dayb" data-act="move-day" data-to="${x}" style="${lcs(x)}"><span class="rnd">${LINES[x].short}</span>${LINES[x].day}</button>`).join('')}</div></div>` : ''}
+    <section class="dsec"><h3>Getting there <span lang="hi">रास्ता</span></h3>${legHtml}</section>
+    ${after}
+    <div class="dfoot">
+      <button class="punch ${s.punched ? 'on' : ''}" data-act="punch">${ic('punch')}<span><b>${s.punched ? 'Punched: you went' : 'Punch ticket'}</b><span lang="hi">${s.punched ? 'टिकट पंच हो गया' : 'टिकट पंच करें'}</span></span></button>
+      <button class="ghostbtn" data-act="unboard">${ic('ticket')}Back to the platform</button>
+    </div></div>`;
+}
+function dayDetail() {
+  const W = curW(), keys = dayKeys(W);
+  if (!keys.includes(state.focusDay)) state.focusDay = keys[0];
+  const k = state.focusDay, d = W.days[k], L = LINES[k], p = plan(d);
+  let list = '';
+  if (d.stops.length) {
+    list = `<ol class="rlist">` + p.segs.map(sg => {
+      if (sg.t === 'stop') return `<li class="r-stop"><span class="r-time">${fmt(sg.a)}</span><span class="r-dot"></span><button class="r-body" data-act="sel-stop" data-id="${sg.s.id}"><b>${esc(sg.s.title)}</b><span>${placeLine(sg.s.place)}</span></button></li>`;
+      if (sg.t === 'leg') return `<li class="r-leg ${sg.leg.mode}"><span class="r-minor">${ic(sg.leg.mode)}${MODES[sg.leg.mode].en} ${dur(sg.leg.dur)}</span></li>${sg.s._late ? `<li class="r-free"><span class="r-minor late">${ic('warn')}${sg.s._late} min late</span></li>` : ''}`;
+      return `<li class="r-free"><span class="r-minor">${dur(sg.b - sg.a)} free</span></li>`;
+    }).join('') + `</ol>`;
+  } else list = `<div class="dempty"><b>An empty line.</b>Board things from the platform onto ${L.day}. They line up here in time order.</div>`;
+  const last = d.stops[d.stops.length - 1];
+  return `<div class="dp" style="${lcs(k)}">
+    <header class="psign dsign">
+      <div class="dsign-top"><span class="rnd sm">${L.short}</span><span><b>${L.en}</b> <span lang="hi">${L.hi}</span></span></div>
+      <h2>${L.day} ${W.dates[k]}</h2>
+      <p class="dsign-place">${d.name ? `“${esc(d.name)}”` : 'This line has no name yet'}</p>
+    </header>
+    ${d.stops.length ? `<dl class="dstats"><div><dt>Stations</dt><dd>${d.stops.length}</dd></div><div><dt>Set off</dt><dd>${fmtAP(d.setOff)}</dd></div><div><dt>On the move</dt><dd>${dur(p.moving)}</dd></div><div><dt>Free time</dt><dd>${dur(p.free)}</dd></div></dl>` : ''}
+    ${list}
+    ${keys.length > 1 ? `<div class="dday-other"><span>Other lines this weekend</span>${keys.filter(x => x !== k).map(x => `<button class="sbtn dayb" data-act="focus-day" data-k="${x}" style="${lcs(x)}"><span class="rnd">${LINES[x].short}</span>${LINES[x].day}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function ticketDetail(t) {
+  const W = curW(), keys = dayKeys(W), P = PLACES[t.place], kind = KINDS[t.kind];
+  const status = { waiting: 'Waiting on the platform', visited: 'Punched, you went', missed: 'Missed it' }[t.status];
+  let board = '';
+  if (t.status === 'waiting') {
+    if (t.fixed && t.fixed.w !== state.w) board = `<p class="dnote">This one has a fixed date: ${LINES[t.fixed.day].day} ${WEEKENDS[t.fixed.w].dates[t.fixed.day]}, ${fmtAP(t.fixed.start)}.</p><button class="sbtn" data-act="week" data-w="${t.fixed.w}">Go to ${WEEKENDS[t.fixed.w].label.toLowerCase()}</button>`;
+    else board = (t.fixed ? `<p class="dnote">Fixed time: ${fmtAP(t.fixed.start)} to ${fmtAP(t.fixed.end)}.</p>` : `<p class="dnote">It joins the end of that day's line. Adjust the time after boarding.</p>`) +
+      keys.map(k => `<button class="bigboard" data-act="board" data-id="${t.id}" data-to="${k}" style="${lcs(k)}" ${boardable(t, k) ? '' : 'disabled'}><span class="rnd lg">${LINES[k].short}</span><span><b>${LINES[k].day} ${W.dates[k]}</b><i>${LINES[k].en} <span lang="hi">${LINES[k].hi}</span></i></span></button>`).join('');
+  }
+  return `<div class="dp" style="--lc:var(--y);--lon:#16202A">
+    <header class="psign dsign">
+      <div class="dsign-top">${ic('ticket')}<span><b>Platform</b> <span lang="hi">प्लेटफ़ॉर्म</span></span><button class="x" data-act="close" aria-label="Close">${ic('close')}</button></div>
+      <h2>${esc(t.title)}</h2>
+      <p class="dsign-place">${P ? placeLine(t.place) : esc(t.placeText || 'No place yet')}</p>
+      <span class="dsign-kind">${ic(t.kind)}${kind.en} <span lang="hi">${kind.hi}</span></span>
+    </header>
+    <dl class="tinfo">
+      <div><dt>Where</dt><dd>${P ? `${esc(P.en)}<span lang="hi">${P.hi}</span>` : esc(t.placeText || 'No place yet')}</dd></div>
+      <div><dt>When</dt><dd>${esc(t.when)}</dd></div>
+      <div><dt>Status</dt><dd>${status}</dd></div>
+    </dl>
+    ${board ? `<section class="dsec"><h3>Board onto a day <span lang="hi">किस दिन जाएँ</span></h3>${board}</section>` : ''}
+    <div class="dfoot"><button class="ghostbtn" data-act="remove-ticket">${ic('close')}Remove from the platform</button></div></div>`;
+}
+
+/* ================= Actions ================= */
+let toastTimer;
+function toast(msg) { const t = $('.toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2600); }
+function renderAll(mapMode = 'keep') {
+  renderTop(); renderRail(); renderLines(); renderPlatform(); renderDetail(); renderMap(mapMode);
+}
+function openSheet() { if (isMobile()) document.body.classList.add('sheet'); }
+function closeSheet() { document.body.classList.remove('sheet'); }
+
+function board(tid, k) {
+  const t = tickets.find(x => x.id === tid); if (!t || !boardable(t, k)) return;
+  const d = curW().days[k];
+  let start, end;
+  if (t.fixed) { start = t.fixed.start; end = t.fixed.end; }
+  else { const last = d.stops[d.stops.length - 1]; start = last ? Math.ceil((last.end + 40) / 15) * 15 : T(11); end = start + 90; }
+  const s = { id: 'b' + Date.now(), title: t.title, kind: t.kind, place: t.place, start, end, leg: { mode: 'road', dur: 20 }, from: t };
+  d.stops.push(s); sortDay(d);
+  if (d.stops[0] === s) d.setOff = start - 30;
+  tickets = tickets.filter(x => x !== t);
+  state.sel = { t: 'stop', id: s.id }; state.focusDay = k; state.vday = k;
+  toast(`Boarded ${t.title} onto ${LINES[k].day}, the ${LINES[k].en}.`);
+  renderAll('keep'); openSheet();
+}
+function act(a, el) {
+  const W = curW(), f = state.sel && state.sel.t === 'stop' ? findStop(state.sel.id) : null;
+  switch (a) {
+    case 'view': state.view = el.dataset.v; closeSheet(); renderTop(); if (state.view === 'map') renderMap('fly'); else { map.train++; $('.mtrain').classList.remove('on'); } if (state.view === 'lines') requestAnimationFrame(layoutTracks); break;
+    case 'week': state.w = +el.dataset.w; state.sel = null; state.animate = true; closeSheet(); renderAll('fly'); break;
+    case 'sel-stop': { state.sel = { t: 'stop', id: el.dataset.id }; const ff = findStop(el.dataset.id); if (ff) { state.focusDay = ff.k; state.vday = ff.k; } renderAll('keep'); openSheet(); break; }
+    case 'sel-ticket': state.sel = { t: 'ticket', id: el.dataset.id }; renderAll('keep'); openSheet(); break;
+    case 'close': state.sel = null; closeSheet(); renderAll('keep'); break;
+    case 'focus-day': state.focusDay = el.dataset.k; state.sel = null; if (state.view === 'map') { state.mapDay = el.dataset.k; renderAll('fly'); } else renderAll('keep'); openSheet(); break;
+    case 'vday': state.vday = el.dataset.k; state.focusDay = el.dataset.k; renderLines(); renderDetail(); break;
+    case 'mapday': state.mapDay = el.dataset.k; if (el.dataset.k !== 'all') state.focusDay = el.dataset.k; renderMap('fly'); if (!state.sel) renderDetail(); break;
+    case 'stay': if (f) { f.s.end = Math.max(f.s.start + 15, f.s.end + +el.dataset.d); renderAll('keep'); } break;
+    case 'shift': if (f) { const dd = +el.dataset.d; f.s.start += dd; f.s.end += dd; if (f.d.stops[0] === f.s) f.d.setOff += dd; sortDay(f.d); renderAll('keep'); } break;
+    case 'move-day': if (f) { const to = W.days[el.dataset.to]; f.d.stops = f.d.stops.filter(x => x !== f.s); to.stops.push(f.s); sortDay(to); if (to.stops[0] === f.s) to.setOff = f.s.start - (f.s.leg ? f.s.leg.dur : 0) - 10; state.focusDay = el.dataset.to; state.vday = el.dataset.to; toast(`Moved ${f.s.title} to ${LINES[el.dataset.to].day}.`); renderAll('keep'); } break;
+    case 'punch': if (f) { f.s.punched = !f.s.punched; renderAll('keep'); const p = $('.punch'); if (p && f.s.punched) p.classList.add('pop'); if (f.s.punched) toast(`Ticket punched: ${f.s.title}.`); } break;
+    case 'unboard': if (f) { f.d.stops = f.d.stops.filter(x => x !== f.s); const t = f.s.from || { id: 'r' + f.s.id, title: f.s.title, kind: f.s.kind, place: f.s.place, when: 'Any day' }; t.status = 'waiting'; tickets.unshift(t); state.sel = { t: 'ticket', id: t.id }; toast(`${f.s.title} is back on the platform.`); renderAll('keep'); } break;
+    case 'board': board(el.dataset.id, el.dataset.to); break;
+    case 'remove-ticket': { const t = tickets.find(x => state.sel && x.id === state.sel.id); tickets = tickets.filter(x => x !== t); state.sel = null; closeSheet(); if (t) toast(`Removed ${t.title} from the platform.`); renderAll('keep'); break; }
+    case 'add-day': { const k = el.dataset.k; W.days[k] = mkDay(k, '', T(9)); state.vday = k; state.focusDay = k; toast(`Added ${LINES[k].day} ${W.dates[k]}, the ${LINES[k].en}.`); renderAll('keep'); break; }
+    case 'add': openAdd(); break;
+    case 'theme': toggleTheme(); break;
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.matches('a')) return;
+  if (el.closest('.lname')) return;
+  e.preventDefault();
+  const kb = e.detail === 0 && el.dataset.id ? `[data-act="${el.dataset.act}"][data-id="${el.dataset.id}"]` : null;
+  act(el.dataset.act, el);
+  if (kb) requestAnimationFrame(() => { const n = $$(kb).find(x => x.offsetParent && x.tabIndex >= 0); if (n) n.focus(); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.sel && !$('.addlg').open) act('close');
+  const li = e.target.closest && e.target.closest('.lname');
+  if (li && e.key === 'Enter') { e.preventDefault(); li.blur(); }
+});
+document.addEventListener('input', e => { const n = e.target.closest('.lname'); if (n) curW().days[n.dataset.k].name = n.textContent.trim(); });
+document.addEventListener('focusout', e => { if (e.target.closest && e.target.closest('.lname')) { renderDetail(); } });
+/* Hovering a sign lights its capsule, and the other way round */
+document.addEventListener('pointerover', e => {
+  const el = e.target.closest('.sg,.seg.cap'); $$('.hl').forEach(x => x.classList.remove('hl'));
+  if (el) $$(`.hwrap [data-id="${el.dataset.id}"]`).forEach(x => x !== el && x.classList.add('hl'));
+});
+
+/* ---------- Add dialog ---------- */
+$('.kinds-row').innerHTML = Object.entries(KINDS).map(([k, v], i) => `<label>${ic(k)}<input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''}>${v.en}</label>`).join('');
+function openAdd() { const dlg = $('.addlg'); $('.addform').reset(); dlg.showModal(); }
+$('.addlg').addEventListener('close', () => {
+  const dlg = $('.addlg'); if (dlg.returnValue !== 'ok') return;
+  const fd = new FormData($('.addform'));
+  const title = String(fd.get('title') || '').trim(); if (!title) return;
+  const t = { id: 'n' + Date.now(), title, kind: fd.get('kind') || 'other', place: null, placeText: String(fd.get('where') || '').trim() || null, when: String(fd.get('when') || '').trim() || 'Any day', status: 'waiting' };
+  tickets.unshift(t); state.sel = { t: 'ticket', id: t.id };
+  toast(`${title} is on the platform.`); renderAll('keep'); openSheet();
+});
+
+/* ================= Theme: platform screen doors ================= */
+const root = document.documentElement;
+function applyTheme(th) {
+  root.dataset.theme = th;
+  try { localStorage.setItem('chalo-theme', th); } catch (e) {}
+  const night = th === 'dark';
+  $('.doorbtn').setAttribute('aria-label', night ? 'Switch to day service' : 'Switch to night service');
+  $('.db-txt').innerHTML = night ? '<b>Night</b><span lang="hi">रात</span>' : '<b>Day</b><span lang="hi">दिन</span>';
+  $('meta[name="theme-color"]').content = night ? '#08141A' : '#1E2A35';
+}
+let switching = false;
+async function toggleTheme() {
+  if (switching) return;
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (reduced()) { applyTheme(next); return; }
+  switching = true;
+  const psd = $('.psd'), L = $('.psd-door.l'), R = $('.psd-door.r'), H = $('.psd-head'), btn = $('.doorbtn');
+  const night = next === 'dark';
+  psd.style.setProperty('--next-light', night ? '#7DB2FF' : '#FFD978');
+  psd.style.setProperty('--tc', night ? '#5A93F5' : '#F2B200');
+  $('.psd-msg').innerHTML = '<b>Doors closing</b><span lang="hi">दरवाज़े बंद हो रहे हैं</span>';
+  btn.classList.add('closing'); psd.classList.add('on');
+  H.animate([{ transform: 'translateY(-101%)' }, { transform: 'translateY(0)' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  /* doors run in, meet, and bounce once on the rubber seals */
+  const close = side => [
+    { transform: `translateX(${side}101%)`, easing: 'cubic-bezier(.55,0,.8,.6)' },
+    { transform: 'translateX(0)', offset: .84, easing: 'ease-out' },
+    { transform: `translateX(${side}1.6%)`, offset: .93, easing: 'ease-in' },
+    { transform: 'translateX(0)' },
+  ];
+  const o = { duration: 600, delay: 80, fill: 'forwards' };
+  await Promise.all([L.animate(close('-'), o).finished, R.animate(close(''), o).finished]);
+  psd.classList.add('closed');
+  $('.psd-msg').innerHTML = night ? '<b>Next: night service</b><span lang="hi">अगली सेवा: रात</span>' : '<b>Next: day service</b><span lang="hi">अगली सेवा: दिन</span>';
+  /* a train runs past behind the glass; both windows show one continuous train */
+  $$('.psd-glass').forEach(g => g.querySelector('.psd-train').style.setProperty('--gx0', `${-g.getBoundingClientRect().left}px`));
+  psd.classList.add('passing');
+  await wait(640);
+  const finish = () => {
+    psd.classList.remove('on', 'closed', 'passing', 'gone');
+    [L, R, H].forEach(el => el.getAnimations().forEach(an => an.cancel()));
+    btn.classList.remove('closing'); switching = false;
+  };
+  if (document.startViewTransition) {
+    /* doors are named view-transition elements: the swap happens behind them, their snapshots slide open over the new theme */
+    const vt = document.startViewTransition(() => { applyTheme(next); psd.classList.add('gone'); if (state.view === 'lines') layoutTracks(); });
+    try { await vt.finished; } catch (e) {}
+    finish();
+  } else {
+    applyTheme(next);
+    const op = { duration: 660, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' };
+    await Promise.all([
+      L.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-101%)' }], op).finished,
+      R.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(101%)' }], op).finished,
+      H.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-101%)' }], { duration: 340, delay: 300, easing: 'ease-in', fill: 'forwards' }).finished,
+    ]);
+    finish();
+  }
+}
+
+/* ================= Boot ================= */
+let saved = null; try { saved = localStorage.getItem('chalo-theme'); } catch (e) {}
+applyTheme(saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+renderAll('keep');
+let rz = 0;
+new ResizeObserver(() => {
+  cancelAnimationFrame(rz);
+  rz = requestAnimationFrame(() => {
+    if (state.view === 'lines') layoutTracks();
+    if (state.view === 'map' && map.built) { const t = mapTarget(); if (t) { map.fly++; setVB(t); } }
+  });
+}).observe($('.stage'));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTracks());
+})();
+</script>
+</body>
+</html>

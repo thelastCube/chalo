@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chalo, logo explorations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- B's three families, one link each so one failure can't take the others down -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Khand:wght@500;600;700&display=swap">
+<link rel="icon" id="page-icon" href="data:,">
+<style>
+/* =========================================================================
+   Tokens. The sheet's own chrome is B's night coach; each specimen panel
+   re-declares the same variables for its context (day, night, CRT).
+   ========================================================================= */
+:root{
+  --f-sign:"Big Shoulders Display","Khand","Arial Narrow",sans-serif;
+  --f-text:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  --f-deva:"Khand","Big Shoulders Display",sans-serif;
+  --ease-door:cubic-bezier(.65,0,.25,1);
+  --led:#FFB12B; --led-dim:#6B4C17; --plate:#0D1013;
+
+  --bg:#1A1F25; --ceil:#232930; --ink:#ECEFF1; --ink2:#A9B2BB; --ink3:#717C87;
+  --edge:#38414A; --rule:#323A42;
+  --y:#F7C52A; --b:#4C8DFF;
+  --tile:#232930; --hole:var(--bg);
+  --bed:#14181C; --bed-shadow:inset 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.035);
+  --panel-hi:#2F363E;
+  --panel-light:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 38%);
+  --steel:repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
+}
+
+.ctx-day{
+  --bg:#E9ECE7; --ceil:#EDF0EC; --ink:#1B232A; --ink2:#4A5661; --ink3:#7A8590;
+  --edge:#C5CDC7; --rule:#D5DBD6;
+  --y:#EBB300; --b:#1E6EEB;
+  --tile:#F8F9F5;
+  --bed:#FFFFFF; --bed-shadow:inset 0 0 0 1px #D9DFDA, inset 0 -3px 0 #EEF1ED; --panel-hi:#FFFFFF;
+  --panel-light:linear-gradient(104deg, rgba(255,255,255,.9) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 58%, rgba(255,247,226,.65) 70%, rgba(255,255,255,0) 84%);
+  --steel:repeating-linear-gradient(90deg, rgba(0,0,0,.018) 0 1px, transparent 1px 4px);
+  --dot-on:#1B232A; --dot-off:rgba(27,35,42,.08);
+  --tok:#1E2328; --tok-rim:#46505A;
+  --icon-shadow:drop-shadow(0 12px 18px rgba(40,60,55,.28));
+  --tabbg:#FFFFFF;
+}
+.ctx-night{
+  --bg:#1A1F25; --ceil:#232930; --ink:#ECEFF1; --ink2:#A9B2BB; --ink3:#717C87;
+  --edge:#38414A; --rule:#323A42;
+  --y:#F7C52A; --b:#4C8DFF;
+  --tile:#262C33;
+  --bed:#14181C; --bed-shadow:inset 0 2px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.035); --panel-hi:#2F363E;
+  --panel-light:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,0) 38%);
+  --steel:repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 4px);
+  --dot-on:#FFB12B; --dot-off:rgba(255,177,43,.09);
+  --tok:#2A3038; --tok-rim:#56616C;
+  --icon-shadow:drop-shadow(0 14px 18px rgba(0,0,0,.55));
+  --tabbg:#2F363E;
+}
+/* CRT: a colour tube, not mono-green. Same hues, pushed brighter, with bloom and scanlines. */
+.ctx-crt{
+  --bg:#070D0C; --ceil:#0A1211; --ink:#DDFBEF; --ink2:#86BFAA; --ink3:#4F7E6E;
+  --edge:#16302A; --rule:#132621;
+  --y:#FFD54A; --b:#62A8FF;
+  --tile:#0A1412;
+  --bed:#030706; --bed-shadow:inset 0 0 0 1px rgba(120,255,200,.08); --panel-hi:#10201C;
+  --panel-light:linear-gradient(180deg, rgba(140,255,210,.035), rgba(140,255,210,0) 45%);
+  --steel:none;
+  --dot-on:#BDFFE3; --dot-off:rgba(120,255,200,.07);
+  --tok:#122220; --tok-rim:#2D5249;
+  --icon-shadow:drop-shadow(0 0 16px rgba(98,168,255,.18));
+  --tabbg:#10201C;
+}
+
+/* =========================================================================
+   Base
+   ========================================================================= */
+*,*::before,*::after{box-sizing:border-box}
+html{background:#15191E}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--f-text);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--led);outline-offset:3px;border-radius:6px}
+[lang="hi"]{font-family:var(--f-deva)}
+a{color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* =========================================================================
+   Sheet ceiling (B's top bar, reused as the sheet's own header)
+   ========================================================================= */
+.ceiling{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:10px 24px;
+  background:var(--ceil);background-image:var(--panel-light),var(--steel);
+  border-bottom:1px solid var(--edge);
+  --hole:var(--ceil);
+}
+.ceiling .brand{margin-right:6px}
+.ceiling .sheet-t{font:700 18px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink2);padding-left:16px;border-left:1px solid var(--edge)}
+.spacer{flex:1}
+.views{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow)}
+.views button{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:9px;font:700 17px/1 var(--f-sign);letter-spacing:.03em;color:var(--ink2)}
+.views button .pip{width:6px;height:6px;border-radius:50%;background:var(--rule);transition:background .2s, box-shadow .2s}
+.views button[aria-pressed="true"]{background:var(--panel-hi);color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06)}
+.views button[aria-pressed="true"] .pip{background:var(--led);box-shadow:0 0 8px var(--led)}
+.views button:hover{color:var(--ink)}
+.replay{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px 0 12px;border-radius:10px;background:var(--ink);color:var(--bg);font:800 18px/1 var(--f-sign);letter-spacing:.03em}
+.replay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.replay:hover{filter:brightness(1.08)}
+
+/* =========================================================================
+   Brand lockup (identical in the sheet header and in every specimen strip)
+   ========================================================================= */
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;flex:none}
+.bm{height:34px;width:auto;flex:none;overflow:visible}
+.wm{display:flex;align-items:baseline;gap:7px;line-height:1;white-space:nowrap}
+.wm b{font:800 27px/1 var(--f-sign);letter-spacing:.015em}
+.wm span{font:600 19px/1 var(--f-deva);color:var(--y)}
+.wm.wm-sm b{font-size:22px;color:var(--ink2)}
+
+/* =========================================================================
+   Hero
+   ========================================================================= */
+main{max-width:1380px;margin:0 auto;padding:0 24px 80px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding:56px 0 40px}
+.hero h1{font:800 clamp(46px,6vw,78px)/.92 var(--f-sign);letter-spacing:.005em;margin-bottom:22px}
+.hero h1 span{display:block;font:600 .62em/1.1 var(--f-deva);color:var(--y);margin-top:8px}
+.hero p{max-width:60ch;color:var(--ink2);font-size:16.5px;margin-bottom:12px}
+.hero p b{color:var(--ink);font-weight:700}
+.stage{
+  position:relative;border-radius:22px;overflow:hidden;
+  background:var(--ceil);background-image:var(--panel-light),var(--steel);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 1px 0 rgba(0,0,0,.5), 0 22px 40px -28px rgba(0,0,0,.8);
+  aspect-ratio:16/10;display:grid;place-items:center;--hole:var(--ceil);cursor:pointer;
+}
+.stage .mk{width:62%;height:auto}
+.stage-cap{position:absolute;left:18px;bottom:14px;font:600 13px/1 var(--f-text);color:var(--ink3)}
+
+/* Top picks */
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:8px 0 64px}
+.picks h2{grid-column:1/-1;font:800 34px/1 var(--f-sign);letter-spacing:.01em;margin-bottom:4px}
+.pk{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:start;padding:18px;border-radius:16px;background:var(--ceil);background-image:var(--panel-light);text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);--hole:var(--ceil)}
+.pk:hover{background-color:#2A3038}
+.pk .pk-m{grid-row:1 / span 2;width:64px;height:64px;display:grid;place-items:center}
+.pk .pk-m svg{max-width:64px;max-height:64px;width:100%;height:auto}
+.pk h3{display:flex;align-items:baseline;gap:10px;font:800 24px/1 var(--f-sign);letter-spacing:.015em}
+.pk h3 small{font:700 14px/1 var(--f-sign);color:var(--led);letter-spacing:.04em}
+.pk p{color:var(--ink2);font-size:14.5px;line-height:1.45}
+
+/* =========================================================================
+   Specimens
+   ========================================================================= */
+.sp{padding:34px 0 10px;border-top:1px solid var(--rule);scroll-margin-top:80px}
+.sp-h{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 14px;margin-bottom:18px}
+.sp-n{font:800 34px/1 var(--f-sign);color:var(--ink3);padding-top:2px}
+.sp-h h2{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font:800 38px/1 var(--f-sign);letter-spacing:.01em}
+.sp-fam{font:600 14px/1.2 var(--f-text);color:var(--ink3);margin-top:6px}
+.sp-why{max-width:78ch;color:var(--ink2);font-size:16px;margin-top:8px}
+.pick{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px 0 10px;border-radius:8px;background:var(--plate);color:var(--led);font:700 16px/1 var(--f-sign);letter-spacing:.05em;text-shadow:0 0 8px rgba(255,163,26,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.pick::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--led);box-shadow:0 0 8px var(--led)}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ctx{
+  position:relative;overflow:hidden;border-radius:18px;
+  background:var(--bg);color:var(--ink);
+  display:flex;flex-direction:column;
+  box-shadow:inset 0 0 0 1px var(--edge);
+}
+.ctx-name{position:absolute;top:12px;left:16px;z-index:2;font:700 15px/1 var(--f-sign);letter-spacing:.05em;color:var(--ink3)}
+.big{flex:none;height:250px;display:grid;place-items:center;padding:34px 22px 18px;cursor:pointer;--hole:var(--bg)}
+.big .mk{height:160px;width:auto;max-width:100%}
+.big .mk.wide{width:100%;height:auto;max-height:150px}
+.big .plate-wrap{width:100%;display:grid;place-items:center}
+
+.ceil{
+  display:flex;align-items:center;gap:16px;height:60px;padding:0 16px;flex:none;
+  background:var(--ceil);background-image:var(--panel-light),var(--steel);
+  border-block:1px solid var(--edge);overflow:hidden;--hole:var(--ceil);
+  -webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent);
+}
+.gv{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--bed);box-shadow:var(--bed-shadow);flex:none}
+.gv i{font:700 15px/1 var(--f-sign);font-style:normal;letter-spacing:.03em;color:var(--ink2);padding:9px 11px;border-radius:8px}
+.gv i:first-child{background:var(--panel-hi);color:var(--ink)}
+
+.icons{display:flex;align-items:flex-end;gap:22px;padding:20px 18px 22px;flex:1}
+.ai{width:180px;height:180px;flex:none;filter:var(--icon-shadow)}
+.favs{display:grid;gap:16px;align-content:end;padding-bottom:4px}
+.cap{display:block;font:500 12px/1.2 var(--f-text);color:var(--ink3);margin-top:6px}
+.tab{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 14px 0 9px;border-radius:9px 9px 0 0;background:var(--tabbg);font:500 12.5px/1 var(--f-text);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge)}
+.fv{display:block;flex:none}
+
+/* CRT glass: scanlines + vignette over the whole panel, bloom on marks */
+.ctx-crt .big{background:radial-gradient(ellipse 75% 80% at 50% 50%, #0B1513 0%, #050A09 100%);--hole:#0A1312}
+.ctx-crt::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;
+  background:
+    repeating-linear-gradient(180deg, rgba(0,0,0,.30) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 90% 85% at 50% 50%, transparent 60%, rgba(0,0,0,.5) 100%);
+}
+.ctx-crt .glow{filter:url(#bloom)}
+.ctx-crt .glowK{filter:url(#bloomK)}
+.ctx-crt .wm b{text-shadow:0 0 7px rgba(200,255,230,.55)}
+.ctx-crt .wm span{text-shadow:0 0 7px rgba(255,213,74,.6)}
+.ctx-crt .gv i{text-shadow:0 0 6px rgba(160,255,220,.35)}
+
+/* Destination sign plate (B's .sign) */
+.plate{
+  position:relative;display:inline-flex;align-items:center;gap:14px;height:48px;padding:0 18px 0 14px;
+  border-radius:10px;background:var(--plate);overflow:hidden;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 10px 24px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.05);
+}
+.plate .chev{display:flex;gap:2px;color:var(--led)}
+.plate .chev svg{width:9px;height:14px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.plate .chev svg:nth-child(2){opacity:.6}.plate .chev svg:nth-child(3){opacity:.3}
+.plate .pm{height:28px;width:auto;flex:none}
+.plate .pt{display:flex;align-items:baseline;gap:10px;color:var(--led);text-shadow:0 0 8px rgba(255,163,26,.65);
+  -webkit-mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px);mask-image:repeating-linear-gradient(180deg,#000 0 2px,rgba(0,0,0,.55) 2px 3px)}
+.plate .pt b{font:800 27px/1 var(--f-sign);letter-spacing:.04em}
+.plate .pt span{font:600 23px/1 var(--f-deva)}
+.plate.lg{height:84px;gap:16px;padding:0 22px 0 18px;border-radius:14px}
+.plate.lg .chev svg{width:12px;height:20px}
+.plate.lg .pm{height:44px}
+.plate.lg .pt{gap:12px}
+.plate.lg .pt b{font-size:42px}
+.plate.lg .pt span{font-size:34px}
+body:not([data-view="all"]) .plate.lg{height:112px;gap:26px;padding:0 34px 0 28px;border-radius:16px}
+body:not([data-view="all"]) .plate.lg .chev svg{width:16px;height:26px}
+body:not([data-view="all"]) .plate.lg .pm{height:64px}
+body:not([data-view="all"]) .plate.lg .pt{gap:18px}
+body:not([data-view="all"]) .plate.lg .pt b{font-size:62px}
+body:not([data-view="all"]) .plate.lg .pt span{font-size:50px}
+.plate.sm{height:40px;gap:10px;padding:0 12px 0 10px;border-radius:9px}
+.plate.sm .pm{height:22px}
+.plate.sm .pt b{font-size:23px}
+.plate.sm .pt span{font-size:18px}
+.plate.sm .chev svg{width:7px;height:11px}
+.ctx-day .plate{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 10px 24px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.6)}
+
+/* =========================================================================
+   Context toggle: All three side by side, or one context wide
+   ========================================================================= */
+body[data-view="day"] .ctx:not(.ctx-day),
+body[data-view="night"] .ctx:not(.ctx-night),
+body[data-view="crt"] .ctx:not(.ctx-crt){display:none}
+body:not([data-view="all"]) .grid{grid-template-columns:1fr}
+body:not([data-view="all"]) .ctx{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+body:not([data-view="all"]) .big{grid-row:1 / span 2;height:auto;min-height:380px}
+body:not([data-view="all"]) .big .mk{height:240px}
+body:not([data-view="all"]) .big .mk.wide{height:auto;max-height:220px}
+body:not([data-view="all"]) .ceil{grid-column:2;border-top:0;border-left:1px solid var(--edge)}
+body:not([data-view="all"]) .icons{grid-column:2;border-left:1px solid var(--edge);align-items:center}
+
+/* =========================================================================
+   Motion: the merge drawing in. Only when asked (load of the hero, a click).
+   ========================================================================= */
+.play .ln{stroke-dasharray:1 2;stroke-dashoffset:1;animation:draw .62s var(--ease-door) forwards}
+.play .l2{animation-delay:.1s}
+.play .l3{animation-delay:.72s;animation-duration:.4s}
+.play .tm{animation-delay:1.02s;animation-duration:.25s}
+.play .rg{transform-box:fill-box;transform-origin:center;animation:pop .5s .52s both}
+.play .gl{animation:fade .5s .75s both}
+.play .dl{animation:doorL .9s .1s var(--ease-door) both}
+.play .dr{animation:doorR .9s .1s var(--ease-door) both}
+.play .ind{animation:blink .3s steps(1) 4 .9s}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.22)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0}}
+@keyframes doorL{from{transform:translateX(-7px)}}
+@keyframes doorR{from{transform:translateX(7px)}}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){
+  .play .ln,.play .rg,.play .gl,.play .dl,.play .dr,.play .ind{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
+}
+
+/* =========================================================================
+   Narrow screens
+   ========================================================================= */
+@media (max-width:1180px){
+  body[data-view="all"] .grid{grid-template-columns:1fr}
+  body[data-view="all"] .ctx{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr}
+  body[data-view="all"] .big{grid-row:1 / span 2;height:auto;min-height:320px}
+  body[data-view="all"] .ceil{grid-column:2;border-top:0;border-left:1px solid var(--edge)}
+  body[data-view="all"] .icons{grid-column:2;border-left:1px solid var(--edge)}
+}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;padding-top:36px}
+  .picks{grid-template-columns:1fr}
+  .ceiling .sheet-t{display:none}
+  body[data-view="all"] .ctx,body[data-view="day"] .ctx-day,body[data-view="night"] .ctx-night,body[data-view="crt"] .ctx-crt{display:flex;flex-direction:column}
+  body .big{min-height:0!important;height:230px!important}
+  body .big .mk{height:150px!important}
+  body .ceil,body .icons{border-left:0!important}
+  .sp-h{grid-template-columns:1fr}
+  body[data-view] .plate.lg{height:68px;gap:12px;padding:0 16px 0 14px}
+  body[data-view] .plate.lg .chev svg{width:9px;height:14px}
+  body[data-view] .plate.lg .pm{height:34px}
+  body[data-view] .plate.lg .pt b{font-size:32px}
+  body[data-view] .plate.lg .pt span{font-size:26px}
+}
+@media (max-width:420px){
+  .icons{flex-wrap:wrap}
+  .ai{width:150px;height:150px}
+}
+</style>
+</head>
+<body data-view="all">
+
+<!-- Shared paint servers. Not display:none, so filters and gradients resolve. -->
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- CRT bloom for marks drawn on the 64-unit grid -->
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="a"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- Same bloom for the font-unit (1000 upm) Devanagari mark -->
+    <filter id="bloomK" x="-20%" y="-30%" width="140%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="a"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="46" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- Phosphor: always on for the vector-scope specimen -->
+    <filter id="phos" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".7" result="a"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <!-- Lit LEDs: a faint halo in every context -->
+    <filter id="ledglow" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".7" result="a"/>
+      <feMerge><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <radialGradient id="glassG" cx=".5" cy=".46" r=".72">
+      <stop offset="0" stop-color="#12231F"/><stop offset=".62" stop-color="#08110F"/><stop offset="1" stop-color="#030605"/>
+    </radialGradient>
+    <radialGradient id="vig" cx=".5" cy=".5" r=".71">
+      <stop offset=".62" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="tokSheen" cx=".34" cy=".28" r=".75">
+      <stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan64" width="64" height="1.5" patternUnits="userSpaceOnUse">
+      <rect width="64" height=".6" fill="#000" fill-opacity=".42"/>
+    </pattern>
+    <pattern id="scan180" width="180" height="3" patternUnits="userSpaceOnUse">
+      <rect width="180" height="1.2" fill="#000" fill-opacity=".42"/>
+    </pattern>
+  </defs>
+</svg>
+
+<header class="ceiling">
+  <a class="brand" href="#top" id="sheet-brand" aria-label="Chalo logo sheet, top"></a>
+  <span class="sheet-t">Logo explorations</span>
+  <span class="spacer"></span>
+  <nav class="views" aria-label="Show specimens on">
+    <button data-v="day" aria-pressed="false"><span class="pip"></span>Day</button>
+    <button data-v="night" aria-pressed="false"><span class="pip"></span>Night</button>
+    <button data-v="crt" aria-pressed="false"><span class="pip"></span>CRT</button>
+    <button data-v="all" aria-pressed="true"><span class="pip"></span>All three</button>
+  </nav>
+  <button class="replay" id="replay-all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>Replay the merge</button>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div>
+      <h1>Twelve ways to draw the merge<span lang="hi">चलो</span></h1>
+      <p>Mockup C's mark, two days merging at an interchange and stopping at a terminus, worked through refinements, LED and CRT panels, a Devanagari headline, a git reading and three wildcards. Everything is set in B's type: Big Shoulders Display, Atkinson Hyperlegible Next and Khand.</p>
+      <p>Each specimen shows <b>the large mark</b>, <b>the lockup in B's ceiling bar</b>, <b>a 180px app icon</b> and <b>a 32px favicon</b> (plus the same favicon at 16px in a tab). Use the switch in the top bar to see day, night and CRT side by side, or one context at a time. Click any large mark to replay its draw-in.</p>
+    </div>
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Replay the merge animation">
+      <span class="stage-cap">Saturday and Sunday meet, then go on as one line.</span>
+    </div>
+  </section>
+
+  <section class="picks" id="picks" aria-labelledby="picks-h">
+    <h2 id="picks-h">Top three</h2>
+  </section>
+
+  <div id="specs"></div>
+</main>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================================
+   Drawing helpers. Colours are CSS variables, so one SVG string renders
+   correctly in day, night and CRT just by sitting inside a different panel.
+   --hole is the local background, used to punch the interchange ring.
+   ========================================================================= */
+const pts = a => 'M' + a.map(p => p[0] + ' ' + p[1]).join(' L');
+const L = (a, c, w, cls = 'ln') =>
+  `<path class="${cls}" pathLength="1" d="${pts(a)}" style="stroke:${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const RING = (x, y, r, w, ink = 'var(--ink)') =>
+  `<circle class="rg" cx="${x}" cy="${y}" r="${r}" style="fill:var(--hole);stroke:${ink}" stroke-width="${w}"/>`;
+const SV = (vb, inner, cls = 'mk', extra = '') => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" focusable="false" ${extra}>${inner}</svg>`;
+const WM = `<span class="wm"><b>Chalo</b><span lang="hi">चलो</span></span>`;
+const WM_LAT = `<span class="wm wm-sm"><b>Chalo</b></span>`;
+
+/* 180px app icon from 64-grid art: rounded square, art at 128px */
+function icon64(inner, o = {}) {
+  const tile = o.tile || 'var(--tile)', k = o.k || 2, t = (180 - 64 * k) / 2;
+  return `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" style="fill:${tile}"/>` +
+    `<g transform="translate(${t} ${t}) scale(${k})" style="--hole:${tile}">${inner}</g>` +
+    (o.over || '') + `<rect width="180" height="180" rx="40" fill="url(#sheen)"/></svg>`;
+}
+/* Favicon from 64-grid art, at 32 (and 16 for the tab) */
+function fav64(inner, o = {}, size = 32) {
+  const tile = o.tile || 'var(--tile)', k = o.k || .875, t = (64 - 64 * k) / 2;
+  return `<svg class="fv" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:${tile}"/>` +
+    `<g transform="translate(${t} ${t}) scale(${k})" style="--hole:${tile}">${inner}</g>${o.over || ''}</svg>`;
+}
+
+/* ---------- Dot-matrix: lit cells as circles (or square pixels), unlit as dim dots ---------- */
+function cellsD(cells, p, r, square) {
+  if (square) return cells.map(([i, j]) => `M${i * p} ${j * p}h${p}v${p}h${-p}z`).join('');
+  return cells.map(([i, j]) => {
+    const x = +((i + .5) * p - r).toFixed(2), y = +((j + .5) * p).toFixed(2);
+    return `M${x} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+  }).join('');
+}
+function matrix(rows, o) {
+  const p = o.p || 4, r = o.r || p * .38, W = o.W || rows[0].length, H = o.H || rows.length, ox = o.ox || 0, oy = o.oy || 0;
+  const lit = {}, off = [];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const ch = (rows[j - oy] || '')[i - ox];
+    if (ch && o.colors[ch]) (lit[ch] = lit[ch] || []).push([i, j]); else off.push([i, j]);
+  }
+  let s = o.off ? `<path d="${cellsD(off, p, r * .92, false)}" style="fill:${o.off}"/>` : '';
+  let g = '';
+  for (const k in lit) g += `<path d="${cellsD(lit[k], p, r, o.square)}" style="fill:${o.colors[k]}"/>`;
+  return s + `<g class="glow"${o.halo ? ' filter="url(#ledglow)"' : ''}>${g}</g>`;
+}
+
+/* =========================================================================
+   Geometry
+   ========================================================================= */
+// #1 Interchange: C's mark on true 45s. Ring sits exactly on the merge.
+const G1 = {
+  y: [[7.5, 18], [19.5, 18], [33.5, 32]],
+  b: [[7.5, 46], [19.5, 46], [33.5, 32]],
+  t: [[33.5, 32], [56, 32]],
+  bar: [[57.5, 22], [57.5, 42]]
+};
+function mInterchange(o = {}) {
+  const w = o.w || 7, ink = o.ink || 'var(--ink)';
+  return `<g class="glow">${L(G1.y, 'var(--y)', w, 'ln l1')}${L(G1.b, 'var(--b)', w, 'ln l2')}` +
+    `${L(G1.t, ink, w, 'ln l3')}${L(G1.bar, ink, o.bw || 5, 'ln tm')}${RING(33.5, 32, o.r || 7.5, o.rw || 4, ink)}</g>`;
+}
+
+// #2 Shared track: after the capsule the two days run side by side
+function mShared(o = {}) {
+  const w = o.w || 7;
+  return `<g class="glow">${L([[6, 12], [14, 12], [30.5, 28.5], [55, 28.5]], 'var(--y)', w, 'ln l1')}` +
+    `${L([[6, 52], [14, 52], [30.5, 35.5], [55, 35.5]], 'var(--b)', w, 'ln l2')}` +
+    `${L([[58.5, 19], [58.5, 45]], 'var(--ink)', o.bw || 5, 'ln tm')}` +
+    `<rect class="rg" x="24" y="21" width="13" height="22" rx="6.5" style="fill:var(--hole);stroke:var(--ink)" stroke-width="${o.rw || 3.6}"/></g>`;
+}
+
+// #3 Arrowhead: pure diagonals, the ring is the tip
+function mArrow(o = {}) {
+  const w = o.w || 7.5;
+  return `<g class="glow">${L([[14, 8], [38, 32]], 'var(--y)', w, 'ln l1')}${L([[14, 56], [38, 32]], 'var(--b)', w, 'ln l2')}` +
+    `${RING(42, 32, o.r || 9, o.rw || 4.6)}</g>`;
+}
+
+// #4 / #6 dot-matrix version of #1, one lit dot per pixel (16 x 11)
+const G16 = [
+  'yyyy............',
+  '....y...........',
+  '.....y.........k',
+  '.......rrr.....k',
+  '......r...r....k',
+  '......r...rkkkkk',
+  '......r...r....k',
+  '.......rrr.....k',
+  '.....b.........k',
+  '....b...........',
+  'bbbb............'
+];
+const RGB = { y: '#FFC93A', b: '#4E9BFF', r: '#F2F5F7', k: '#F2F5F7' };
+const AMBER = { y: '#FFB12B', b: '#FFB12B', r: '#FFC85C', k: '#FFB12B' };
+// 18 x 17 panel, mark centred: 1 col and 3 rows of margin
+const panel = (colors, off, p = 4) => matrix(G16, { p, colors, off, W: 18, H: 17, ox: 1, oy: 3, halo: true });
+const PANEL_VB = '-4 -4 80 76';
+const panelPlate = (fill = 'var(--plate)') => `<rect x="-4" y="-4" width="80" height="76" rx="9" style="fill:${fill}"/><rect x="-3.5" y="-3.5" width="79" height="75" rx="8.5" fill="none" stroke="#fff" stroke-opacity=".06"/>`;
+
+// #5 Phosphor: #1 as thin vector strokes on glass
+const PHOS = '--y:#FFE27A;--b:#7CC0FF;--ink:#E6FFF6;--hole:#0B1513';
+function mPhos(o = {}) {
+  return `<g filter="url(#phos)" style="${PHOS}">${L(G1.y, 'var(--y)', o.w || 2.4, 'ln l1')}${L(G1.b, 'var(--b)', o.w || 2.4, 'ln l2')}` +
+    `${L(G1.t, 'var(--ink)', o.w || 2.4, 'ln l3')}${L(G1.bar, 'var(--ink)', o.w || 2.4, 'ln tm')}${RING(33.5, 32, 7.5, o.rw || 2)}</g>`;
+}
+function glass64(inner, scan = true) {
+  return `<rect width="64" height="64" rx="10" fill="url(#glassG)"/>` +
+    `<g transform="translate(6.4 6.4) scale(.8)">${inner}</g>` +
+    (scan ? `<rect width="64" height="64" rx="10" fill="url(#scan64)"/>` : '') +
+    `<rect width="64" height="64" rx="10" fill="url(#vig)"/><rect x=".5" y=".5" width="63" height="63" rx="9.5" fill="none" stroke="#9FFFE0" stroke-opacity=".08"/>`;
+}
+
+// #7 Dot wordmark: Chalo from Big Shoulders 800, चलो from Khand 700, resampled to a 2-dot LED stroke
+const LAT = {
+  C: ['.####.', '######', '##..##', '##....', '##....', '##....', '##....', '##....', '##..##', '######', '.####.'],
+  h: ['##....', '##....', '##....', '##.##.', '######', '###.##', '##..##', '##..##', '##..##', '##..##', '##..##'],
+  a: ['......', '......', '......', '.####.', '######', '....##', '.#####', '######', '##..##', '######', '.#####'],
+  l: Array(11).fill('##'),
+  o: ['......', '......', '......', '.####.', '######', '##..##', '##..##', '##..##', '##..##', '######', '.####.']
+};
+const DEV = [
+  '.................###....',
+  '.................####...',
+  '...................##...',
+  '....................##..',
+  '########################',
+  '########################',
+  '......##.........##.##..',
+  '.####.##..#########.##..',
+  '.####.##.##########.##..',
+  '..##..##.##..##..##.##..',
+  '..##..##.##..##..##.##..',
+  '..##..##.##..##..##.##..',
+  '..######.##......##.##..',
+  '..######.#####...##.##..',
+  '......##..####...##.##..'
+];
+// The Hindi headline is two LED rows: Saturday's yellow over Sunday's blue
+const devColoured = DEV.map((r, j) => r.replace(/#/g, j === 4 ? 'y' : j === 5 ? 'b' : 'o'));
+const latRows = [...Array(4).fill('.'.repeat(30)),
+  ...LAT.C.map((_, j) => [LAT.C[j], LAT.h[j], LAT.a[j], LAT.l[j], LAT.o[j]].join('.').replace(/#/g, 'o'))];
+const WORD = latRows.map((r, j) => r + '...' + devColoured[j]);   // 57 x 15
+const DOTC = { o: 'var(--dot-on)', y: 'var(--y)', b: 'var(--b)' };
+const CHA_DOTS = devColoured.slice(4).map(r => r.slice(0, 8));    // च alone, 8 x 11
+
+// #8 Shirorekha: real Khand 700 outlines for चलो (HarfBuzz-shaped, 1000 upm, y-up).
+// Headline band is y 554..671 in font units, i.e. 230..347 once flipped: centre 288.5, 117 thick.
+const DEVA_PATH = 'M67 316Q67 343 73 365H13V491H271V371H218Q207 357 207 315V224Q207 176 261 176Q286 176 307 183V554H-40V671H528V554H447V0H307V61Q275 53 234 53Q148 53 107.5 93.5Q67 134 67 219ZM524 182V331Q524 409 569.0 451.5Q614 494 697.5 494.0Q781 494 809 439Q845 493 912 493L960 488V554H449V671H1182V554H1100V0H960V360Q945 365 925 365Q882 365 882 326V212H742V326Q742 345 734.0 355.0Q726 365 703.0 365.0Q680 365 672.0 355.0Q664 345 664 326V188Q664 159 678.5 144.0Q693 129 730.0 129.0Q767 129 794 132V4Q762 0 727 0Q621 0 572.5 44.5Q524 89 524 182ZM1406 671V554H1324V0H1184V554H1102V671H1182L1130 743Q1100 785 1054 785Q1038 785 1028 784V898Q1050 901 1087.0 901.0Q1124 901 1160.0 882.5Q1196 864 1230 813L1324 671Z';
+const CHA_PATH = 'M67 316Q67 343 73 365H13V491H271V371H218Q207 357 207 315V224Q207 176 261 176Q286 176 307 183V554H-40V671H528V554H447V0H307V61Q275 53 234 53Q148 53 107.5 93.5Q67 134 67 219Z';
+const HY = 288.5, HW = 117;
+function mShiro(word = true) {
+  const glyph = `<path class="gl" transform="matrix(1 0 0 -1 0 901)" d="${word ? DEVA_PATH : CHA_PATH}" style="fill:var(--ink)"/>`;
+  const sat = L([[-700, HY], [-150, HY]], 'var(--y)', HW, 'ln l1');                     // runs in along the headline
+  const sun = L([[-700, 618.5], [-480, 618.5], [-150, HY]], 'var(--b)', HW, 'ln l2');   // climbs at 45 to meet it
+  const term = word ? `<path class="ln l3" pathLength="1" d="M1380 ${HY}H1480" style="stroke:var(--ink)" stroke-width="${HW}" fill="none"/>` +
+    L([[1505, 150], [1505, 427]], 'var(--ink)', 64, 'ln tm') : '';
+  return `<g class="glowK">${sat}${sun}${glyph}${term}${RING(-150, HY, 110, 52)}</g>`;
+}
+const SHIRO_VB = '-790 -40 2360 980';
+const CHA_VB = (s) => `${-115 - s / 2} ${526.5 - s / 2} ${s} ${s}`;
+
+// #9 Merge commit: read top-down like a git graph
+function mGit(o = {}) {
+  const w = o.w || 6;
+  const commit = (x, c) => `<circle class="rg" cx="${x}" cy="45" r="${o.cr || 4.4}" style="fill:var(--hole);stroke:${c}" stroke-width="${o.cw || 3.2}"/>`;
+  return `<g class="glow">${L([[20, 59], [20, 34], [32, 22]], 'var(--b)', w, 'ln l2')}${L([[44, 59], [44, 34], [32, 22]], 'var(--y)', w, 'ln l1')}` +
+    `${L([[32, 22], [32, 9]], 'var(--ink)', w, 'ln l3')}${L([[23, 6], [41, 6]], 'var(--ink)', o.bw || 5, 'ln tm')}` +
+    `${commit(20, 'var(--b)')}${commit(44, 'var(--y)')}${RING(32, 22, o.r || 6.6, o.rw || 4)}</g>`;
+}
+
+// #10 Token: a round metro token with #1 struck on its face
+function mToken(o = {}) {
+  let reed = '';
+  if (o.reed !== false) for (let i = 0; i < 36; i++) {
+    const a = i / 36 * Math.PI * 2, x = 32 + Math.cos(a) * 27.4, y = 32 + Math.sin(a) * 27.4;
+    reed += `M${(x - .55).toFixed(2)} ${y.toFixed(2)}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0`;
+  }
+  return `<g class="glow"><circle cx="32" cy="32" r="30" style="fill:var(--tok);stroke:var(--tok-rim)" stroke-width="1.6"/>` +
+    (reed ? `<path d="${reed}" fill="#fff" fill-opacity=".16"/>` : '') +
+    `<circle cx="32" cy="32" r="25" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="1"/>` +
+    `<g transform="translate(32 32) scale(${o.k || .66}) translate(-32 -32)" style="--hole:var(--tok);--ink:#F1F3F5">${mInterchange({ w: o.w || 7.5, rw: 4.4 })}</g>` +
+    `<circle cx="32" cy="32" r="30" fill="url(#tokSheen)"/></g>`;
+}
+
+// #11 Doors: one leaf per day, B's amber door light on top
+function mDoors() {
+  const leaf = (x, c, cls) => `<g class="${cls}"><rect x="${x}" y="11" width="22" height="47" rx="4" style="fill:${c}"/>` +
+    `<rect x="${x + 5}" y="17" width="12" height="18" rx="3" style="fill:var(--hole)"/></g>`;
+  return `<g class="glow"><rect class="ind" x="24" y="3" width="16" height="4" rx="2" style="fill:var(--led)"/>` +
+    `${leaf(8, 'var(--y)', 'dl')}${leaf(34, 'var(--b)', 'dr')}` +
+    `${L([[5, 61], [59, 61]], 'var(--ink)', 2.6, 'ln l3')}</g>`;
+}
+
+// #12 C-line: a monogram C built from two lines meeting on its spine
+function mCline(o = {}) {
+  const w = o.w || 7;
+  return `<g class="glow">${L([[54, 12], [26, 12], [12, 26], [12, 32]], 'var(--y)', w, 'ln l1')}` +
+    `${L([[54, 52], [26, 52], [12, 38], [12, 32]], 'var(--b)', w, 'ln l2')}` +
+    `${L([[57.5, 5], [57.5, 19]], 'var(--ink)', o.bw || 4.6, 'ln tm')}${L([[57.5, 45], [57.5, 59]], 'var(--ink)', o.bw || 4.6, 'ln tm')}` +
+    `${RING(12, 32, o.r || 7, o.rw || 4)}</g>`;
+}
+
+const chev = `<span class="chev" aria-hidden="true">${'<svg viewBox="0 0 10 16"><path d="M2 2l6 6-6 6"/></svg>'.repeat(3)}</span>`;
+const amberMark = (cls = 'pm') => SV('0 0 64 44', matrix(G16, { p: 4, colors: AMBER, off: '#2A2112', halo: true }), cls);
+
+/* =========================================================================
+   Specimens
+   ========================================================================= */
+const SPECS = [
+  {
+    name: 'Interchange', fam: 'C, refined',
+    why: "C's mark with every angle a true 45 and the ring centred exactly on the merge point: two days come in, one line goes on to the terminus.",
+    pick: 1,
+    pickWhy: "The strongest all-rounder. It keeps what you liked about C, holds up at 16px, and is the master shape every panel, sign and token version here is built from.",
+    big: () => SV('0 0 64 64', mInterchange()),
+    lock: () => SV('0 0 64 64', mInterchange(), 'bm') + WM,
+    icon: () => icon64(mInterchange()),
+    fav: s => fav64(mInterchange({ w: 9, rw: 5, r: 8, bw: 6 }), {}, s)
+  },
+  {
+    name: 'Shared track', fam: 'C, refined',
+    why: 'After the interchange the two days run side by side into one buffer stop, the way shared corridors are drawn on real maps. The ring becomes a two-line capsule.',
+    big: () => SV('0 0 64 64', mShared()),
+    lock: () => SV('0 0 64 64', mShared(), 'bm') + WM,
+    icon: () => icon64(mShared()),
+    fav: s => fav64(mShared({ w: 8, rw: 4.4, bw: 6 }), {}, s)
+  },
+  {
+    name: 'Arrowhead', fam: 'C, refined',
+    why: 'No lead-ins and no trunk. The two diagonals meet at the ring and make an arrow, the shortest way to draw “let’s go”.',
+    big: () => SV('0 0 64 64', mArrow()),
+    lock: () => SV('0 0 64 64', mArrow(), 'bm') + WM,
+    icon: () => icon64(mArrow()),
+    fav: s => fav64(mArrow({ w: 10, rw: 6, r: 10 }), {}, s)
+  },
+  {
+    name: 'Signal matrix', fam: 'On a panel: LED dot-matrix',
+    why: 'The interchange redrawn one lit dot per pixel on a full-colour LED panel, the kind bolted above coach doors. Unlit dots stay visible, which is what makes it read as hardware.',
+    big: () => SV(PANEL_VB, panelPlate() + panel(RGB, '#1E2429')),
+    lock: () => SV(PANEL_VB, panelPlate() + panel(RGB, '#1E2429', 4), 'bm') + WM,
+    icon: () => `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" style="fill:var(--plate)"/>` +
+      `<svg x="18" y="22" width="144" height="136" viewBox="0 0 72 68">${panel(RGB, '#1E2429')}</svg>` +
+      `<rect x="1" y="1" width="178" height="178" rx="39" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/><rect width="180" height="180" rx="40" fill="url(#sheen)"/></svg>`,
+    fav: s => `<svg class="fv" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--plate)"/>` +
+      `<svg x="4" y="12.75" width="56" height="38.5" viewBox="0 0 64 44">${matrix(G16, { p: 4, colors: RGB, square: true })}</svg></svg>`
+  },
+  {
+    name: 'Phosphor', fam: 'On a panel: CRT glow',
+    why: 'Thin vector strokes on dark glass with bloom and scanlines, like a route traced on an old monitor. The glass travels with the mark, so it glows even on a day screen.',
+    big: () => SV('0 0 64 64', glass64(mPhos())),
+    lock: () => SV('0 0 64 64', glass64(mPhos({ w: 3.6, rw: 3 }), false), 'bm') + WM,
+    icon: () => `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" fill="url(#glassG)"/>` +
+      `<g transform="translate(26 26) scale(2)">${mPhos({ w: 2.8, rw: 2.4 })}</g>` +
+      `<rect width="180" height="180" rx="40" fill="url(#scan180)"/><rect width="180" height="180" rx="40" fill="url(#vig)"/>` +
+      `<rect x="2" y="2" width="176" height="176" rx="38" fill="none" stroke="#9FFFE0" stroke-opacity=".10" stroke-width="2"/></svg>`,
+    fav: s => `<svg class="fv" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="url(#glassG)"/>` +
+      `<g transform="translate(4 4) scale(.875)">${mPhos({ w: 6, rw: 4.5 })}</g></svg>`
+  },
+  {
+    name: 'Destination sign', fam: 'On a panel: amber sign',
+    why: "The merge in one colour on B's amber destination sign, chevrons and all. It proves the mark survives without its Saturday and Sunday colours.",
+    pick: 3,
+    pickWhy: "The answer to “try it on the CRT panel”. One colour, dot-matrix, living in the sign B already has, so the theme and the logo speak the same language.",
+    big: () => `<div class="plate-wrap"><span class="plate lg">${chev}${amberMark()}<span class="pt"><b>Chalo</b><span lang="hi">चलो</span></span></span></div>`,
+    lock: () => `<span class="plate sm">${chev}${amberMark()}<span class="pt"><b>Chalo</b><span lang="hi">चलो</span></span></span>`,
+    icon: () => `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" style="fill:var(--plate)"/>` +
+      `<svg x="18" y="22" width="144" height="136" viewBox="0 0 72 68">${panel(AMBER, '#2A2112')}</svg>` +
+      `<rect x="1" y="1" width="178" height="178" rx="39" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2"/></svg>`,
+    fav: s => `<svg class="fv" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--plate)"/>` +
+      `<svg x="4" y="12.75" width="56" height="38.5" viewBox="0 0 64 44">${matrix(G16, { p: 4, colors: AMBER, square: true })}</svg></svg>`
+  },
+  {
+    name: 'Dot wordmark', fam: 'LED wordmark',
+    why: 'Chalo and चलो rebuilt dot by dot from the Big Shoulders and Khand outlines, on one shared pitch. The Hindi headline is two LED rows: yellow over blue, the merge as type.',
+    big: () => SV('0 0 228 60', matrix(WORD, { p: 4, r: 1.55, colors: DOTC, off: 'var(--dot-off)' }), 'mk wide'),
+    lock: () => SV('0 0 228 60', matrix(WORD, { p: 4, r: 1.7, colors: DOTC, off: 'var(--dot-off)' }), 'bm', 'style="height:30px"'),
+    icon: () => `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" style="fill:var(--tile)"/>` +
+      `<svg x="22" y="47.5" width="136" height="85" viewBox="0 0 96 60">${matrix(devColoured, { p: 4, r: 1.6, colors: DOTC, off: 'var(--dot-off)' })}</svg>` +
+      `<rect width="180" height="180" rx="40" fill="url(#sheen)"/></svg>`,
+    fav: s => `<svg class="fv" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--tile)"/>` +
+      `<svg x="13" y="6" width="38" height="52" viewBox="0 0 32 44">${matrix(CHA_DOTS, { p: 4, r: 1.85, colors: DOTC })}</svg></svg>`
+  },
+  {
+    name: 'Shirorekha', fam: 'Devanagari-led',
+    why: 'The headline of चलो is already a track. Saturday runs in along it, Sunday climbs at 45 to meet it, and the word hangs from the merge. Drawn from the real Khand outlines.',
+    pick: 2,
+    pickWhy: 'The idea only Chalo could have. The Hindi does the work, and it reads as a wordmark in the ceiling bar exactly where B already sets चलो.',
+    big: () => SV(SHIRO_VB, mShiro(), 'mk wide'),
+    lock: () => SV(SHIRO_VB, mShiro(), 'bm') + WM_LAT,
+    icon: () => `<svg class="ai" viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" rx="40" style="fill:var(--tile)"/>` +
+      `<svg width="180" height="180" viewBox="${CHA_VB(1800)}" style="--hole:var(--tile)">${mShiro(false)}</svg>` +
+      `<rect width="180" height="180" rx="40" fill="url(#sheen)"/></svg>`,
+    fav: s => `<svg class="fv" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style="fill:var(--tile)"/>` +
+      `<svg width="64" height="64" viewBox="${CHA_VB(1480)}" style="--hole:var(--tile)">${mShiro(false)}</svg></svg>`
+  },
+  {
+    name: 'Merge commit', fam: 'Git reading',
+    why: 'Read top-down like a git log graph: two branches, one commit on each, merging into a single head that ends at the buffer. Stations are commits; the weekend is the merge.',
+    big: () => SV('0 0 64 64', mGit()),
+    lock: () => SV('0 0 64 64', mGit(), 'bm') + WM,
+    icon: () => icon64(mGit()),
+    fav: s => fav64(mGit({ w: 8, cr: 5, cw: 4, r: 7.5, rw: 5, bw: 6 }), {}, s)
+  },
+  {
+    name: 'Token', fam: 'Wildcard',
+    why: 'A round metro token with the interchange struck on its face and a milled rim. The thing you hold to get in, and an app icon that already feels like a coin.',
+    big: () => SV('0 0 64 64', mToken()),
+    lock: () => SV('0 0 64 64', mToken({ reed: false }), 'bm') + WM,
+    icon: () => icon64(mToken(), { k: 2.3 }),
+    fav: s => fav64(mToken({ reed: false, k: .74, w: 9 }), { k: .94 }, s)
+  },
+  {
+    name: 'Doors', fam: 'Wildcard',
+    why: "Platform screen doors with one leaf per day. When they close the weekend is one door; the amber light on top is B's door chime.",
+    big: () => SV('0 0 64 64', mDoors()),
+    lock: () => SV('0 0 64 64', mDoors(), 'bm') + WM,
+    icon: () => icon64(mDoors()),
+    fav: s => fav64(mDoors(), {}, s)
+  },
+  {
+    name: 'C-line', fam: 'Wildcard',
+    why: 'A C drawn as two lines that meet at an interchange on its spine and stop at buffers on the open side. A monogram that is also a route.',
+    big: () => SV('0 0 64 64', mCline()),
+    lock: () => SV('0 0 64 64', mCline(), 'bm') + WM,
+    icon: () => icon64(mCline()),
+    fav: s => fav64(mCline({ w: 8.5, rw: 5, r: 7.5, bw: 6 }), {}, s)
+  }
+];
+
+/* =========================================================================
+   Render
+   ========================================================================= */
+const CTX = [['day', 'Day'], ['night', 'Night'], ['crt', 'CRT']];
+function panelHTML(s, n, key, label) {
+  return `<div class="ctx ctx-${key}">
+    <span class="ctx-name">${label}</span>
+    <div class="big" role="button" tabindex="0" aria-label="${s.name} on ${label}: replay the draw-in">${s.big()}</div>
+    <div class="ceil"><span class="brand">${s.lock()}</span><span class="gv" aria-hidden="true"><i>Lines</i><i>Map</i><i>Platform</i></span></div>
+    <div class="icons">
+      <div>${s.icon()}<span class="cap">App icon, 180</span></div>
+      <div class="favs">
+        <div>${s.fav(32)}<span class="cap">Favicon, 32</span></div>
+        <div><span class="tab">${s.fav(16)}Chalo</span><span class="cap">In a tab, 16</span></div>
+      </div>
+    </div>
+  </div>`;
+}
+const specsEl = document.getElementById('specs');
+specsEl.innerHTML = SPECS.map((s, i) => {
+  const n = i + 1;
+  return `<section class="sp" id="s${n}" aria-labelledby="s${n}-h">
+    <header class="sp-h">
+      <span class="sp-n">#${n}</span>
+      <div>
+        <h2 id="s${n}-h">${s.name}${s.pick ? `<span class="pick">Top pick ${s.pick}</span>` : ''}</h2>
+        <p class="sp-fam">${s.fam}</p>
+        <p class="sp-why">${s.why}</p>
+      </div>
+    </header>
+    <div class="grid">${CTX.map(([k, l]) => panelHTML(s, n, k, l)).join('')}</div>
+  </section>`;
+}).join('');
+
+// Top three
+const picksEl = document.getElementById('picks');
+SPECS.map((s, i) => ({ s, n: i + 1 })).filter(o => o.s.pick).sort((a, b) => a.s.pick - b.s.pick).forEach(({ s, n }) => {
+  const a = document.createElement('a');
+  a.className = 'pk'; a.href = '#s' + n;
+  const mini = s.pick === 3 ? amberMark('mk') : s.big();
+  a.innerHTML = `<span class="pk-m">${mini}</span><h3>#${n} ${s.name}<small>Pick ${s.pick}</small></h3><p>${s.pickWhy}</p>`;
+  picksEl.appendChild(a);
+});
+
+// Sheet header brand + hero stage use #1
+document.getElementById('sheet-brand').innerHTML = SPECS[0].lock();
+const stage = document.getElementById('stage');
+stage.insertAdjacentHTML('afterbegin', SV('0 0 64 64', mInterchange()));
+
+// Page favicon: #1 with night colours resolved to literal hex
+const resolved = SPECS[0].fav(32)
+  .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+  .replace(/var\(--tile\)/g, '#262C33').replace(/var\(--hole\)/g, '#262C33')
+  .replace(/var\(--y\)/g, '#F7C52A').replace(/var\(--b\)/g, '#4C8DFF').replace(/var\(--ink\)/g, '#ECEFF1');
+document.getElementById('page-icon').href = 'data:image/svg+xml,' + encodeURIComponent(resolved);
+
+/* =========================================================================
+   Context toggle
+   ========================================================================= */
+const btns = document.querySelectorAll('.views button');
+function setView(v) {
+  document.body.dataset.view = v;
+  btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  try { localStorage.setItem('chalo-logos-view', v); } catch (e) {}
+}
+btns.forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+try { const v = localStorage.getItem('chalo-logos-view'); if (['day', 'night', 'crt', 'all'].includes(v)) setView(v); } catch (e) {}
+
+/* =========================================================================
+   Replay: restart the CSS animation by toggling .play
+   ========================================================================= */
+function play(el) {
+  el.classList.remove('play');
+  void el.getBoundingClientRect();
+  el.classList.add('play');
+}
+function bindReplay(el) {
+  el.addEventListener('click', () => play(el));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(el); } });
+}
+document.querySelectorAll('.big').forEach(bindReplay);
+bindReplay(stage);
+document.getElementById('replay-all').addEventListener('click', () => {
+  play(stage);
+  document.querySelectorAll('.ctx:not([hidden]) .big').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) play(el);
+  });
+});
+// One orchestrated moment on load: the hero merge draws in once fonts are ready
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => play(stage));
+})();
+</script>
+</body>
+</html>
