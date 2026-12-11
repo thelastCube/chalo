@@ -84,7 +84,7 @@ function Puncher() {
 }
 
 /** The add/edit dialog, printed like a metro QR ticket: a paper slip with a tear-off foot. */
-export function ThingForm({ draft: initial, boardTo, branch }) {
+export function ThingForm({ draft: initial, boardTo, onto }) {
   const [d, setD] = useState({ kind: 'event', ...initial });
   const set = (patch) => setD((x) => ({ ...x, ...patch }));
   const k = KINDS[d.kind] || KINDS.other;
@@ -142,7 +142,7 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
     if (ride.length) {
       for (const x of ride) {
         if (!weekendDays(weekendOf(x), extraDays.value).includes(x)) addDay(x);
-        board(id, x, { branch: x === boardTo && branch });
+        board(id, x, x === boardTo ? { onto } : {});
       }
       say(`All aboard for ${ride.map(fmtDay).join(' and ')}`);
     } else if (isNew) say('On the wishlist. Put it on a day when you’re ready.');
@@ -150,7 +150,7 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
   };
 
   const pickOnMap = () => {
-    picking.value = { for: 'thing', draft: d, boardTo, branch, back: view.peek() };
+    picking.value = { for: 'thing', draft: d, boardTo, onto, back: view.peek() };
     sheet.value = null;
     view.value = 'map';
   };
@@ -165,7 +165,7 @@ export function ThingForm({ draft: initial, boardTo, branch }) {
       : `Open from ${d.start}${d.end ? ` till ${d.end}` : ''}. You stay ${fmtStay(stay)} once you’re there.`;
   const look = first ? lineStyle(first) : { '--c': 'var(--ink)', '--on': 'var(--bg)' };
   const home = settings.value.home;
-  const type = isNew ? (ride.length > 1 ? `Return journey · ${ride.length} days` : ride.length ? `Single journey${branch && first === boardTo ? ' · Plan B' : ''}` : 'Wishlist pass') : 'Amended ticket';
+  const type = isNew ? (ride.length > 1 ? `Return journey · ${ride.length} days` : ride.length ? `Single journey${onto && first === boardTo ? ' · side by side' : ''}` : 'Wishlist pass') : 'Amended ticket';
   return (
     <form class="ticket-form slip" onSubmit={save} style={look}>
       <div class="tf-main">

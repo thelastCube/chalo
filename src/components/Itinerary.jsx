@@ -94,7 +94,7 @@ export function Ticket({ t, gone }) {
         {on.length > 0 && (
           <span class="bands" aria-hidden="true">
             {on.map((x) => (
-              <i key={x.date} style={lineStyle(x.date)} class={x.branch ? 'b' : ''} />
+              <i key={x.date} style={lineStyle(x.date)} class={x.path ? 'b' : ''} />
             ))}
           </span>
         )}
@@ -112,7 +112,7 @@ export function Ticket({ t, gone }) {
             {on.map((x) => (
               <span key={x.date} class="pill" style={lineStyle(x.date)}>
                 {fmtDay(x.date)}
-                {x.branch ? ' · B' : ''}
+                {x.path ? ` · ${x.path}` : ''}
               </span>
             ))}
           </span>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { kindOf } from '../lib/kinds.js';
 import { lineOf, lineStyle } from '../state.js';
@@ -150,51 +150,6 @@ export function Flap({ text, lang = 'en', class: cls = '' }) {
             </span>
           ))}
     </span>
-  );
-}
-
-/**
- * The points lever. Pull it and the arm swings over with a snap, the base
- * gives a little jolt, and then `onThrow` runs (the plans swap).
- */
-export function Lever({ on, onThrow, label, sub, mini = false }) {
-  const [busy, setBusy] = useState(false);
-  const t = useRef();
-  useEffect(() => () => clearTimeout(t.current), []);
-  const pull = () => {
-    if (busy) return;
-    if (reduced()) return onThrow();
-    setBusy(true);
-    t.current = setTimeout(() => {
-      onThrow();
-      setBusy(false);
-    }, 420);
-  };
-  const thrown = busy ? !on : on;
-  return (
-    <button
-      class={`lever ${mini ? 'mini' : ''} ${thrown ? 'thrown' : ''} ${busy ? 'moving' : ''}`}
-      onClick={pull}
-      aria-pressed={on}
-      aria-label={`${label}: switch plans`}
-      title={mini ? `${label}${sub ? ` (${sub})` : ''}. Switch plans` : undefined}
-    >
-      <svg viewBox="0 0 44 40" aria-hidden="true">
-        <path class="lv-quad" d="M6 30a16 16 0 0 1 32 0" />
-        <path class="lv-notch" d="M8.5 21.5l2.2 1.6M35.5 21.5l-2.2 1.6" />
-        <g class="lv-arm">
-          <path d="M22 31V9" />
-          <circle cx="22" cy="8" r="4.2" />
-        </g>
-        <rect class="lv-base" x="10" y="29" width="24" height="7" rx="2" />
-      </svg>
-      {!mini && (
-        <span class="lv-t">
-          <b>{label}</b>
-          {sub && <small>{sub}</small>}
-        </span>
-      )}
-    </button>
   );
 }
 

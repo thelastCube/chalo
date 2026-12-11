@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDemo } from './demo.js';
-import { planDay, FROM_HOME } from './timeline.js';
+import { planDay, steps, tidyStops } from './timeline.js';
 import { weekendOf } from './dates.js';
 
 describe('demo data', () => {
@@ -10,18 +10,17 @@ describe('demo data', () => {
       const dates = Object.keys(d.days).sort();
       expect(dates[0] >= today).toBe(true);
       expect(new Set(dates.map(weekendOf)).size).toBe(3);
-      for (const day of Object.values(d.days)) for (const s of [...day.stops, ...(day.branch?.stops || [])]) expect(d.things[s.thing]?.demo).toBe(true);
+      for (const day of Object.values(d.days)) for (const s of day.stops) expect(d.things[s.thing]?.demo).toBe(true);
     }
   });
-  it('shows every kind of Plan B', () => {
-    const bs = Object.values(buildDemo('2026-12-10').days)
-      .map((d) => d.branch)
-      .filter(Boolean);
-    expect(bs.some((b) => b.stops.length === 0)).toBe(true); // a shortcut
-    expect(bs.some((b) => !b.rejoin)).toBe(true); // never comes back
-    expect(bs.some((b) => b.flipped)).toBe(true); // already switched
-    expect(bs.some((b) => b.stops.length > 1)).toBe(true); // the long way round
-    expect(bs.some((b) => b.from === FROM_HOME)).toBe(true); // two ways out of the door
+  it('shows every shape of split', () => {
+    const days = Object.values(buildDemo('2026-12-10').days);
+    for (const d of days) expect(tidyStops(d.stops)).toEqual(d.stops); // already tidy
+    const splits = days.flatMap((d) => steps(d.stops).map((st, i, all) => ({ st, i, all }))).filter((x) => x.st.paths);
+    expect(splits.some((x) => x.i === 0)).toBe(true); // apart from the front door
+    expect(splits.some((x) => x.i === x.all.length - 1)).toBe(true); // each their own way home
+    expect(splits.some((x) => x.st.paths.length > 2)).toBe(true); // three ways round
+    expect(splits.some((x) => x.st.paths.some((p) => p.length > 1))).toBe(true); // a path of two stops
   });
   it('plans without warnings, so it shows the app at its best', () => {
     const d = buildDemo('2026-12-10');

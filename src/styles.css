@@ -1090,24 +1090,10 @@ main {
   width: 3px;
   background: repeating-linear-gradient(180deg, var(--ink-3) 0 6px, transparent 6px 11px);
 }
-.tk-free,
-.tk-hold {
+.tk-free {
   left: calc(var(--lx) - 1px);
   width: 2px;
   background: repeating-linear-gradient(180deg, var(--c) 0 4px, transparent 4px 9px);
-}
-/* Plan B: the track the points aren't set for */
-.idle .tk,
-.tk.idle {
-  opacity: 0.28;
-}
-.idle .card {
-  opacity: 0.6;
-  border-style: dashed;
-}
-.idle .lg,
-.idle .fr {
-  opacity: 0.55;
 }
 .empty-rail {
   left: calc(var(--lx) - 1px);
@@ -1257,15 +1243,6 @@ main {
 .tk-tail {
   left: calc(var(--lx) - 3px);
 }
-.j.idle {
-  opacity: 0.28;
-}
-.j-end.idle {
-  opacity: 0.28;
-}
-.j {
-  transition: opacity 0.3s;
-}
 .fr {
   font: 400 11.5px/1 var(--f-mono);
   color: var(--ink-3);
@@ -1292,9 +1269,6 @@ main {
 .card.sel {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 0.5px var(--ink);
-}
-.narrow .card {
-  right: calc(100% - var(--bx) + 26px);
 }
 .ct {
   display: flex;
@@ -1365,14 +1339,133 @@ main {
   stroke-width: 6;
   stroke-linecap: round;
 }
-.j-end {
-  fill: var(--c);
-  stroke: var(--bg);
-  stroke-width: 3;
+/* a split: each path's letter where it leaves the line, a + at its foot, and in the gutter, the way back to one line */
+.path-tag {
+  left: calc(var(--lx) - 10px);
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 3px var(--c);
+  font: 600 10.5px/1 var(--f-mono);
+  color: var(--ink);
+  z-index: 1;
 }
-.lever-at {
-  left: calc(var(--lx) - 22px);
-  z-index: 3;
+.path-add {
+  left: calc(var(--lx) + 22px);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px dashed var(--edge);
+  color: var(--ink-3);
+}
+.path-add:hover {
+  border-color: var(--c);
+  color: var(--ink);
+}
+.path-add .i {
+  width: 14px;
+  height: 14px;
+}
+.split-x {
+  right: calc(100% - var(--tx) + 16px);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  font: 400 10.5px/1 var(--f-mono);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.split-x .i {
+  width: 11px;
+  height: 11px;
+}
+.split-x:hover {
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.no.path {
+  flex: none;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on);
+  font-weight: 600;
+}
+/* in a split's narrow lanes the travel chip keeps to its minutes */
+.narrow .lg-t small {
+  display: none;
+}
+
+/* dragging a stop: a lifted copy follows you and says where it'll go */
+.card,
+.st {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drag-ghost {
+  z-index: 1000;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0.94;
+  box-shadow: var(--shadow);
+  transform: rotate(-1.5deg);
+}
+.drag-ghost::after {
+  content: attr(data-where);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 500 11.5px/1 var(--f-mono);
+  white-space: nowrap;
+  transform: none;
+}
+.drag-src {
+  opacity: 0.35;
+}
+.dragging-stop,
+.dragging-stop * {
+  cursor: grabbing !important;
+}
+/* where it'll land: a bar above or below a card, or down its far side to run beside it */
+.card.drop-before {
+  box-shadow: 0 -4px 0 var(--ink);
+}
+.card.drop-after {
+  box-shadow: 0 4px 0 var(--ink);
+}
+.card.drop-beside {
+  border-style: dashed;
+  box-shadow: 5px 0 0 var(--ink);
+}
+.st.drop-before .st-bar {
+  box-shadow: -5px 0 0 var(--ink);
+}
+.st.drop-after .st-bar {
+  box-shadow: 5px 0 0 var(--ink);
+}
+.st.drop-beside .st-bar {
+  box-shadow: 0 5px 0 var(--ink);
 }
 .add-stop {
   left: calc(var(--lx, var(--tx)) + 14px);
@@ -1908,62 +2001,6 @@ main {
   }
 }
 
-/* the points lever */
-.lever {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 8px;
-  background: var(--hdr);
-  box-shadow: 0 0 0 1px var(--edge), var(--shadow);
-  text-align: left;
-}
-.lever svg {
-  width: 44px;
-  height: 40px;
-  flex: none;
-  overflow: visible;
-}
-.lv-quad {
-  fill: none;
-  stroke: var(--edge);
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-.lv-notch {
-  stroke: var(--ink-3);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-}
-.lv-base {
-  fill: var(--ink);
-}
-.lv-arm {
-  transform-box: view-box;
-  transform-origin: 22px 31px;
-  transform: rotate(-38deg);
-  transition: transform 0.38s var(--snap);
-}
-.lv-arm path {
-  stroke: var(--ink);
-  stroke-width: 3.4;
-  stroke-linecap: round;
-}
-.lv-arm circle {
-  fill: var(--c, var(--warn));
-  stroke: var(--ink);
-  stroke-width: 1.4;
-}
-.lever.thrown .lv-arm {
-  transform: rotate(38deg);
-}
-.lever.moving svg {
-  animation: jolt 0.42s var(--ease) both;
-}
-.lever.moving {
-  animation: clunk 0.42s steps(1) both;
-}
 @keyframes jolt {
   0%,
   70% {
@@ -1981,24 +2018,6 @@ main {
     box-shadow: 0 0 0 1px var(--ink), var(--shadow);
   }
 }
-.lv-t {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  line-height: 1;
-  min-width: 0;
-}
-.lv-t b {
-  font: 700 13px/1 var(--f-cond);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.lv-t small {
-  font: 400 11px/1.1 var(--f-mono);
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
 /* ---------- rows: time running across, like the coach's route strip ---------- */
 .strip {
   --sp: 24px; /* the lanes' inset; LinesView measures the width inside it */
@@ -2032,7 +2051,7 @@ main {
   position: relative;
   height: 52px;
 }
-/* the line over the siding, so a siding that comes back late tucks under its station */
+/* the line over the paths' lanes, so a path that comes back late tucks under its station */
 .lane.main {
   z-index: 1;
 }
@@ -2054,9 +2073,6 @@ main {
 .lane.b > .end-dot {
   margin-top: 46px;
 }
-.end-dot.idle {
-  opacity: 0.3;
-}
 /* stacked days read like the strip map over a metro door: one thick line,
    stations as white capsules ringed in the line's colour */
 .sg {
@@ -2070,20 +2086,6 @@ main {
 .sg.m-walk,
 .sg.m-same {
   background: radial-gradient(circle, var(--c) 3.4px, transparent 3.8px) 3px 50% / 12px 8px repeat-x;
-}
-.sg.idle {
-  opacity: 0.3;
-}
-/* a stop on the plan not taken: a solid pale pill, so the track doesn't show through it */
-.st.idle .st-bar {
-  background: color-mix(in srgb, var(--c) 28%, var(--surface));
-}
-.st.idle .st-lbl,
-.st.idle .st-tm {
-  color: var(--ink-3);
-}
-.st.idle .st-dot {
-  opacity: 0.3;
 }
 .sg.m-set {
   top: 24px;
@@ -2210,47 +2212,6 @@ main {
 }
 .lane.b .st-tm {
   display: none;
-}
-/* the points switch: a small round knob right where the siding leaves the line */
-.points-at {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-}
-.row-pts {
-  top: calc(var(--top) + 26px); /* the line's centre: the strip's top padding plus half a lane */
-}
-.lever.mini {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 2px var(--c),
-    0 0 0 5px var(--bg),
-    var(--shadow);
-}
-.row-pts .lever.mini {
-  box-shadow:
-    0 0 0 2px var(--c),
-    0 0 0 5px var(--surface),
-    var(--shadow);
-}
-.lever.mini svg {
-  width: 22px;
-  height: 20px;
-}
-.lever.mini:hover {
-  background: color-mix(in srgb, var(--c) 18%, var(--hdr));
-}
-.lever.mini:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 5px;
-}
-.lever.mini.moving {
-  animation: none;
 }
 
 /* =========================================================================
@@ -2385,8 +2346,7 @@ main {
 }
 .sec input[type='time'],
 .sec input[type='number'],
-.sec select,
-.branch-ctl input {
+.sec select {
   height: 38px;
   padding: 0 10px;
   border-radius: 7px;
@@ -2451,22 +2411,39 @@ main {
   font: 400 11.5px/1 var(--f-mono);
   color: var(--ink-2);
 }
-.branch-ctl {
-  display: grid;
-  gap: 10px;
-}
-.branch-ctl label {
-  display: grid;
-  gap: 4px;
-}
-.branch-ctl .hint {
-  margin: 0;
-}
 .row-btns {
   display: flex;
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
+}
+.side-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+.side-keys .key {
+  max-width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+}
+.side-keys .key > :last-child,
+.side-keys .key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.path-chip {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on);
+  font: 600 10.5px/1 var(--f-mono);
 }
 .day-keys {
   display: flex;
@@ -2646,39 +2623,6 @@ main {
 .dt-meta {
   font: 400 11.5px/1.2 var(--f-mono);
   color: var(--ink-2);
-}
-/* under a day with a Plan B: a siding off its ticket, to ride that instead */
-.dt-wrap {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-}
-.dt-b {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px dashed var(--c);
-  font: 600 13px/1 var(--f-cond);
-  color: var(--ink-2);
-  text-align: left;
-}
-.dt-b .i {
-  flex: none;
-  width: 14px;
-  height: 14px;
-  color: var(--c);
-}
-.dt-b:hover {
-  color: var(--ink);
-  border-style: solid;
-}
-.dt-b.on {
-  border-style: solid;
-  background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: var(--ink);
 }
 
 /* the weekend line: weekends as stations */
@@ -3935,9 +3879,6 @@ details.group > summary::-webkit-details-marker {
 .ov-case.m-metro {
   stroke-width: 17;
 }
-.ov-case.alt {
-  stroke-width: 10;
-}
 .ov-leg .trk {
   fill: none;
   stroke: var(--c);
@@ -3966,18 +3907,6 @@ details.group > summary::-webkit-details-marker {
   stroke-width: 6.5;
   stroke-dasharray: 0 10;
 }
-.ov-leg.alt .trk {
-  stroke-width: 4.5;
-  stroke-dasharray: 7 6;
-  stroke-linecap: butt;
-}
-/* walking on Plan B is still dots, only smaller */
-.ov-leg.alt.m-walk .trk,
-.ov-leg.alt.m-same .trk {
-  stroke-width: 5;
-  stroke-dasharray: 0 10;
-  stroke-linecap: round;
-}
 .ov-stn,
 .ov-wish {
   cursor: pointer;
@@ -3998,15 +3927,6 @@ details.group > summary::-webkit-details-marker {
   font: 700 12px var(--f-cond);
   text-anchor: middle;
   dominant-baseline: central;
-}
-.ov-stn.alt .dot {
-  fill: var(--bg);
-  stroke: var(--c);
-  stroke-width: 3;
-  stroke-dasharray: 4 3;
-}
-.ov-stn.alt .n {
-  fill: var(--ink);
 }
 .ov-stn.inter .dot {
   fill: var(--bg);
@@ -4036,7 +3956,7 @@ details.group > summary::-webkit-details-marker {
   stroke-width: 2.2;
   stroke-linecap: round;
 }
-:root[data-theme='night'] .ov-stn:not(.alt):not(.inter) .dot {
+:root[data-theme='night'] .ov-stn:not(.inter) .dot {
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 65%, transparent));
 }
 :root[data-theme='crt'] .ov-stn:not(.inter) .dot {
@@ -4107,9 +4027,6 @@ details.group > summary::-webkit-details-marker {
   fill: var(--surface);
   stroke: var(--c);
   stroke-width: 1.6;
-}
-.ov-tag.alt rect {
-  stroke-dasharray: 3 2;
 }
 .ov-tag .i {
   width: 15px;
@@ -4284,7 +4201,6 @@ details.group > summary::-webkit-details-marker {
 :root[data-theme='crt'] .plate,
 :root[data-theme='crt'] .wk,
 :root[data-theme='crt'] .sheet,
-:root[data-theme='crt'] .lever,
 :root[data-theme='crt'] .pick,
 :root[data-theme='crt'] .day-ticket {
   border-radius: 2px;

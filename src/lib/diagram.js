@@ -6,60 +6,65 @@ import { hasLoc } from './geo.js';
 export const HOME_KEY = 'home';
 
 /**
- * Nodes: home, each located stop of each shown day (and its Plan B), and,
- * if asked, wishlist things with a place. Legs join consecutive located stops.
+ * Nodes: home, each located stop of each shown day, and, if asked, wishlist
+ * things with a place. Legs join each stop to the located stop (or home)
+ * before it; where paths meet, the meeting stop has a leg in from each.
+ * shapes: date -> the day's steps as node keys, a key or { paths: [[key…]…] }.
  */
 export function buildModel({ dates, plans, home, wishlist = [] }) {
   const nodes = [];
   const legs = [];
   const unpinned = [];
+  const shapes = new Map();
   const hasHome = hasLoc(home);
   if (hasHome) nodes.push({ key: HOME_KEY, kind: 'home', geo: home });
   dates.forEach((date, di) => {
     const p = plans[date];
     if (!p) return;
-    const run = (rows, lane, startKey, endKey, endRow) => {
-      let prev = startKey;
-      let leg = null;
-      const keys = [];
+    // ends: where the day is at, each with the leg it's about to take
+    const walk = (rows, lane, starts, shape) => {
+      let ends = starts;
       for (const r of rows) {
-        if (r.type === 'leg') leg = r;
+        if (r.type === 'leg') ends = ends.map((e) => ({ ...e, leg: r }));
+        if (r.type === 'split') {
+          const paths = r.paths.map((q) => {
+            const keys = [];
+            return { ends: walk(q.rows, q.k ? `p${q.k}` : 'm', ends, keys), keys };
+          });
+          shape.push({ paths: paths.map((x) => x.keys) });
+          ends = paths.flatMap((x) => x.ends);
+        }
         if (r.type !== 'stop') continue;
         if (!hasLoc(r.thing)) {
-          if (lane === 'm') unpinned.push(r.thing);
+          unpinned.push(r.thing);
           continue;
         }
-        const key = `${date}|${lane}|${r.stop.id}`;
+        const key = `${date}|${r.stop.id}`;
         nodes.push({ key, kind: 'stop', date, di, lane, row: r, thing: r.thing, geo: r.thing });
-        keys.push(key);
-        if (prev) legs.push({ a: prev, b: key, date, lane, mode: leg?.mode || 'unknown', mins: leg?.mins ?? null, row: leg });
-        prev = key;
-        leg = null;
+        shape.push(key);
+        for (const e of ends) if (e.key) legs.push({ a: e.key, b: key, date, lane, mode: e.leg?.mode || 'unknown', mins: e.leg?.mins ?? null, row: e.leg });
+        ends = [{ key, leg: null }];
       }
-      if (endKey && prev) {
-        const r = endRow || leg;
-        legs.push({ a: prev, b: endKey, date, lane, mode: r?.mode || 'unknown', mins: r?.mins ?? null, row: r, back: Boolean(endRow?.toHome) });
-      }
-      return keys;
+      return ends;
     };
+    const shape = [];
+    const ends = walk(p.rows, 'm', [{ key: hasHome ? HOME_KEY : null, leg: null }], shape);
     // the way home is on the map only: in the diagram it would cross back over the whole line
-    const main = run(p.rows, 'm', hasHome ? HOME_KEY : null, hasHome && p.back ? HOME_KEY : null, p.back);
-    const b = p.branch;
-    if (b) {
-      const forkKey = b.forkStop ? `${date}|m|${b.forkStop.stop.id}` : HOME_KEY;
-      const rejoinKey = b.mainRejoin && hasLoc(b.mainRejoin.thing) ? `${date}|m|${b.mainRejoin.stop.id}` : null;
-      const hasFork = b.forkStop ? main.includes(forkKey) : hasHome;
-      run(b.rows, 'b', hasFork ? forkKey : null, rejoinKey);
-    }
+    for (const e of ends) if (hasHome && e.key && e.key !== HOME_KEY && e.leg?.toHome) legs.push({ a: e.key, b: HOME_KEY, date, lane: 'm', mode: e.leg.mode, mins: e.leg.mins, row: e.leg, back: true });
+    shapes.set(date, shape);
   });
   for (const t of wishlist) if (hasLoc(t)) nodes.push({ key: `wish|${t.id}`, kind: 'wish', thing: t, geo: t });
-  return { nodes, legs, unpinned, dates };
+  return { nodes, legs, unpinned, dates, shapes };
 }
 
 const STEP_X = 170;
 const STEP_Y = 120;
 
-/** Diagram one: home on the left, each day a horizontal branch, Plan B a lane beside it. */
+/**
+ * Diagram one: home on the left, each day a horizontal branch. A split's
+ * paths run side by side, path A on the day's row and the others in rows
+ * beside it, as wide as the longest path; the stop they meet at comes after.
+ */
 export function layoutBranches(model) {
   const pos = new Map();
   const side = new Map();
@@ -67,52 +72,34 @@ export function layoutBranches(model) {
   const laneY = (di) => (n === 1 ? 0 : (di - (n - 1) / 2) * STEP_Y * 1.5);
   pos.set(HOME_KEY, [0, 0]);
   side.set(HOME_KEY, 'below');
-  const byDate = new Map();
-  for (const nd of model.nodes) if (nd.kind === 'stop') (byDate.get(nd.date) || byDate.set(nd.date, []).get(nd.date)).push(nd);
   let maxY = 0;
   let maxX = 0;
-  for (const [, list] of byDate) {
-    const main = list.filter((x) => x.lane === 'm');
-    const alt = list.filter((x) => x.lane === 'b');
-    const di = list[0].di;
+  model.dates.forEach((date, di) => {
+    const shape = model.shapes?.get(date) || [];
     const y = laneY(di);
     const dir = n === 1 ? 1 : di < (n - 1) / 2 ? -1 : 1;
-    const by = y + dir * STEP_Y * 0.62;
-    const lbl = dir < 0 && n > 1 ? 'above' : 'below';
-    // columns: Plan B pushes the rejoin and what follows to the right, so it has room
-    const forkKey = model.legs.find((l) => l.date === list[0].date && l.lane === 'b' && (l.a.includes('|m|') || l.a === HOME_KEY))?.a;
-    const rejoinKey = model.legs.find((l) => l.date === list[0].date && l.lane === 'b' && l.b.includes('|m|'))?.b;
-    // a Plan B that only skips stops runs straight along the line, and the
-    // stops it skips drop down onto the siding instead
-    const skip = !alt.length && forkKey && rejoinKey;
+    const out = dir < 0 && n > 1 ? 'above' : 'below';
     let col = 0;
-    // a Plan B from home parts before the first column
-    let fcol = forkKey === HOME_KEY ? -1 : null;
-    let between = forkKey === HOME_KEY;
-    for (const nd of main) {
-      if (nd.key === rejoinKey) between = false;
-      if (nd.key === rejoinKey && fcol != null) col = Math.max(col, fcol + alt.length + 1);
-      const down = skip && between;
-      pos.set(nd.key, [STEP_X * (col + 1), down ? by : y]);
-      side.set(nd.key, down ? (dir < 0 && n > 1 ? 'above' : 'below') : lbl);
-      if (nd.key === forkKey) {
-        fcol = col;
-        between = true;
+    for (const st of shape) {
+      if (typeof st === 'string') {
+        pos.set(st, [STEP_X * (col + 1), y]);
+        side.set(st, out);
+        col++;
+        continue;
       }
-      col++;
+      const k1 = Math.max(1, st.paths.length - 1);
+      st.paths.forEach((keys, k) =>
+        keys.forEach((key, j) => {
+          pos.set(key, [STEP_X * (col + 1 + j), y + (dir * STEP_Y * 0.62 * k) / Math.max(1, k1 * 0.75)]);
+          side.set(key, out);
+        }),
+      );
+      col += Math.max(1, ...st.paths.map((keys) => keys.length));
     }
-    if (alt.length) {
-      const f = fcol ?? -1;
-      alt.forEach((nd, k) => {
-        pos.set(nd.key, [STEP_X * (f + 2 + k), by]);
-        side.set(nd.key, dir < 0 && n > 1 ? 'above' : 'below');
-      });
-    }
-    for (const nd of list) {
-      const [x, yy] = pos.get(nd.key);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, yy);
-    }
+  });
+  for (const [, [x, y]] of pos) {
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
   }
   const wish = model.nodes.filter((x) => x.kind === 'wish');
   const per = Math.max(3, Math.round(maxX / STEP_X));

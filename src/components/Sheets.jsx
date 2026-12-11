@@ -3,11 +3,11 @@ import { sync, signIn, signOut, syncNow } from '../sync.js';
 import { SYNC_EMAIL } from '../lib/syncConfig.js';
 import {
   sheet, toast, things, days, plans, platform, placement, boardableDays, settings, setSettings, today, view, picking, pickedWeekend, weekends, weekend, extraDays, mapDay,
-  routes, metroVersion, board, unboard, removeStop, moveStop, patchStop, setVisited, exportJson, importJson, say, fitsDay, hasDemo, loadDemo, clearDemo,
-  makeBranch, dropBranch, setRejoin, renameBranch, crossOver, lineOf, lineStyle, DEFAULT_HOME, FROM_HOME,
+  routes, metroVersion, board, unboard, removeStop, moveStop, canMove, patchStop, setVisited, exportJson, importJson, say, fitsDay, hasDemo, loadDemo, clearDemo,
+  placeStop, toPath, toLine, unsplit, lineOf, lineStyle, DEFAULT_HOME,
 } from '../state.js';
 import { fmtDay, fmtTime, fmtDur, weekendOf, weekendDays, weekendLabel, fmtRange, parse } from '../lib/dates.js';
-import { whenText, stayMins } from '../lib/timeline.js';
+import { whenText, stayMins, pathName, steps } from '../lib/timeline.js';
 import { gmapsPlace, gmapsRoute, hasLoc } from '../lib/geo.js';
 import { kindOf } from '../lib/kinds.js';
 import { legOptions, metroText } from '../lib/legs.js';
@@ -27,9 +27,9 @@ export function Sheet() {
   if (!s || s.type === 'stop') return null;
   const close = () => (sheet.value = null);
   let body = null;
-  if (s.type === 'thing') body = <ThingForm key={s.draft.id || 'new'} draft={s.draft} boardTo={s.boardTo} branch={s.branch} />;
+  if (s.type === 'thing') body = <ThingForm key={s.draft.id || 'new'} draft={s.draft} boardTo={s.boardTo} onto={s.onto} />;
   if (s.type === 'board') body = <BoardSheet thingId={s.thingId} />;
-  if (s.type === 'add') body = <AddStopSheet date={s.date} branch={s.branch} />;
+  if (s.type === 'add') body = <AddStopSheet date={s.date} onto={s.onto} />;
   if (s.type === 'menu') body = <MenuSheet />;
   if (s.type === 'weekends') body = <WeekendLine onPick={() => (sheet.value = null)} />;
   return (
@@ -46,17 +46,16 @@ export function Sheet() {
   );
 }
 
-/** Find a stop in a day's plan: on the line, or on its Plan B. */
+/** Find a stop in a day's plan, with the rows of the track it's on: the line, or its path. */
 function findStop(date, stopId) {
   const p = plans.value[date];
-  if (!p) return null;
-  let i = p.stops.findIndex((r) => r.stop.id === stopId);
-  if (i >= 0) return { p, r: p.stops[i], i, list: p.stops, rows: p.rows, onB: false };
-  const b = p.branch;
-  i = b ? b.stops.findIndex((r) => r.stop.id === stopId) : -1;
-  if (i >= 0) return { p, r: b.stops[i], i, list: b.stops, rows: b.plan.rows, onB: true };
-  return null;
+  const r = p?.stops.find((x) => x.stop.id === stopId);
+  if (!r) return null;
+  const sp = r.split ? p.rows.find((x) => x.type === 'split' && x.split === r.split) : null;
+  return { p, r, sp, rows: sp ? sp.paths.find((q) => q.k === r.path).rows : p.rows };
 }
+
+const titleOf = (p, stopId) => p.stops.find((x) => x.stop.id === stopId)?.thing.title;
 
 /** The stop panel: the LED board up top, then how you get there, how long, and what next. */
 export function StopPanel({ date, stopId }) {
@@ -68,33 +67,31 @@ export function StopPanel({ date, stopId }) {
         <p class="muted">That stop has moved on.</p>
       </div>
     );
-  const { p, r, i, list, rows, onB } = f;
+  const { p, r, sp, rows } = f;
   const t = r.thing;
   const stop = r.stop;
   const before = rows.slice(0, rows.indexOf(r)).findLast((x) => x.type !== 'free');
-  const legIn = before?.type === 'leg' ? before : null;
-  const prevStop = rows.slice(0, rows.indexOf(r)).findLast((x) => x.type === 'stop');
+  // where paths meet, the leg in is the one from the path that gets there last
+  const legIn = r.met ? r.legIn : before?.type === 'leg' ? before : null;
+  const prevStop = legIn?.from && !legIn.from.home ? { thing: legIn.from } : null;
   const free = rows[rows.indexOf(r) - 1]?.type === 'free' ? rows[rows.indexOf(r) - 1].mins : 0;
   const mins = stayMins(stop, t);
   const late = r.warnings.some((w) => /late/.test(w));
   const closes = r.warnings.some((w) => /Shuts|Closed/.test(w));
   const dir = prevStop && hasLoc(t) ? gmapsRoute([t], prevStop.thing) : gmapsPlace(t);
   const others = (placement.value.get(t.id) || []).filter((x) => x.date !== date);
-  const day = days.value[date] || {};
-  const b = p.branch;
-  // a Plan B from home is looked after from the first stop on the line
-  const isFork = b && !onB && (b.forkStop ? b.forkStop.stop.id === stopId : i === 0);
-  const later = p.stops.slice(i + 1);
-  const canBranch = !onB && !b && date >= today.value;
-  // where Plan B can come back to: any stop on the line after the fork
-  const rejoinable = b ? p.stops.slice(p.stops.indexOf(b.forkStop) + 1) : later;
+  const live = date >= today.value;
+  // its place in the order: along its path, or along the line (a split counts as one place)
+  const list = days.value[date]?.stops || [];
+  const order = stop.split ? list.filter((x) => x.split === stop.split && x.path === stop.path) : steps(list);
+  const at = order.findIndex((x) => (x.stop || x).id === stopId);
 
   return (
     <div class="panel" style={lineStyle(date)}>
       <div class="pn-top">
         <div>
           <LinePill date={date}>
-            {lineOf(date).name} · {onB ? b.name : `stop ${r.n}`}
+            {lineOf(date).name} · {r.split ? `path ${pathName(r.path)}` : `stop ${r.n}`}
           </LinePill>
           <h2>
             <KindIcon thing={t} /> {t.title}
@@ -113,7 +110,7 @@ export function StopPanel({ date, stopId }) {
         <div class={late ? 'late' : ''}>
           <span>Get there</span>
           <b>{fmtTime(r.arrive)}</b>
-          <small>{late ? 'late' : legIn ? (legIn.mode === 'unknown' ? 'place unknown' : `${legIn.mode} ${fmtDur(legIn.mins)}`) : 'first stop'}</small>
+          <small>{late ? 'late' : r.met ? 'when all paths are in' : legIn ? (legIn.mode === 'unknown' ? 'place unknown' : `${legIn.mode} ${fmtDur(legIn.mins)}`) : 'first stop'}</small>
         </div>
         <div>
           <span>Start</span>
@@ -162,15 +159,15 @@ export function StopPanel({ date, stopId }) {
         <div>
           <h3>Order</h3>
           <div class="order">
-            <button class="key sq" disabled={i === 0} onClick={() => moveStop(date, stopId, -1)} aria-label="Earlier" title="Earlier">
+            <button class="key sq" disabled={!canMove(date, stopId, -1)} onClick={() => moveStop(date, stopId, -1)} aria-label="Earlier" title="Earlier">
               <Ico name="up" />
             </button>
-            <button class="key sq" disabled={i === list.length - 1} onClick={() => moveStop(date, stopId, 1)} aria-label="Later" title="Later">
+            <button class="key sq" disabled={!canMove(date, stopId, 1)} onClick={() => moveStop(date, stopId, 1)} aria-label="Later" title="Later">
               <Ico name="down" />
             </button>
             <span class="hint">
-              {i + 1} of {list.length}
-              {onB ? ' on Plan B' : ''}
+              {at + 1} of {order.length}
+              {stop.split ? ` on path ${pathName(stop.path)}` : ''}
             </span>
           </div>
         </div>
@@ -194,50 +191,7 @@ export function StopPanel({ date, stopId }) {
         </div>
       )}
 
-      <div class="sec">
-        <h3>Plan B</h3>
-        {canBranch && (
-          <div class="row-btns">
-            <button class="key wide" onClick={() => makeBranch(date, stopId)}>
-              <Ico name="branch" /> Branch off after this stop
-            </button>
-            {i === 0 && (
-              <button class="key wide" onClick={() => makeBranch(date, FROM_HOME)}>
-                <Ico name="home" /> Branch from home, before it
-              </button>
-            )}
-          </div>
-        )}
-        {(isFork || onB) && (
-          <div class="branch-ctl">
-            <label>
-              <span class="hint">Name</span>
-              <input value={day.branch?.name || ''} onChange={(e) => renameBranch(date, e.currentTarget.value.trim())} placeholder="Plan B" />
-            </label>
-            <label>
-              <span class="hint">Comes back to the line at</span>
-              <select value={day.branch?.rejoin || ''} onChange={(e) => setRejoin(date, e.currentTarget.value || null)}>
-                {rejoinable.map((x) => (
-                  <option key={x.stop.id} value={x.stop.id}>
-                    {x.thing.title}
-                  </option>
-                ))}
-                <option value="">Doesn’t: both plans just head home</option>
-              </select>
-            </label>
-            <div class="row-btns">
-              <button class="key" onClick={() => (sheet.value = { type: 'add', date, branch: true })}>
-                <Ico name="plus" /> Add a stop to {b.name}
-              </button>
-              <button class="link" onClick={() => dropBranch(date)}>
-                Drop {b.name}
-              </button>
-            </div>
-          </div>
-        )}
-        {onB && <p class="hint">On {b.name}. Throw the switch on the line to make it the plan.</p>}
-        {!canBranch && !isFork && !onB && b && <p class="hint">This day already has a Plan B, {b.forkStop ? `after ${b.forkStop.thing.title}` : 'from home'}.</p>}
-      </div>
+      {live && <SideBySide date={date} p={p} r={r} sp={sp} />}
 
       <div class="sec">
         <h3>Also riding</h3>
@@ -287,10 +241,71 @@ export function StopPanel({ date, stopId }) {
   );
 }
 
-const findStopId = (date, thingId) => {
-  const d = days.value[date];
-  return (d?.stops || []).concat(d?.branch?.stops || []).find((s) => s.thing === thingId)?.id;
-};
+const findStopId = (date, thingId) => days.value[date]?.stops?.find((s) => s.thing === thingId)?.id;
+
+/**
+ * Running stops side by side. On the line: pick any other stop of the day
+ * and this one runs beside it, each on its own path, meeting at the next stop.
+ * On a path: hop to another path, start a new one, or come back on the line.
+ */
+function SideBySide({ date, p, r, sp }) {
+  const stopId = r.stop.id;
+  const others = p.stops.filter((x) => x.stop.id !== stopId);
+  const add = (onto) => (sheet.value = { type: 'add', date, onto });
+  if (!sp)
+    return (
+      <div class="sec">
+        <h3>Side by side</h3>
+        <p class="hint">Run this at the same time as another stop, on paths of their own that meet at the stop after. Or drag its card onto the right-hand side of another.</p>
+        {others.length > 0 && (
+          <div class="side-keys">
+            {others.map((x) => (
+              <button key={x.stop.id} class="key" onClick={() => placeStop(date, stopId, x.stop.id, 'beside')} title={`Run ${r.thing.title} beside ${x.thing.title}`}>
+                <Ico name="branch" /> {x.split ? `${pathName(x.path)} · ` : ''}
+                {x.thing.title}
+              </button>
+            ))}
+          </div>
+        )}
+        <button class="link" onClick={() => add({ beside: stopId })}>
+          <Ico name="plus" /> Something else beside it
+        </button>
+      </div>
+    );
+  const n = sp.paths.length;
+  const meets = sp.meets ? titleOf(p, sp.meets) : null;
+  return (
+    <div class="sec">
+      <h3>
+        Path {pathName(r.path)} of {n}
+      </h3>
+      <p class="hint">{meets ? `The paths meet at ${meets}.` : 'Nothing after on the line: each path heads home.'} Drag a card above or below another to put it in line with it, or onto its right-hand side to run beside it.</p>
+      <div class="side-keys" role="radiogroup" aria-label="Which path">
+        {sp.paths.map((q) => (
+          <button key={q.k} class="key" role="radio" aria-checked={q.k === r.path} onClick={() => toPath(date, stopId, q.k)}>
+            <b class="path-chip">{pathName(q.k)}</b> {q.stops.map((x) => x.thing.title).join(', ')}
+          </button>
+        ))}
+        {sp.paths.find((q) => q.k === r.path).stops.length > 1 && (
+          <button class="key" onClick={() => toPath(date, stopId, n)}>
+            <Ico name="plus" /> New path {pathName(n)}
+          </button>
+        )}
+      </div>
+      <div class="row-btns">
+        <button class="key" onClick={() => toLine(date, stopId)}>
+          <Ico name="down" /> Back on the line{meets ? `, before ${meets}` : ''}
+        </button>
+        <button class="key" onClick={() => add({ split: r.split, path: r.path })}>
+          <Ico name="plus" /> Add to path {pathName(r.path)}
+        </button>
+        <button class="link" onClick={() => unsplit(date, r.split)}>
+          Back to one line
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /** Walk, metro or road for the leg into this stop, each with its minutes. */
 function ModePicker({ date, stop, from, to, current }) {
@@ -326,26 +341,15 @@ function BoardSheet({ thingId }) {
   const t = things.value[thingId];
   if (!t) return null;
   const where = placement.value.get(thingId) || [];
-  const on = new Set(where.filter((x) => !x.branch).map((x) => x.date));
-  const onB = new Set(where.filter((x) => x.branch).map((x) => x.date));
+  const on = new Set(where.map((x) => x.date));
   const byWeekend = new Map();
   for (const d of boardableDays.value) {
     const w = weekendOf(d);
     if (!byWeekend.has(w)) byWeekend.set(w, []);
     byWeekend.get(w).push(d);
   }
-  const stopOn = (d, inB) => (inB ? days.value[d]?.branch?.stops : days.value[d]?.stops)?.find((s) => s.thing === thingId)?.id;
-  // onto a day's Plan B: off it again, across from the line if it's there, or aboard fresh
-  const goB = (d) => {
-    const name = days.value[d].branch.name || 'Plan B';
-    if (onB.has(d)) return removeStop(d, stopOn(d, true));
-    if (on.has(d)) crossOver(d, stopOn(d, false));
-    else board(thingId, d, { branch: true });
-    say(`On ${name} · ${fmtDay(d)}`);
-  };
   const go = (d) => {
-    if (on.has(d)) return removeStop(d, stopOn(d, false));
-    if (onB.has(d)) return crossOver(d, stopOn(d, true)); // from Plan B onto the line
+    if (on.has(d)) return removeStop(d, findStopId(d, thingId));
     board(thingId, d);
     say(`All aboard the ${lineOf(d).name} line · ${fmtDay(d)}`, {
       label: 'Show',
@@ -369,20 +373,14 @@ function BoardSheet({ thingId }) {
             {ds.map((d) => {
               const fit = fitsDay(t, d);
               const n = days.value[d]?.stops?.length || 0;
-              const br = days.value[d]?.branch;
-              const fixed = br && [br.from, br.rejoin].includes(stopOn(d, false)); // the fork and rejoin stay on the line
+              const path = where.find((x) => x.date === d)?.path;
               return (
-                <div key={d} class="dt-wrap">
+                <div key={d}>
                   <button class={`day-ticket ${fit ? '' : 'nofit'} ${on.has(d) ? 'on' : ''}`} style={lineStyle(d)} aria-pressed={on.has(d)} onClick={() => go(d)}>
                     <span class="dt-line">{lineOf(d).name}</span>
                     <b>{fmtDay(d)}</b>
-                    <span class="dt-meta">{on.has(d) ? 'on this line ✓' : onB.has(d) ? `on ${br?.name || 'Plan B'}` : fit ? (n ? `${n} stop${n > 1 ? 's' : ''} so far` : 'empty line') : 'not on, by its dates'}</span>
+                    <span class="dt-meta">{on.has(d) ? `on this line${path ? `, path ${path}` : ''} ✓` : fit ? (n ? `${n} stop${n > 1 ? 's' : ''} so far` : 'empty line') : 'not on, by its dates'}</span>
                   </button>
-                  {br && !fixed && (
-                    <button class={`dt-b ${onB.has(d) ? 'on' : ''}`} style={lineStyle(d)} aria-pressed={onB.has(d)} onClick={() => goB(d)}>
-                      <Ico name="branch" /> {onB.has(d) ? `on ${br.name || 'Plan B'} ✓` : `${on.has(d) ? 'move to' : 'or'} ${br.name || 'Plan B'}`}
-                    </button>
-                  )}
                 </div>
               );
             })}
@@ -393,15 +391,16 @@ function BoardSheet({ thingId }) {
   );
 }
 
-/** Add a stop to a day (or its Plan B): from the wishlist, from another day, or something new. */
-function AddStopSheet({ date, branch }) {
+/** Add a stop to a day (or beside a stop, or onto a path): from the wishlist, from the day itself, from another day, or something new. */
+function AddStopSheet({ date, onto }) {
   const waiting = platform.value;
   const fit = waiting.filter((t) => fitsDay(t, date));
   const nofit = waiting.filter((t) => !fitsDay(t, date));
-  const here = new Set((days.value[date]?.stops || []).concat(days.value[date]?.branch?.stops || []).map((s) => s.thing));
+  const dayStops = days.value[date]?.stops || [];
+  const here = new Set(dayStops.map((s) => s.thing));
   const elsewhere = [...placement.value].filter(([id]) => !here.has(id)).map(([id, ps]) => ({ t: things.value[id], ps })).filter((x) => x.t);
   const add = (id) => {
-    board(id, date, { branch });
+    board(id, date, { onto });
     sheet.value = null;
   };
   const Item = ({ t, note }) => (
@@ -416,36 +415,44 @@ function AddStopSheet({ date, branch }) {
       </button>
     </li>
   );
-  const b = plans.value[date]?.branch;
-  // stops already on this day, on the other plan: move them across (not the fork or the rejoin)
-  const dayB = days.value[date]?.branch;
-  const across = !dayB
+  const nameOf = (id) => things.value[dayStops.find((s) => s.id === id)?.thing]?.title;
+  const where = onto?.beside ? `beside ${nameOf(onto.beside)}` : onto?.split ? `path ${pathName(onto.path)}` : '';
+  // stops already on this day that could move there
+  const movable = !onto
     ? []
-    : (branch ? days.value[date].stops : dayB.stops).filter((s) => s.id !== dayB.from && s.id !== dayB.rejoin).map((s) => ({ s, t: things.value[s.thing] })).filter((x) => x.t);
-  const move = (stopId) => {
-    crossOver(date, stopId);
+    : dayStops
+        .filter((s) => (onto.beside ? s.id !== onto.beside : !(s.split === onto.split && s.path === onto.path)))
+        .map((s) => ({ s, t: things.value[s.thing] }))
+        .filter((x) => x.t);
+  const move = (s) => {
+    if (onto.beside) placeStop(date, s.id, onto.beside, 'beside');
+    else if (s.split === onto.split) toPath(date, s.id, onto.path);
+    else {
+      const last = dayStops.filter((x) => x.split === onto.split && x.path === onto.path).at(-1);
+      if (last) placeStop(date, s.id, last.id, 'after');
+    }
     sheet.value = null;
   };
   return (
     <div style={lineStyle(date)}>
       <h2 class="sheet-title">
         <LinePill date={date} /> {fmtDay(date)}
-        {branch && b ? ` · ${b.name}` : ''}
+        {where ? ` · ${where}` : ''}
       </h2>
-      <button class="new-stop" onClick={() => (sheet.value = { type: 'thing', draft: { title: '', kind: 'event' }, boardTo: date, branch })}>
+      <button class="new-stop" onClick={() => (sheet.value = { type: 'thing', draft: { title: '', kind: 'event' }, boardTo: date, onto })}>
         <Ico name="plus" /> Something new
       </button>
-      {across.length > 0 && (
+      {movable.length > 0 && (
         <>
-          <h3 class="group-title">{branch ? `On the line · move to ${b?.name || 'Plan B'}` : `On ${b?.name || 'Plan B'} · move to the line`}</h3>
+          <h3 class="group-title">On this day · move it {where}</h3>
           <ul class="picks">
-            {across.map(({ s, t }) => (
+            {movable.map(({ s, t }) => (
               <li key={s.id}>
-                <button class="pick" onClick={() => move(s.id)}>
+                <button class="pick" onClick={() => move(s)}>
                   <KindIcon thing={t} />
                   <span>
                     <b>{t.title}</b>
-                    <span class="muted">{branch ? 'leaves the line for the branch' : `leaves ${b?.name || 'Plan B'} for the line`}</span>
+                    <span class="muted">{s.split ? `now on path ${pathName(s.path)}` : 'now on the line'}</span>
                   </span>
                   <Ico name="branch" class="plus" />
                 </button>

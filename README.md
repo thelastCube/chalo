@@ -17,8 +17,12 @@ stops, and Chalo does the arithmetic (travel, gaps, clashes).
   pick any other from the dot by the day's name; red is kept for warnings). Put a ticket on a day
   and it becomes a stop. Days sit side by side with time running down, or stacked with time
   running across. Any date can be added, a free Wednesday included.
-- **Plan B**: branch off after any stop, add stops to the branch and say where it rejoins. Throw
-  the lever on the line to swap the plans.
+- **Side by side**: drag a stop's card onto the right-hand side of another and the two run side
+  by side, each on a path of its own (A, B, C…), all meeting again at the next stop on the line,
+  or at home if nothing comes after. Drag a card above or below another to put it in line with
+  it: onto a path, or back on the line. The stop panel does the same with buttons (on a phone,
+  hold a card a moment before dragging). The stop where paths meet starts once the last one
+  gets there. "× split" by the fork puts them all back on one line.
 - **Map**: a diagram of the lines, as branches off home or as a metro-style schematic, morphing
   onto a real map with the real routes. Leg times on or off; the wishlist on or off; drag, pinch
   and scroll to zoom. The day in time runs along the top.

@@ -1,12 +1,11 @@
 import { addDays, weekendOf } from './dates.js';
-import { FROM_HOME } from './timeline.js';
 
 /**
  * A made-up but plausible Delhi fortnight, dated from today so it always lands
  * on the coming weekends. Everything carries `demo: true` (things) or lives in
  * the returned `days` / `extraDays`, so it can all be cleared later.
  */
-export const DEMO_VERSION = 3;
+export const DEMO_VERSION = 4;
 
 export function buildDemo(today) {
   let sat = weekendOf(today);
@@ -40,6 +39,7 @@ export function buildDemo(today) {
     // the weekend after: Old Delhi, then Nizamuddin
     T('jama', { title: 'Jama Masjid at sunrise', kind: 'space', place: 'Jama Masjid', lat: 28.6507, lng: 77.2334, start: '07:00', end: '12:00', mins: 60 }),
     T('khari', { title: 'Spice market, Khari Baoli', kind: 'space', place: 'Khari Baoli', lat: 28.6575, lng: 77.2205, start: '09:00', end: '19:00', mins: 60 }),
+    T('ghalib', { title: 'Ghalib ki Haveli', kind: 'space', place: 'Ballimaran', lat: 28.6537, lng: 77.2263, start: '10:00', end: '18:00', mins: 45 }),
     T('redfort', { title: 'Red Fort', kind: 'space', place: 'Red Fort', lat: 28.6562, lng: 77.241, start: '09:30', end: '16:30', mins: 120 }),
     T('humayun', { title: "Humayun's Tomb", kind: 'space', place: "Humayun's Tomb", lat: 28.5933, lng: 77.2507, start: '06:00', end: '18:00', mins: 90 }),
     T('zoo', { title: 'The zoo', kind: 'space', place: 'National Zoological Park', lat: 28.6066, lng: 77.2433, start: '09:00', end: '16:30', mins: 120 }),
@@ -56,47 +56,39 @@ export function buildDemo(today) {
   ];
   const things = Object.fromEntries(list.map((t) => [t.id, t]));
   const stops = (ids) => ids.map((id) => ({ id: `demo-s-${id}`, thing: `demo-${id}` }));
-  const alt = (ids) => ids.map((id) => ({ id: `demo-b-${id}`, thing: `demo-${id}` }));
-  // every kind of Plan B, so you can see how each one draws
+  // paths side by side: [['a'], ['b', 'c']] runs a beside b then c, meeting at whatever comes next
+  const split = (key, paths) => paths.flatMap((ids, path) => ids.map((id) => ({ id: `demo-s-${id}`, thing: `demo-${id}`, split: `demo-${key}`, path })));
+  // every shape of split, so you can see how each one draws
   const days = {
-    // one stop swapped for another, rejoining the line
+    // two of you split up after breakfast, and meet at the picnic
     [sat]: {
       name: 'gardens & a film',
       leave: '07:30',
-      stops: stops(['lodhi', 'coffee', 'photo', 'sunder', 'film']),
-      branch: { name: 'If it rains', from: 'demo-s-photo', rejoin: 'demo-s-film', stops: alt(['triveni']) },
+      stops: [...stops(['lodhi', 'coffee']), ...split('sat', [['photo'], ['triveni']]), ...stops(['sunder', 'film'])],
     },
-    // a shortcut: no stops of its own, it just skips one
-    [sun]: {
-      name: 'south side',
-      stops: stops(['walk', 'hkv', 'knma']),
-      branch: { name: 'If it’s too hot', from: 'demo-s-walk', rejoin: 'demo-s-knma', stops: [] },
-    },
-    // a single stop, no Plan B
+    // a plain line, no splits
+    [sun]: { name: 'south side', stops: stops(['walk', 'hkv', 'knma']) },
+    // a single stop
     [fri2]: { stops: stops(['mic']) },
-    // a branch that never comes back: a different evening to end the day
+    // split for the evening, and each makes their own way home
     [sat2]: {
       name: 'clay & crafts',
-      stops: stops(['pottery', 'haat', 'cp']),
-      branch: { name: 'Out late instead', from: 'demo-s-haat', rejoin: null, stops: alt(['murals', 'piano']) },
+      stops: [...stops(['pottery']), ...split('sat2', [['haat', 'cp'], ['murals', 'piano']])],
     },
-    // already switched: the spice market is the plan now, the parathas wait on the siding
+    // three ways round Old Delhi, all meeting at the Red Fort
     [sun2]: {
       name: 'old delhi',
       leave: '06:15',
-      stops: stops(['jama', 'khari', 'redfort']),
-      branch: { name: 'The spice market', from: 'demo-s-jama', rejoin: 'demo-s-redfort', flipped: true, stops: alt(['paranthe']) },
+      stops: [...stops(['jama']), ...split('sun2', [['khari'], ['paranthe'], ['ghalib']]), ...stops(['redfort'])],
     },
-    // a long way round: two stops in place of one, back much later
+    // one stop beside two
     [sat3]: {
       name: 'nizamuddin',
-      stops: stops(['humayun', 'sunder', 'karim']),
-      branch: { name: 'If friends come', from: 'demo-s-humayun', rejoin: 'demo-s-karim', stops: alt(['zoo', 'qila']) },
+      stops: [...stops(['humayun']), ...split('sat3', [['sunder'], ['zoo', 'qila']]), ...stops(['karim'])],
     },
-    // forks at home: two ways to start the day, meeting for the qawwali
+    // apart from the front door, meeting for the qawwali
     [sun3]: {
-      stops: stops(['coffee', 'knma', 'qawwali']),
-      branch: { name: 'Lodhi instead', from: FROM_HOME, rejoin: 'demo-s-qawwali', stops: alt(['lodhi', 'murals']) },
+      stops: [...split('sun3', [['coffee', 'knma'], ['lodhi', 'murals']]), ...stops(['qawwali'])],
     },
   };
   return { things, days, extraDays: [fri2] };

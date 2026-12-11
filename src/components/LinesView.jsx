@@ -2,14 +2,15 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { batch } from '@preact/signals';
 import {
   weekendDates, plans, days, today, extraDays, sheet, patchDay, removeDay, addDay, view, mapDay, say, weekend, weekends, settings, setSettings,
-  hasDemo, clearDemo, lineOf, lineStyle, setDayColor, switchPlans, pickedWeekend,
+  hasDemo, clearDemo, lineOf, lineStyle, setDayColor, pickedWeekend, placeStop, unsplit,
 } from '../state.js';
 import { fmtDayLong, fmtDay, fmtTime, fmtDur, toHHMM, weekendLabel, dow, addDays, weekendDays, weekendOf, parse } from '../lib/dates.js';
 import { gmapsRoute } from '../lib/geo.js';
 import { metroText } from '../lib/legs.js';
 import { dayText } from '../lib/share.js';
 import { PALETTE, DEFAULT_LINE } from '../lib/kinds.js';
-import { DemoNote, Lever, Popover } from './bits.jsx';
+import { DemoNote, Popover } from './bits.jsx';
+import { pathName, planLanes } from '../lib/timeline.js';
 import { Ico, MODE_ICON } from './icons.jsx';
 
 const selId = () => (sheet.value?.type === 'stop' ? sheet.value.stopId : null);
@@ -218,8 +219,9 @@ function Swatch({ date }) {
 
 function DayHead({ date, p, day, past, extra }) {
   const line = lineOf(date);
+  // directions follow the line, taking path A through any split
   const route = gmapsRoute(
-    p.stops.map((r) => r.thing),
+    planLanes(p)[0].rows.filter((r) => r.type === 'stop').map((r) => r.thing),
     settings.value.home,
   );
   const late = p.stops.reduce((n, r) => n + r.warnings.length, 0);
@@ -316,8 +318,7 @@ function DayHead({ date, p, day, past, extra }) {
 
 const PX = 1.4;
 const TX = 88; // where the track runs, after the gutter of times
-const LEVER = 14; // a short straight after the fork stop, before the points
-const DIVERGE = 56; // how far down the siding curves away (and back); the switch sits halfway
+const DIVERGE = 56; // how far down a path curves away from the line (and back)
 const H = {
   leg: (m) => Math.max(60, Math.min(110, m * PX)),
   free: (m) => Math.max(40, Math.min(120, m * PX)),
@@ -351,70 +352,45 @@ function useElWidth(fallback) {
   return [ref, w];
 }
 
-/** Lay rows down the page from y0; pushes pieces with their y and height. */
-function stackRows(rows, y0, lane, out, src = 'main') {
+/** Lay rows down the page from y0 on one track; pushes pieces with their y and height. */
+function stackRows(rows, y0, at, out) {
   let y = y0;
   for (const r of rows) {
     const h = r.type === 'leg' ? H.leg(r.mins) : r.type === 'free' ? H.free(r.mins) : H.stop(r.mins);
-    out.push({ r, lane, y, h, src, idle: src === 'branch' });
+    out.push({ r, rows, y, h, ...at });
     y += h;
   }
   return y;
 }
 
-const TAIL = 34; // track after the last leg, so Done never sits on a card
-
-/** Where the branch sits in the day's rows: the fork, the rejoin, and the live plan's rows between. */
-function branchSpan(p) {
-  const b = p.branch;
-  // from home, the branch parts before the first row (the way out of the door)
-  const fi = b.forkStop ? p.rows.findIndex((r) => r.type === 'stop' && r.stop.id === b.forkStop.stop.id) : -1;
-  const ri = b.mainRejoin ? p.rows.indexOf(b.mainRejoin) : p.rows.length;
-  return { fi, ri, mid: p.rows.slice(fi + 1, ri) };
-}
+const TAIL = 34; // track after the last leg, so Home never sits on a card
 
 /**
- * Which track the live plan runs on. A plan that only skips stops (no stops
- * of its own) is the straight line, and the one with stops takes the siding.
- * Otherwise Plan A is the line and Plan B the siding. Either way, throwing
- * the lever doesn't move anything: it only changes which track is live, like
- * points on a railway.
+ * Where everything goes down the page. The line runs at TX; a split's paths
+ * run side by side, A straight on down the line and the others each curving
+ * away to a track of their own, all curving back to meet at the next stop.
  */
-function liveOnSiding(p) {
-  const b = p.branch;
-  const stopsIn = (rows) => rows.some((r) => r.type === 'stop');
-  const live = stopsIn(branchSpan(p).mid);
-  const other = stopsIn(b.rows);
-  if (live !== other) return live; // the skip stays on the line
-  return b.flipped; // after a switch the live rows are B's, on the siding
-}
-
-function layoutDay(p) {
+function layoutDay(p, W) {
   const pieces = [];
-  const y0 = 60; // room for the set-off terminal
-  const b = p.branch;
-  if (!b) {
-    const last = stackRows(p.rows, y0, 'm', pieces);
-    return { pieces, last, end: last + TAIL, conn: null };
+  const splits = [];
+  let y = 60; // room for the set-off terminal
+  for (const r of p.rows) {
+    if (r.type !== 'split') {
+      y = stackRows([r], y, { x: TX, right: 0, lane: 0 }, pieces);
+      continue;
+    }
+    const n = r.paths.length;
+    const xs = r.paths.map((_, k) => (k ? Math.round(TX + ((W - TX) * k) / n) : TX));
+    const yF = y;
+    // path A carries straight on while the others curve away
+    pieces.push({ hold: true, x: TX, y: yF, h: DIVERGE });
+    const ends = r.paths.map((path, k) => stackRows(path.rows, yF + DIVERGE, { x: xs[k], right: k < n - 1 ? W - xs[k + 1] + 26 : 0, lane: k, path, split: r }, pieces));
+    const yJoin = Math.max(...ends) + DIVERGE;
+    pieces.push({ hold: true, x: TX, y: ends[0], h: yJoin - ends[0] });
+    splits.push({ r, xs, yF, ends, yJoin });
+    y = yJoin;
   }
-  const flip = liveOnSiding(p);
-  const { fi, ri, mid } = branchSpan(p);
-  const yF = stackRows(p.rows.slice(0, fi + 1), y0, 'm', pieces);
-  // the points: a short straight with the lever beside it, then the tracks part
-  pieces.push({ hold: true, plain: true, lane: 'm', y: yF, h: LEVER });
-  const yP = yF + LEVER;
-  // nothing starts on either track until the siding has finished curving away
-  const side = yP + DIVERGE;
-  pieces.push({ hold: true, plain: true, lane: 'm', y: yP, h: DIVERGE, idle: flip });
-  const yA = flip ? stackRows(b.rows, side, 'm', pieces, 'branch') : stackRows(mid, side, 'm', pieces);
-  const yB = flip ? stackRows(mid, side, 'b', pieces) : stackRows(b.rows, side, 'b', pieces, 'branch');
-  // the plans always meet again: at the rejoin stop, or else at home. Leave
-  // the same room for the curve back as for the curve away
-  const rejoins = true;
-  const yJoin = Math.max(yA, yB) + DIVERGE;
-  if (yA < yJoin) pieces.push({ hold: true, plain: true, lane: 'm', y: yA, h: yJoin - yA, idle: flip });
-  const last = stackRows(p.rows.slice(ri), yJoin, 'm', pieces);
-  return { pieces, last, end: last + TAIL, conn: { yF, yP, yB, yJoin, rejoins, flip } };
+  return { pieces, splits, last: y, end: y + TAIL };
 }
 
 const MODE_WORD = { walk: 'walk', road: 'auto or cab', metro: 'metro', set: 'travel', same: 'next door', unknown: 'no place yet' };
@@ -447,6 +423,112 @@ function LegLabel({ r, onClick }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Dragging a stop: drop it on the top or bottom half of another to go before
+// or after it, or on its far side to run beside it. Mouse: just drag. Touch:
+// hold a moment, then drag. Tapping still opens the stop.
+// ---------------------------------------------------------------------------
+
+const ZONES = ['drop-before', 'drop-after', 'drop-beside'];
+
+/** Which part of a card the pointer is over: columns read across for beside, rows read down. */
+function zoneOf(el, x, y, axis) {
+  const b = el.getBoundingClientRect();
+  if (axis === 'y') {
+    if (x > b.left + b.width * 0.6) return 'beside';
+    return y < b.top + b.height / 2 ? 'before' : 'after';
+  }
+  if (y > b.top + b.height * 0.72) return 'beside';
+  return x < b.left + b.width / 2 ? 'before' : 'after';
+}
+
+const WHERE = { before: 'Before', after: 'After', beside: 'Side by side with' };
+
+function onStopPointerDown(e, date, stopId, axis) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (date < today.value) return;
+  const el = e.currentTarget;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  const touch = e.pointerType !== 'mouse';
+  let on = false;
+  let ghost = null;
+  let hit = null;
+  let dx = 0;
+  let dy = 0;
+  const mark = (next) => {
+    if (hit?.el !== next?.el || hit?.where !== next?.where) {
+      hit?.el.classList.remove(...ZONES);
+      next?.el.classList.add(`drop-${next.where}`);
+      if (ghost) ghost.dataset.where = next ? `${WHERE[next.where]} ${next.el.dataset.title}` : 'Drop on a stop';
+    }
+    hit = next;
+  };
+  const begin = () => {
+    on = true;
+    const b = el.getBoundingClientRect();
+    dx = x0 - b.left;
+    dy = y0 - b.top;
+    ghost = el.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.removeAttribute('data-stop');
+    Object.assign(ghost.style, { position: 'fixed', left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, right: 'auto', margin: 0 });
+    ghost.dataset.where = 'Drop on a stop';
+    document.body.appendChild(ghost);
+    el.classList.add('drag-src');
+    document.documentElement.classList.add('dragging-stop');
+    navigator.vibrate?.(8);
+  };
+  const timer = touch ? setTimeout(begin, 350) : null;
+  const move = (ev) => {
+    if (!on) {
+      if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      if (touch) return done(); // moved before the hold: it's a scroll
+      begin();
+    }
+    ev.preventDefault();
+    ghost.style.left = `${ev.clientX - dx}px`;
+    ghost.style.top = `${ev.clientY - dy}px`;
+    const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-stop]');
+    mark(t && t !== el && t.dataset.date === date ? { el: t, where: zoneOf(t, ev.clientX, ev.clientY, axis) } : null);
+  };
+  const block = (ev) => on && ev.preventDefault();
+  const swallow = (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+  };
+  function done(ev) {
+    clearTimeout(timer);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', done);
+    window.removeEventListener('pointercancel', done);
+    window.removeEventListener('touchmove', block);
+    if (!on) return;
+    const drop = ev?.type === 'pointerup' ? hit : null;
+    mark(null);
+    ghost?.remove();
+    el.classList.remove('drag-src');
+    document.documentElement.classList.remove('dragging-stop');
+    // the click that ends a drag isn't a tap
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+    if (drop) placeStop(date, stopId, drop.el.dataset.stop, drop.where);
+  }
+  window.addEventListener('pointermove', move, { passive: false });
+  window.addEventListener('pointerup', done);
+  window.addEventListener('pointercancel', done);
+  window.addEventListener('touchmove', block, { passive: false });
+}
+
+/** What a stop's card or pill needs to be dragged and dropped on. */
+const dragProps = (date, r, axis) => ({
+  'data-stop': r.stop.id,
+  'data-date': date,
+  'data-title': r.thing.title,
+  onPointerDown: (e) => onStopPointerDown(e, date, r.stop.id, axis),
+  onContextMenu: (e) => e.preventDefault(),
+});
+
 function DayColumn({ date }) {
   const day = days.value[date] || {};
   const p = plans.value[date];
@@ -454,17 +536,21 @@ function DayColumn({ date }) {
   const extra = extraDays.value.includes(date);
   const [ref, W] = useWidth(440);
   const sel = selId();
-  const L = layoutDay(p);
-  const bx = Math.round(TX + (W - TX) * 0.5);
-  const b = p.branch;
+  const L = layoutDay(p, W);
   const home = settings.value.home;
-  // a leg's label opens the stop it leads to
-  const stopAfter = (rows, i) => rows.slice(i).find((x) => x.type === 'stop');
+  // a leg's label opens the stop it leads to (into where paths meet: that stop)
+  const stopAfter = (pc) => {
+    const i = pc.rows.indexOf(pc.r);
+    const next = pc.rows.slice(i).find((x) => x.type === 'stop');
+    if (next) return next;
+    if (!pc.split?.meets) return null;
+    return p.stops.find((x) => x.stop.id === pc.split.meets);
+  };
 
   return (
     <article class={`day col ${past ? 'past' : ''}`} style={lineStyle(date)}>
       <DayHead date={date} p={p} day={day} past={past} extra={extra} />
-      <div class="tl" ref={ref} style={{ '--tx': `${TX}px`, '--bx': `${bx}px`, height: `${p.stops.length ? L.end + 96 : 230}px` }}>
+      <div class="tl" ref={ref} style={{ '--tx': `${TX}px`, height: `${p.stops.length ? L.end + 96 : 230}px` }}>
         {!p.stops.length ? (
           <>
             <span class="tk empty-rail" style={{ '--lx': `${TX}px` }} />
@@ -497,17 +583,15 @@ function DayColumn({ date }) {
             </div>
             <span class="tk tk-lead" style={{ top: '24px', height: '36px', '--lx': `${TX}px` }} />
             {L.pieces.map((pc, i) => {
-              const { r, lane, y, h } = pc;
-              const x = lane === 'b' ? bx : TX;
+              const { r, y, h, x } = pc;
               const style = { top: `${y}px`, height: `${h}px`, '--lx': `${x}px` };
-              if (pc.hold) return <span key={`h${i}`} class={`tk ${pc.plain ? '' : 'tk-hold'} ${pc.idle ? 'idle' : ''}`} style={style} />;
-              const narrow = lane === 'm' && b && y >= L.conn.yF && y < L.conn.yJoin - 1;
-              const cls = `piece lane-${lane} ${narrow ? 'narrow' : ''} ${pc.idle ? 'idle' : ''}`;
+              if (pc.hold) return <span key={`h${i}`} class="tk" style={style} />;
+              const cls = `piece lane-${pc.lane} ${pc.split ? 'narrow' : ''}`;
+              const right = pc.right ? `${pc.right}px` : undefined;
               if (r.type === 'leg') {
-                const rows = pc.src === 'branch' ? b.rows : p.rows;
-                const to = stopAfter(rows, rows.indexOf(r)) || (pc.src === 'branch' ? b.rejoinStop : null);
+                const to = stopAfter(pc);
                 return (
-                  <div key={`l${lane}${i}`} class={cls}>
+                  <div key={`l${i}`} class={cls}>
                     <span class={`tk tk-leg m-${r.mode}`} style={style} />
                     <div class="lg-wrap" style={{ top: `${y + h / 2}px`, '--lx': `${x}px` }}>
                       <LegLabel r={r} onClick={() => to && openStop(date, to.stop.id)} />
@@ -517,10 +601,10 @@ function DayColumn({ date }) {
               }
               if (r.type === 'free')
                 return (
-                  <div key={`f${lane}${i}`} class={cls}>
+                  <div key={`f${i}`} class={cls}>
                     <span class="tk tk-free" style={style} />
                     <div class="fr" style={{ top: `${y + h / 2}px`, '--lx': `${x}px` }}>
-                      {fmtDur(r.mins)} free
+                      {fmtDur(r.mins)} {r.wait ? 'waiting' : 'free'}
                     </div>
                   </div>
                 );
@@ -530,19 +614,20 @@ function DayColumn({ date }) {
               return (
                 <div key={r.stop.id} class={cls}>
                   <span class={`tk tk-stop ${isSel ? 'sel' : ''} ${warn ? 'late' : ''}`} style={style} />
-                  {lane === 'm' && !pc.idle && (
+                  {pc.lane === 0 && (
                     <span class={`tm hi ${warn ? 'w' : ''}`} style={{ top: `${y + 12}px` }}>
                       {fmtTime(r.start)}
                     </span>
                   )}
                   <button
                     class={`card ${isSel ? 'sel' : ''} ${t.visited ? 'punched' : ''} ${h < 84 ? 'short' : ''}`}
-                    style={{ top: `${y + 5}px`, height: `${h - 10}px`, '--lx': `${x}px` }}
+                    style={{ top: `${y + 5}px`, height: `${h - 10}px`, '--lx': `${x}px`, right }}
                     onClick={() => openStop(date, r.stop.id)}
                     aria-label={`${t.title}, ${fmtTime(r.start)} to ${fmtTime(r.end)}. Open details`}
+                    {...dragProps(date, r, 'y')}
                   >
                     <span class="ct">
-                      <span class="no">{t.visited ? '✓' : pc.src === 'branch' ? (b.flipped ? 'A' : 'B') : String(r.n).padStart(2, '0')}</span>
+                      <span class={`no ${r.split ? 'path' : ''}`}>{t.visited ? '✓' : r.split ? pathName(r.path) : String(r.n).padStart(2, '0')}</span>
                       <span class="ttl">{t.title}</span>
                       <time>{`${fmtTime(r.start)}–${fmtTime(r.end)}`}</time>
                     </span>
@@ -552,7 +637,9 @@ function DayColumn({ date }) {
                 </div>
               );
             })}
-            {b && <BranchJoin date={date} p={p} L={L} bx={bx} />}
+            {L.splits.map((sp) => (
+              <SplitTracks key={sp.r.split} date={date} sp={sp} past={past} />
+            ))}
             <span class="tk tk-tail" style={{ top: `${L.last}px`, height: `${L.end - L.last}px`, '--lx': `${TX}px` }} />
             <span class="term-dot" style={{ top: `${L.end}px`, '--lx': `${TX}px` }} />
             <span class="tm hi" style={{ top: `${L.end}px` }}>
@@ -574,56 +661,56 @@ function DayColumn({ date }) {
   );
 }
 
-/** How Plan B compares with the line, in plain arithmetic. */
-export function branchDelta(p) {
-  const b = p.branch;
-  const a = b.mainRejoin;
-  const z = b.rejoinStop;
-  if (a && z) {
-    const d = Math.round(z.arrive - a.arrive);
-    const when = d === 0 ? 'at the same time' : `${fmtDur(Math.abs(d))} ${d < 0 ? 'earlier' : 'later'}`;
-    return `back at ${a.thing.place || a.thing.title} ${when}`;
-  }
-  const d = Math.round(b.plan.end - p.end);
-  return d === 0 ? 'done at the same time' : `done ${fmtDur(Math.abs(d))} ${d < 0 ? 'earlier' : 'later'}`;
-}
-
-/** The fork and the rejoin, drawn as curves, and the lever at the points. */
-function BranchJoin({ date, p, L, bx }) {
-  const b = p.branch;
-  const { yF, yP, yB, yJoin, rejoins, flip } = L.conn;
-  // the siding is live only once the points are thrown
-  const j = `j ${flip ? 'live' : 'idle'}`;
+/** A split's tracks: each path curving away from the line and back, a + at the foot of each, and the undo. */
+function SplitTracks({ date, sp, past }) {
+  const { r, xs, yF, ends, yJoin } = sp;
   const D = DIVERGE;
   return (
     <>
-      <svg class="joins" width="100%" height={Math.max(yJoin, yB) + 12} aria-hidden="true">
-        <path class={j} d={`M${TX} ${yP} C ${TX} ${yP + D * 0.6}, ${bx} ${yP + D * 0.4}, ${bx} ${yP + D}`} />
-        {rejoins ? (
-          <path class={j} d={`M${bx} ${yB} V ${yJoin - D} C ${bx} ${yJoin - D * 0.4}, ${TX} ${yJoin - D * 0.6}, ${TX} ${yJoin}`} />
-        ) : (
-          <circle class={`j-end ${flip ? '' : 'idle'}`} cx={bx} cy={yB} r="5" />
+      {/* each path but A: away from the line, then, past its own rows (they draw their own track), on down and back */}
+      <svg class="joins" width="100%" height={yJoin + 12} aria-hidden="true">
+        {xs.map((x, k) =>
+          k ? (
+            <path
+              key={k}
+              class="j"
+              d={`M${TX} ${yF} C ${TX} ${yF + D * 0.6}, ${x} ${yF + D * 0.4}, ${x} ${yF + D} M${x} ${ends[k]} V ${yJoin - D} C ${x} ${yJoin - D * 0.4}, ${TX} ${yJoin - D * 0.6}, ${TX} ${yJoin}`}
+            />
+          ) : null,
         )}
       </svg>
-      {/* a small switch, sitting on the points */}
-      <div class="points-at" style={{ left: `${TX}px`, top: `${yP}px` }}>
-        <PointsLever date={date} p={p} />
-      </div>
+      {xs.map((x, k) => (
+        <span key={`p${k}`} class="path-tag" style={{ top: `${yF + D - 4}px`, '--lx': `${x}px` }}>
+          {pathName(k)}
+        </span>
+      ))}
+      {!past && (
+        <button class="split-x" style={{ top: `${yF + D / 2}px` }} onClick={() => unsplit(date, r.split)} title="Back to one line: these stops one after another" aria-label="Back to one line">
+          <Ico name="close" /> split
+        </button>
+      )}
+      {!past &&
+        xs.map((x, k) => (
+          <button
+            key={`a${k}`}
+            class="path-add"
+            style={{ top: `${ends[k] + 4}px`, '--lx': `${x}px` }}
+            onClick={() => (sheet.value = { type: 'add', date, onto: { split: r.split, path: k } })}
+            title={`Add a stop to path ${pathName(k)}`}
+            aria-label={`Add a stop to path ${pathName(k)}`}
+          >
+            <Ico name="plus" />
+          </button>
+        ))}
     </>
   );
 }
 
-/** The lever, saying which way the points are set. */
-function PointsLever({ date, p }) {
-  const b = p.branch;
-  const label = b.flipped ? `Taking ${b.name}` : `${b.name}?`;
-  const sub = b.flipped ? `old plan: ${branchDelta(p)}` : branchDelta(p);
-  return <Lever mini on={b.flipped} onThrow={() => switchPlans(date)} label={label} sub={sub} />;
-}
-
 // ---------------------------------------------------------------------------
 // Stacked: each day a strip across the page, time running left to right,
-// like the coach's route strip.
+// like the coach's route strip. Path A of a split rides the line; the other
+// paths each get a lane below, dropping down where the split starts and
+// climbing back where the paths meet.
 // ---------------------------------------------------------------------------
 
 function DayRow({ date }) {
@@ -633,75 +720,24 @@ function DayRow({ date }) {
   const extra = extraDays.value.includes(date);
   const sel = selId();
   const [stripRef, laneW] = useElWidth(1000); // the strip's inner width: its lanes
-  const b = p.branch;
-  const end = Math.max(p.end, b?.plan.end ?? 0);
-  const leave = Math.min(p.leave, b?.plan.leave ?? Infinity); // Plan B from home may set off earlier
-  const t0 = Math.floor((leave - 20) / 60) * 60;
-  const t1 = Math.max(t0 + 240, Math.ceil((end + 20) / 60) * 60);
+  const lanes = planLanes(p);
+  const t0 = Math.floor((p.leave - 20) / 60) * 60;
+  const t1 = Math.max(t0 + 240, Math.ceil((p.end + 20) / 60) * 60);
   const X = (t) => ((t - t0) / (t1 - t0)) * 100;
   const pct = (t) => `${X(t)}%`;
   const w = (a, z) => `${Math.max(0, X(z) - X(a))}%`;
   const ticks = [];
   for (let t = Math.ceil(t0 / 60) * 60; t <= t1; t += 60) ticks.push(t);
-  // as in the columns: the same plan keeps the same track; the lever only picks which is live
-  const swap = b ? liveOnSiding(p) : false;
-  let top = p.rows;
-  let side = b?.rows || [];
-  let rejoinAt = b?.rejoinStop;
-  let idleRows = b?.rows || [];
-  if (swap) {
-    const { fi, ri, mid } = branchSpan(p);
-    // the idle plan on the line runs on up to where the line picks up again, so there's no gap
-    idleRows = b.rows.map((r, i, a) => (i === a.length - 1 && b.mainRejoin && r.end < b.mainRejoin.arrive ? { ...r, end: b.mainRejoin.arrive } : r));
-    top = [...p.rows.slice(0, fi + 1), ...idleRows, ...p.rows.slice(ri)];
-    side = mid;
-    rejoinAt = b.mainRejoin;
-  }
-  const idle = new Set(idleRows);
-
-  // Geometry along the strip in thousandths of its width (the siding's svg is
-  // 1000 wide), with px() for fixed gaps that shouldn't stretch.
+  // geometry along the strip in thousandths of its width (each siding's svg is 1000 wide)
   const px = (n) => (n / Math.max(200, laneW)) * 1000;
   const U = (t) => X(t) * 10;
-  const at = (u) => `${(u / 10).toFixed(3)}%`;
-  const GAP = px(24);
-  // the day ends a little past the arrival home, not on it
-  let xEnd = U(p.end) + GAP;
-  let sw = null;
-  if (b) {
-    // the points sit a little way into the track after the fork stop
-    const xF = U(b.forkStop ? b.forkStop.end : leave);
-    const after = top.slice(top.indexOf(b.forkStop) + 1).find((r) => r.type === 'stop');
-    const xN = after ? U(after.start) : U(p.end);
-    const xK = Math.min(xF + GAP, (xF + xN) / 2);
-    // the plans always meet again: just before the rejoin stop, or else just before home
-    const back = true;
-    const xJ = Math.max(xK + px(40), b.mainRejoin ? U(b.mainRejoin.start) - GAP : U(p.end));
-    const sideStops = side.filter((r) => r.type === 'stop');
-    const s0 = sideStops.length ? U(sideStops[0].start) : xK;
-    const s1 = sideStops.length ? U(sideStops.at(-1).end) : xK;
-    const dx = px(34);
-    // the siding's stops keep their real length; they only move right, past the curve down
-    const shift = Math.max(xK + dx + px(6) - s0, 0);
-    const fitU = (u) => u + shift;
-    // it comes back up before the rejoin stop, or once its own stops are done if that's later
-    // (the curve then meets the line under the rejoin's pill: it arrives there late)
-    const xUp = back ? Math.max(xJ, fitU(s1) + dx + px(6)) : null;
-    const xS = back ? xUp : fitU(s1) + GAP; // a siding that never comes back ends in its own circle
-    const d = back
-      ? `M${xK} 0 C ${xK + dx * 0.6} 0, ${xK + dx * 0.4} 98, ${xK + dx} 98 L ${xUp - dx} 98 C ${xUp - dx * 0.4} 98, ${xUp - dx * 0.6} 0, ${xUp} 0`
-      : `M${xK} 0 C ${xK + dx * 0.6} 0, ${xK + dx * 0.4} 98, ${xK + dx} 98 L ${xS} 98`;
-    sw = { xK, xS, back, d, fitU, stops: sideStops };
-    // and if the siding is still out when the line gets home, home waits for it
-    if (!b.mainRejoin) xEnd = Math.max(xEnd, xUp + GAP);
-  }
+  const xEnd = U(p.end) + px(24); // the day ends a little past the arrival home
 
-  const lane = (rows, cls) =>
+  const pills = (rows, side) =>
     rows.map((r, i) => {
-      const off = idle.has(r) ? 'idle' : '';
       if (r.type === 'leg')
         return (
-          <div key={`l${cls}${i}`} class={`sg sg-leg m-${r.mode} ${cls} ${off}`} style={{ left: pct(r.start), width: w(r.start, r.end) }}>
+          <div key={`l${i}`} class={`sg sg-leg m-${r.mode}`} style={{ left: pct(r.start), width: w(r.start, r.end) }}>
             {X(r.end) - X(r.start) > 3.2 && (
               <span class="sg-ico" title={`${r.mode} ${fmtDur(r.mins)}`}>
                 <Ico name={MODE_ICON[r.mode] || 'road'} />
@@ -709,32 +745,40 @@ function DayRow({ date }) {
             )}
           </div>
         );
-      if (r.type === 'free') return cls === 'bl' ? null : <div key={`f${cls}${i}`} class={`sg sg-free ${cls} ${off}`} style={{ left: pct(r.start), width: w(r.start, r.end) }} />;
+      if (r.type === 'free') return side ? null : <div key={`f${i}`} class="sg sg-free" style={{ left: pct(r.start), width: w(r.start, r.end) }} />;
       const t = r.thing;
       const warn = r.warnings.length > 0;
-      // on the siding, stops sit on its straight (see sw.fitU)
-      const box = cls === 'bl' ? { left: at(sw.fitU(U(r.start))), width: at(sw.fitU(U(r.end)) - sw.fitU(U(r.start))) } : { left: pct(r.start), width: w(r.start, r.end) };
       return (
         <button
           key={r.stop.id}
-          class={`st ${cls} ${off} ${sel === r.stop.id ? 'sel' : ''} ${warn ? 'late' : ''} ${t.visited ? 'punched' : ''} ${cls === 'ml' && X(r.start) > 82 ? 'rt' : ''}`}
-          style={box}
+          class={`st ${side ? 'bl' : 'ml'} ${sel === r.stop.id ? 'sel' : ''} ${warn ? 'late' : ''} ${t.visited ? 'punched' : ''} ${!side && X(r.start) > 82 ? 'rt' : ''}`}
+          style={{ left: pct(r.start), width: w(r.start, r.end) }}
           onClick={() => openStop(date, r.stop.id)}
           aria-label={`${t.title}, ${fmtTime(r.start)} to ${fmtTime(r.end)}`}
+          {...dragProps(date, r, 'x')}
         >
           <span class="st-bar" />
           <span class="st-dot" />
-          <span class="st-lbl">{t.place || t.title}</span>
+          <span class="st-lbl">{r.split ? `${pathName(r.path)} · ` : ''}{t.place || t.title}</span>
           <span class="st-tm">{fmtTime(r.start)}</span>
         </button>
       );
     });
 
+  // a lane's track: down from the line where its split starts, along, and back up where the paths meet
+  const siding = (sp) => {
+    const a = U(sp.split.start);
+    const z = sp.home ? U(sp.path.end) : U(sp.split.end);
+    const dx = Math.min(px(34), Math.max(px(8), (z - a) / 4));
+    const down = `M${a} 0 C ${a + dx * 0.6} 0, ${a + dx * 0.4} 98, ${a + dx} 98`;
+    return sp.home ? `${down} L ${z} 98` : `${down} L ${z - dx} 98 C ${z - dx * 0.4} 98, ${z - dx * 0.6} 0, ${z} 0`;
+  };
+
   return (
     <article class={`day row ${past ? 'past' : ''}`} style={lineStyle(date)} data-stub={`${lineOf(date).name} line · ${fmtDay(date)}`}>
       <DayHead date={date} p={p} day={day} past={past} extra={extra} />
       {p.stops.length ? (
-        <div class={`strip ${b ? 'has-b' : ''}`} ref={stripRef}>
+        <div class="strip" ref={stripRef}>
           <div class="axis" aria-hidden="true">
             {ticks.map((t) => (
               <span key={t} style={{ left: pct(t) }}>
@@ -744,27 +788,26 @@ function DayRow({ date }) {
           </div>
           <div class="lane main">
             <span class="end-dot" style={{ left: pct(p.leave) }} title={`Set off ${fmtTime(p.leave)}`} />
-            {lane(top, 'ml')}
+            {pills(lanes[0].rows, false)}
             {/* a short run of track after the last stop, then home */}
-            <span class="sg sg-tail" style={{ left: pct(p.end), width: at(xEnd - U(p.end)) }} />
-            <span class="end-dot" style={{ left: at(xEnd) }} title={`Home ${fmtTime(p.end)}`} />
+            <span class="sg sg-tail" style={{ left: pct(p.end), width: `${Math.max(0, xEnd - U(p.end)) / 10}%` }} />
+            <span class="end-dot" style={{ left: `${xEnd / 10}%` }} title={`Home ${fmtTime(p.end)}`} />
           </div>
-          {sw && (
-            <div class={`lane b ${swap ? '' : 'off'}`}>
-              {/* the siding: down from the points, its stops on the straight, and back up before the rejoin */}
+          {lanes.slice(1).map((ln) => (
+            <div key={ln.k} class="lane b">
               <svg class="joins" viewBox="0 0 1000 98" preserveAspectRatio="none" aria-hidden="true">
-                <path class={`j ${swap ? 'live' : 'idle'}`} vector-effect="non-scaling-stroke" d={sw.d} />
+                {ln.spans.map((sp) => (
+                  <path key={sp.split.split} class="j" vector-effect="non-scaling-stroke" d={siding(sp)} />
+                ))}
               </svg>
-              {lane(sw.stops, 'bl')}
-              {!sw.back && <span class={`end-dot ${swap ? '' : 'idle'}`} style={{ left: at(sw.xS) }} title="Plan B ends here" />}
+              {pills(ln.rows, true)}
+              {ln.spans
+                .filter((sp) => sp.home)
+                .map((sp) => (
+                  <span key={`e${sp.split.split}`} class="end-dot" style={{ left: pct(sp.path.end) }} title={`Path ${pathName(ln.k)} home ${fmtTime(sp.path.end)}`} />
+                ))}
             </div>
-          )}
-          {sw && (
-            /* a small switch, sitting on the points */
-            <div class="points-at row-pts" style={{ left: `calc(var(--sp) + (100% - 2 * var(--sp)) * ${(sw.xK / 1000).toFixed(4)})` }}>
-              <PointsLever date={date} p={p} />
-            </div>
-          )}
+          ))}
         </div>
       ) : (
         <div class="strip empty-strip">

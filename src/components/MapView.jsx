@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { weekendDates, plans, settings, setSettings, mapDay, mapSelected, picking, sheet, view, things, placement, platform, say, today, metroVersion, lineOf, lineStyle } from '../state.js';
 import { gmapsPlace, hasLoc } from '../lib/geo.js';
 import { fmtDay, fmtTime, fmtDur, dayName } from '../lib/dates.js';
-import { whenText } from '../lib/timeline.js';
+import { whenText, pathName, planLanes } from '../lib/timeline.js';
 import { buildModel, layoutBranches, layoutSchematic, legPoints, resample, fitter, N_PTS } from '../lib/diagram.js';
 import { metroNet } from '../lib/metro.js';
 import { placeLabels, textWidth } from '../lib/labels.js';
@@ -62,7 +62,7 @@ export function MapView() {
 }
 
 // ---------------------------------------------------------------------------
-// The day in time, under the map: one row a line, Plan B on a row of its own.
+// The day in time, under the map: one row a line, each extra path of a split on a row of its own.
 // ---------------------------------------------------------------------------
 
 function TimeStrip() {
@@ -71,7 +71,7 @@ function TimeStrip() {
   if (!ds.length) return <div class="tstrip empty">Nothing on these lines yet. The map still shows your wishlist.</div>;
   const ps = ds.map((d) => plans.value[d]);
   const A = Math.floor(Math.min(...ps.map((p) => p.leave)) / 60) * 60;
-  const B = Math.ceil(Math.max(...ps.map((p) => Math.max(p.end, p.branch?.plan.end ?? 0))) / 60) * 60;
+  const B = Math.ceil(Math.max(...ps.map((p) => p.end)) / 60) * 60;
   const X = (m) => ((Math.max(A, Math.min(B, m)) - A) / Math.max(B - A, 60)) * 100;
   const ticks = [];
   for (let m = A; m <= B; m += B - A > 600 ? 120 : 60) ticks.push(m);
@@ -108,8 +108,7 @@ function TimeStrip() {
         ))}
       </div>
       {ds.map((d) => {
-        const p = plans.value[d];
-        return [row(d, p.rows, dayName(d).slice(0, 3).toUpperCase()), p.branch && row(d, p.branch.rows, 'B', true)];
+        return planLanes(plans.value[d]).map((ln) => row(d, ln.rows, ln.k ? pathName(ln.k) : dayName(d).slice(0, 3).toUpperCase(), ln.k > 0));
       })}
     </div>
   );
@@ -472,7 +471,7 @@ function Stage() {
   const subOf = (n) => {
     const r = n.row;
     const late = r.warnings.length > 0;
-    return `${n.lane === 'b' ? 'B ' : ''}${many ? `${dayName(n.date).slice(0, 3).toUpperCase()} ` : ''}${fmtTime(r.start)}–${fmtTime(r.end)}${late ? ' LATE' : ''}`;
+    return `${r.split ? `${pathName(r.path)} ` : ''}${many ? `${dayName(n.date).slice(0, 3).toUpperCase()} ` : ''}${fmtTime(r.start)}–${fmtTime(r.end)}${late ? ' LATE' : ''}`;
   };
   for (const g of G2) {
     const n = g.nodes[0];
@@ -567,12 +566,11 @@ function Stage() {
     const isSel = nodes.some((q) => q.row.stop.id === sel);
     const open = () => (sheet.value = { type: 'stop', date: n.date, stopId: r.stop.id });
     const inter = nodes.length > 1;
-    const alt = n.lane === 'b' && !inter;
     const rad = inter ? 11.5 : many ? 10 : 11;
     return (
       <g
         key={n.key}
-        class={`ov-stn ${isSel ? 'sel' : ''} ${alt ? 'alt' : ''} ${inter ? 'inter' : ''} ${r.warnings.length ? 'late' : ''}`}
+        class={`ov-stn ${isSel ? 'sel' : ''} ${inter ? 'inter' : ''} ${r.warnings.length ? 'late' : ''}`}
         style={lineStyle(n.date)}
         opacity={op}
         role="button"
@@ -590,7 +588,7 @@ function Stage() {
           <path class="tick" d={`M${f1(p[0] - 4)} ${f1(p[1] + 0.5)}l3 3 5-6`} />
         ) : (
           <text class="n" x={x} y={f1(p[1] + 0.5)}>
-            {alt ? 'B' : r.n}
+            {r.split ? pathName(r.path) : r.n}
           </text>
         )}
         {r.warnings.length > 0 && !inter && <circle class="late-dot" cx={f1(p[0] + rad - 2)} cy={f1(p[1] - rad + 2)} r="4" />}
@@ -624,14 +622,14 @@ function Stage() {
             </g>
           )}
           <g class="ov-legs" opacity={legOp.toFixed(3)}>
-            {legs.map((x) => x && (!x.l.back || e > 0) && <path key={`c${x.key}`} class={`ov-case m-${x.mode} ${x.l.lane === 'b' ? 'alt' : ''}`} d={x.d} opacity={(x.fresh ? gk : 1) * (x.l.back ? e : 1)} />)}
+            {legs.map((x) => x && (!x.l.back || e > 0) && <path key={`c${x.key}`} class={`ov-case m-${x.mode}`} d={x.d} opacity={(x.fresh ? gk : 1) * (x.l.back ? e : 1)} />)}
             {legs.map(
               (x) =>
                 x &&
                 (!x.l.back || e > 0) && (
-                  <g key={x.key} class={`ov-leg m-${x.mode} ${x.l.lane === 'b' ? 'alt' : ''}`} style={lineStyle(x.l.date)} opacity={(x.fresh ? gk : 1) * (x.l.back ? e : 1)}>
+                  <g key={x.key} class={`ov-leg m-${x.mode}`} style={lineStyle(x.l.date)} opacity={(x.fresh ? gk : 1) * (x.l.back ? e : 1)}>
                     <path class="trk" d={x.d} />
-                    {x.mode === 'metro' && x.l.lane !== 'b' && <path class="core" d={x.d} />}
+                    {x.mode === 'metro' && <path class="core" d={x.d} />}
                   </g>
                 ),
             )}
@@ -692,7 +690,7 @@ function LegTag({ x }) {
   const txt = fmtDur(x.l.mins);
   const w = tagW(x.l.mins);
   return (
-    <g class={`ov-tag ${x.l.lane === 'b' ? 'alt' : ''}`} style={lineStyle(x.l.date)} transform={`translate(${f1(cx - w / 2)} ${f1(cy - 11)})`}>
+    <g class="ov-tag" style={lineStyle(x.l.date)} transform={`translate(${f1(cx - w / 2)} ${f1(cy - 11)})`}>
       <rect width={f1(w)} height="22" rx="11" />
       <svg x="7" y="3.5" width="15" height="15" viewBox="0 0 24 24" class="i">
         {ICON_PATHS[MODE_ICON[x.l.mode] || 'road']}
@@ -718,7 +716,7 @@ function PickBar() {
       }
       sheet.value = { type: 'menu' };
     } else {
-      sheet.value = { type: 'thing', draft: { ...pk.draft, ...(point || {}) }, boardTo: pk.boardTo, branch: pk.branch };
+      sheet.value = { type: 'thing', draft: { ...pk.draft, ...(point || {}) }, boardTo: pk.boardTo, onto: pk.onto };
     }
   };
   return (

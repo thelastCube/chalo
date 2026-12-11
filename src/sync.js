@@ -4,7 +4,7 @@
 // works offline and catches up later. The newest save wins (see syncLogic).
 // Setup: supabase/schema.sql and src/lib/syncConfig.js, as the README says.
 import { signal, effect, batch } from '@preact/signals';
-import { things, days, extraDays, settings, demoMeta, say } from './state.js';
+import { things, days, extraDays, settings, demoMeta, say, migrateDays } from './state.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, syncConfigured } from './lib/syncConfig.js';
 import { decide } from './lib/syncLogic.js';
 
@@ -51,7 +51,7 @@ function apply(data, { quiet = true } = {}) {
   try {
     batch(() => {
       things.value = data.things || {};
-      days.value = data.days || {};
+      days.value = migrateDays(data.days);
       extraDays.value = data.extraDays || [];
       demoMeta.value = data.demoMeta || null;
       const { theme: _t, font: _f, ...rest } = data.settings || {};

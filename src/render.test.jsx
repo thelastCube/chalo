@@ -21,7 +21,19 @@ describe('app', async () => {
     expect(html).toContain('These are demo plans');
     expect(html).toContain('Morning walk, Lodhi Garden');
     expect(html).not.toContain('In which I go to');
-    expect(html).toContain('switch plans'); // the demo Saturday has a Plan B, and its lever
+    expect(html).toContain('Back to one line'); // the demo Saturday splits up, and can join up again
+    expect(html).not.toContain('NaN');
+    S.setSettings({ linesLayout: 'rows' });
+    expect(renderToString(<App />)).not.toContain('NaN');
+    S.setSettings({ linesLayout: 'columns' });
+    for (const w of S.weekends.value.slice(0, 3)) {
+      S.pickedWeekend.value = w;
+      S.view.value = 'map';
+      expect(renderToString(<App />)).not.toContain('NaN');
+      S.view.value = 'lines';
+      expect(renderToString(<App />)).not.toContain('NaN');
+    }
+    S.pickedWeekend.value = null;
     expect(html).toContain('github.com/thelastCube');
     S.view.value = 'itinerary';
     expect(renderToString(<App />)).toContain('Missed the train');
@@ -80,7 +92,7 @@ describe('app', async () => {
     expect(html).toContain('Punch ticket');
     expect(html).toContain('Getting here');
     expect(html).toContain('Get there');
-    expect(html).toContain('Branch off after this stop');
+    expect(html).toContain('Side by side');
     S.sheet.value = { type: 'add', date: '2026-12-13' };
     expect(renderToString(<App />)).toContain('Already on another line');
     S.sheet.value = { type: 'thing', draft: S.things.value[c] };
@@ -98,29 +110,50 @@ describe('app', async () => {
     expect(S.days.value['2026-12-12'].stops.some((s) => s.thing === id)).toBe(true);
   });
 
-  it('a thing rides several days, and Plan B switches with the lever', () => {
+  it('a thing rides several days, and stops run side by side and back', () => {
     const c = Object.values(S.things.value).find((t) => t.title === 'Block printing').id;
     S.board(c, '2026-12-12');
     expect(S.placement.value.get(c).map((x) => x.date)).toEqual(['2026-12-12', '2026-12-13']);
     S.view.value = 'itinerary';
     expect(renderToString(<App />)).toContain('Already riding');
     S.view.value = 'lines';
-    const sat = S.days.value['2026-12-12'];
-    const first = sat.stops[0].id;
-    S.removeStop('2026-12-12', sat.stops.find((x) => x.thing === c).id);
-    S.makeBranch('2026-12-12', first);
-    expect(S.days.value['2026-12-12'].branch.from).toBe(first);
-    S.board(c, '2026-12-12', { branch: true });
-    const before = S.days.value['2026-12-12'].stops.map((x) => x.thing);
-    expect(S.plans.value['2026-12-12'].branch.stops.map((r) => r.thing.id)).toEqual([c]);
-    S.switchPlans('2026-12-12');
-    const after = S.days.value['2026-12-12'];
-    expect(after.stops.map((x) => x.thing)).toContain(c);
-    expect(after.branch.flipped).toBe(true);
-    S.switchPlans('2026-12-12');
-    expect(S.days.value['2026-12-12'].stops.map((x) => x.thing)).toEqual(before);
-    S.dropBranch('2026-12-12');
-    expect(S.days.value['2026-12-12'].branch).toBeUndefined();
+    const D = '2026-12-12';
+    const ids = () => S.days.value[D].stops.map((x) => x.id);
+    const [a, b, k] = ids(); // Sunder Nursery, Block printing (11 am), Qawwali night (6:30 pm)
+    const shape = () => S.days.value[D].stops.map((x) => (x.split ? `${x.id}:${x.path}` : x.id));
+    // the block printing beside the nursery, meeting at the qawwali
+    S.placeStop(D, b, a, 'beside');
+    expect(shape()).toEqual([`${a}:0`, `${b}:1`, k]);
+    expect(S.plans.value[D].stops.find((r) => r.stop.id === k).met).toBe(true);
+    let html = renderToString(<App />);
+    expect(html).toContain('Back to one line');
+    S.sheet.value = { type: 'stop', date: D, stopId: b };
+    html = renderToString(<App />);
+    expect(html).toContain('Path B of 2');
+    expect(html).toContain('The paths meet at Qawwali night');
+    S.sheet.value = null;
+    // the meeting stop joins path A, then the split runs on to home
+    S.placeStop(D, k, a, 'after');
+    expect(shape()).toEqual([`${a}:0`, `${k}:0`, `${b}:1`]);
+    expect(S.canMove(D, k, -1)).toBe(true);
+    S.moveStop(D, k, -1);
+    expect(shape()).toEqual([`${k}:0`, `${a}:0`, `${b}:1`]);
+    S.toPath(D, k, 2); // a path of its own
+    expect(S.plans.value[D].rows.find((r) => r.type === 'split').paths).toHaveLength(3);
+    S.toLine(D, k);
+    expect(shape()).toEqual([`${a}:0`, `${b}:1`, k]);
+    // adding straight onto a path, and beside a stop
+    const z = S.saveThing({ title: 'Chai stop', kind: 'food' });
+    S.board(z, D, { onto: { split: S.days.value[D].stops[0].split, path: 1 } });
+    expect(shape()).toEqual([`${a}:0`, `${b}:1`, `${S.days.value[D].stops[2].id}:1`, k]);
+    S.deleteThing(z);
+    S.unsplit(D, S.days.value[D].stops[0].split);
+    expect(shape()).toEqual([a, b, k]);
+    S.toast.value.action.run(); // undo
+    expect(shape()).toEqual([`${a}:0`, `${b}:1`, k]);
+    S.unsplit(D, S.days.value[D].stops[0].split);
+    S.removeStop(D, k);
+    expect(shape()).toEqual([a, b]);
   });
 
   it('any free day, the map view, punching and the board sheet', () => {

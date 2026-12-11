@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { weekendOf, weekendDays, upcomingWeekends, fmtTime, fmtDur, fmtRange, parseTime } from './dates.js';
 import { capDigits } from '../components/WhenPickers.jsx';
-import { planDay, availableOn, inWhich, branchRoute, FROM_HOME } from './timeline.js';
+import { planDay, availableOn, inWhich, tidyStops, steps, dayHops, migrateDay, planLanes } from './timeline.js';
 import { parseCoords, travel, gmapsRoute } from './geo.js';
 
 describe('dates', () => {
@@ -132,15 +132,62 @@ describe('the time field', () => {
   });
 });
 
-describe('a Plan B from home', () => {
-  const day = { stops: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], branch: { from: FROM_HOME, rejoin: 'c', stops: [{ id: 'x' }] } };
-  it('parts before the first stop and stands in for the ones it skips', () => {
-    const r = branchRoute(day);
-    expect(r.fork).toBe(-1);
-    expect(r.stops.map((s) => s.id)).toEqual(['x', 'c']);
-    expect(r.skipped.map((s) => s.id)).toEqual(['a', 'b']);
+describe('splits: stops side by side', () => {
+  const S = (id, thing, split, path) => (split ? { id, thing, split, path } : { id, thing });
+  const home = { lat: 28.6045, lng: 77.2894 };
+
+  it('keeps each split together, path by path, and a one-path split is just the line', () => {
+    const t = tidyStops([S('1', 'a', 'x', 3), S('2', 'b'), S('3', 'c', 'x', 7), S('4', 'd', 'x', 3)]);
+    expect(t.map((s) => [s.id, s.path])).toEqual([['1', 0], ['4', 0], ['3', 1], ['2', undefined]]);
+    expect(tidyStops([S('1', 'a', 'x', 1), S('2', 'b')])).toEqual([S('1', 'a'), S('2', 'b')]);
+    // two splits with nothing between are one, path to path
+    const m = tidyStops([S('1', 'a', 'x', 0), S('2', 'b', 'x', 1), S('3', 'c', 'y', 0), S('4', 'd', 'y', 1)]);
+    expect(steps(m).map((st) => st.paths.map((q) => q.map((s) => s.id)))).toEqual([[['1', '3'], ['2', '4']]]);
   });
-  it('without a rejoin it is a whole other day', () => {
-    expect(branchRoute({ ...day, branch: { ...day.branch, rejoin: null } }).stops.map((s) => s.id)).toEqual(['x']);
+
+  it('runs paths side by side, the stop after starting once the last gets there', () => {
+    // NGMA (lodhi) beside the bookshop (khan), both meeting for the gig
+    const p = planDay({ date: '2026-12-12', stops: [S('n', 'a', 'x', 0), S('r', 'b', 'x', 1), S('g', 'c')] }, (id) => T[id], { home });
+    const sp = p.rows.find((r) => r.type === 'split');
+    expect(sp.paths.map((q) => q.stops.map((r) => r.thing.id))).toEqual([['a'], ['b']]);
+    const meet = p.stops.find((r) => r.stop.id === 'g');
+    expect(meet.met).toBe(true);
+    expect(meet.arrive).toBe(Math.max(...sp.paths.map((q) => q.end)));
+    expect(sp.paths.map((q) => q.rows.at(-1).type)).toContain('free'); // the first in waits for the other
+    expect(p.stops.map((r) => r.thing.id)).toEqual(['a', 'b', 'c']);
+    expect(p.end).toBeGreaterThan(meet.end); // and home together
+    expect(p.rows.at(-1).toHome).toBe(true);
+    expect(planLanes(p).map((ln) => ln.rows.filter((r) => r.type === 'stop').map((r) => r.thing.id))).toEqual([['a', 'c'], ['b']]);
+  });
+
+  it('a split at the end of the day: each path heads home on its own', () => {
+    const p = planDay({ date: '2026-12-12', stops: [S('1', 'b'), S('2', 'a', 'x', 0), S('3', 'c', 'x', 1)] }, (id) => T[id], { home });
+    const sp = p.rows.at(-1);
+    expect(sp.type).toBe('split');
+    expect(sp.meets).toBe(null);
+    expect(sp.paths.every((q) => q.rows.at(-1).toHome)).toBe(true);
+    expect(p.end).toBe(Math.max(...sp.paths.map((q) => q.end)));
+  });
+
+  it('from the front door, each path sets off just in time for its own first stop', () => {
+    const p = planDay({ date: '2026-12-12', stops: [S('1', 'a', 'x', 0), S('2', 'c', 'x', 1)] }, (id) => T[id], { home });
+    const [a, c] = p.rows[0].paths;
+    expect(a.rows[0].fromHome && c.rows[0].fromHome).toBe(true);
+    expect(c.leave).toBeGreaterThan(a.leave); // the gig is at 7 pm
+    expect(p.leave).toBe(a.leave);
+  });
+
+  it('knows every hop, for fetching routes', () => {
+    const hops = dayHops([S('1', 'a'), S('2', 'b', 'x', 0), S('3', 'c', 'x', 1), S('4', 'd')]).map(([a, b]) => `${a?.id || 'H'}>${b?.id || 'H'}`);
+    expect(hops).toEqual(['H>1', '1>2', '1>3', '2>4', '3>4', '4>H']);
+  });
+
+  it('turns an old Plan B into a split', () => {
+    const old = { stops: [S('a', 'a'), S('b', 'b'), S('c', 'c')], branch: { from: '@home', rejoin: 'c', stops: [S('x', 'd')] } };
+    const d = migrateDay(old);
+    expect(d.branch).toBeUndefined();
+    expect(steps(d.stops).map((st) => (st.stop ? st.stop.id : st.paths.map((q) => q.map((s) => s.id))))).toEqual([[['a', 'b'], ['x']], 'c']);
+    // a Plan B with no stops of its own was only a shortcut: it just goes
+    expect(migrateDay({ ...old, branch: { ...old.branch, stops: [] } }).stops.map((s) => s.id)).toEqual(['a', 'b', 'c']);
   });
 });

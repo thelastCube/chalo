@@ -1,7 +1,6 @@
 import { signal, computed, effect, batch } from '@preact/signals';
 import { todayIso, upcomingWeekends, weekendDays, weekendOf, nowMin, toMin, dow } from './lib/dates.js';
-import { planDay, availableOn, branchRoute, forkIndex, FROM_HOME } from './lib/timeline.js';
-export { FROM_HOME };
+import { planDay, availableOn, tidyStops, steps, dayHops, migrateDay, pathName } from './lib/timeline.js';
 import { kindOf, PALETTE, DEFAULT_LINE } from './lib/kinds.js';
 import { buildDemo, DEMO_VERSION } from './lib/demo.js';
 import { loadMetro } from './lib/metro.js';
@@ -24,9 +23,11 @@ export const clock = signal(nowMin());
 
 // thing: { id, title, kind, place, lat, lng, url, notes, from, to, start, end, mins, visited, created }
 export const things = signal(saved.things || {});
-// days[date] = { name, leave, color, stops: [{ id, thing, at, mins, travel, via }],
-//   branch?: { name, from, rejoin, flipped, stops: [...] } }  (Plan B, see branchRoute)
-export const days = signal(saved.days || {});
+// days[date] = { name, leave, color, stops: [{ id, thing, at, mins, travel, via, split?, path? }] }
+// Stops sharing a split run side by side, one track per path (see lib/timeline.js).
+/** Days saved before splits had one Plan B each: it becomes a split. */
+export const migrateDays = (ds) => Object.fromEntries(Object.entries(ds || {}).map(([date, d]) => [date, migrateDay(d)]));
+export const days = signal(migrateDays(saved.days));
 export const extraDays = signal(saved.extraDays || []);
 
 /** Where days set off from unless you pin your own home. */
@@ -100,18 +101,15 @@ export const weekend = computed(() => {
 
 export const weekendDates = computed(() => weekendDays(weekend.value, extraDays.value));
 
-/** thing id -> [{ date, branch }], for days that haven't passed, in date order. */
+/** thing id -> [{ date, path }], for days that haven't passed, in date order. path: its letter on a split, if on one. */
 export const placement = computed(() => {
   const m = new Map();
-  const put = (id, date, branch) => {
-    if (!m.has(id)) m.set(id, []);
-    if (!m.get(id).some((p) => p.date === date)) m.get(id).push({ date, branch });
-  };
   for (const date of Object.keys(days.value).sort()) {
     if (date < today.value) continue;
-    const d = days.value[date];
-    for (const s of d.stops || []) put(s.thing, date, false);
-    for (const s of d.branch?.stops || []) put(s.thing, date, true);
+    for (const s of days.value[date].stops || []) {
+      if (!m.has(s.thing)) m.set(s.thing, []);
+      if (!m.get(s.thing).some((p) => p.date === date)) m.get(s.thing).push({ date, path: s.split ? pathName(s.path) : null });
+    }
   }
   return m;
 });
@@ -162,11 +160,10 @@ export const legPairs = computed(() => {
   const out = [];
   for (const [date, d] of Object.entries(days.value)) {
     if (date < today.value) continue;
-    for (const list of [d.stops || [], branchRoute(d)?.stops || []]) {
-      const located = list.map((s) => ts[s.thing]).filter(hasLoc);
-      for (let i = 1; i < located.length; i++) out.push([located[i - 1], located[i]]);
-      if (hasLoc(home) && located.length) out.push([home, located[0]], [located.at(-1), home]);
-    }
+    // hops between located places; a stop with no place yet is skipped over
+    const at = (s) => (s ? ts[s.thing] : home);
+    const located = (d.stops || []).filter((s) => hasLoc(ts[s.thing]));
+    for (const [a, b] of dayHops(located)) if (hasLoc(at(a)) && hasLoc(at(b))) out.push([at(a), at(b)]);
   }
   return out;
 });
@@ -192,33 +189,10 @@ export const plans = computed(() => {
   const ts = things.value;
   const get = (id) => ts[id];
   for (const date of new Set([...weekendDates.value, ...Object.keys(days.value)])) {
-    const day = { ...days.value[date], date };
-    const p = planDay(day, get, { home, leg: legFn });
+    const p = planDay({ ...days.value[date], date }, get, { home, leg: legFn });
     // the way back home is the plan's last row (the map draws it too)
     const tail = p.rows.at(-1);
     if (tail?.toHome) p.back = tail;
-    const route = branchRoute(day);
-    if (route) {
-      const alt = planDay({ ...day, stops: route.stops }, get, { home, leg: legFn });
-      const ids = route.ids;
-      // from home (fork -1) the branch's rows start with its own way out of the door
-      const fid = route.fork >= 0 ? day.stops[route.fork].id : null;
-      const a = fid ? alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === fid) : -1;
-      const rid = route.rejoin != null ? day.stops[route.rejoin].id : null;
-      const b = rid ? alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === rid) : alt.rows.length;
-      p.branch = {
-        name: day.branch.name || 'Plan B',
-        flipped: Boolean(day.branch.flipped),
-        route,
-        plan: alt,
-        rows: alt.rows.slice(a + 1, b), // legs, waits and stops between the fork and the rejoin
-        stops: alt.stops.filter((r) => ids.has(r.stop.id)),
-        fromHome: route.fork < 0,
-        forkStop: route.fork >= 0 ? p.stops[route.fork] : null,
-        rejoinStop: rid ? alt.stops.find((r) => r.stop.id === rid) : null,
-        mainRejoin: rid ? p.stops.find((r) => r.stop.id === rid) : null,
-      };
-    }
     out[date] = p;
   }
   return out;
@@ -277,41 +251,50 @@ export function deleteThing(id) {
   say(`Deleted “${t?.title}”`, { label: 'Undo', run: undo });
 }
 
-/** Keep a day's Plan B pointing at stops that are still there. */
-function tidy(d) {
-  const b = d.branch;
-  if (!b) return d;
-  const fi = forkIndex(d.stops, b.from);
-  if (fi == null) {
-    const { branch: _, ...rest } = d;
-    return rest;
-  }
-  const ri = b.rejoin ? d.stops.findIndex((s) => s.id === b.rejoin) : -1;
-  return ri > fi || !b.rejoin ? d : { ...d, branch: { ...b, rejoin: null } };
-}
-
 const patchDays = (date, fn) => {
   const d = days.value[date] || { stops: [] };
-  const copy = { ...d, stops: [...(d.stops || [])] };
-  if (d.branch) copy.branch = { ...d.branch, stops: [...(d.branch.stops || [])] };
-  days.value = { ...days.value, [date]: tidy(fn(copy)) };
+  const out = fn({ ...d, stops: [...(d.stops || [])] });
+  days.value = { ...days.value, [date]: { ...out, stops: tidyStops(out.stops) } };
 };
 
-/** Where in a day a stop lives: the main line or its Plan B. */
-const listOf = (d, stopId) => (d.branch?.stops?.some((s) => s.id === stopId) ? d.branch.stops : d.stops);
+/** Put a stop in a list before, after or beside another: in line with it, or on a path of its own next to it. */
+function placeIn(stops, stop, targetId, where) {
+  const { split: _s, path: _p, ...s } = stop;
+  const list = stops.filter((x) => x.id !== stop.id);
+  const t = list.find((x) => x.id === targetId);
+  if (!t) return stops;
+  const at = list.indexOf(t);
+  if (where === 'beside') {
+    if (t.split) {
+      // one more path on the split the target is on
+      const n = Math.max(...list.filter((x) => x.split === t.split).map((x) => x.path)) + 1;
+      list.splice(at + 1, 0, { ...s, split: t.split, path: n });
+    } else {
+      const id = uid();
+      list.splice(at, 1, { ...t, split: id, path: 0 }, { ...s, split: id, path: 1 });
+    }
+    return list;
+  }
+  // in line with it: on its path, if it's on one
+  list.splice(where === 'after' ? at + 1 : at, 0, t.split ? { ...s, split: t.split, path: t.path } : s);
+  return list;
+}
 
-/** Put a thing on a day's line, or on its Plan B. A thing can ride several days. */
-export function board(thingId, date, { branch = false } = {}) {
+/** Put a thing on a day's line, or beside a stop, or on a path of a split. A thing can ride several days. */
+export function board(thingId, date, { onto } = {}) {
   const t = things.value[thingId];
-  const d0 = days.value[date];
-  const list0 = branch ? d0?.branch?.stops : d0?.stops;
-  if (list0?.some((s) => s.thing === thingId)) return date;
+  if (days.value[date]?.stops?.some((s) => s.thing === thingId)) return date;
   patchDays(date, (d) => {
-    if (branch && d.branch) {
-      d.branch.stops.push({ id: uid(), thing: thingId });
+    const stop = { id: uid(), thing: thingId };
+    if (onto?.beside) return { ...d, stops: placeIn(d.stops, stop, onto.beside, 'beside') };
+    if (onto?.split) {
+      const on = d.stops.filter((s) => s.split === onto.split);
+      const last = on.filter((s) => s.path === onto.path).at(-1);
+      if (last) return { ...d, stops: placeIn(d.stops, stop, last.id, 'after') };
+      if (on.length) d.stops.splice(d.stops.indexOf(on.at(-1)) + 1, 0, { ...stop, split: onto.split, path: onto.path });
+      else d.stops.push(stop);
       return d;
     }
-    const stop = { id: uid(), thing: thingId };
     // keep fixed-time things in time order; everything else joins the end
     const at = kindOf(t).fixed && t.start ? toMin(t.start) : null;
     let i = d.stops.length;
@@ -322,6 +305,9 @@ export function board(thingId, date, { branch = false } = {}) {
         return oa != null && oa > at;
       });
       if (later >= 0) i = later;
+      // not into the middle of a split: before it
+      const hit = d.stops[i];
+      if (hit?.split) i = d.stops.findIndex((s) => s.split === hit.split);
     }
     d.stops.splice(i, 0, stop);
     return d;
@@ -336,10 +322,8 @@ export function unboard(thingId, { quiet } = {}) {
   const next = {};
   for (const [date, d] of Object.entries(days.value)) {
     const stops = (d.stops || []).filter((s) => s.thing !== thingId);
-    let out = { ...d, stops };
-    if (d.branch) out.branch = { ...d.branch, stops: (d.branch.stops || []).filter((s) => s.thing !== thingId) };
-    if (stops.length !== (d.stops || []).length || out.branch?.stops.length !== d.branch?.stops?.length) had = true;
-    next[date] = tidy(out);
+    if (stops.length !== (d.stops || []).length) had = true;
+    next[date] = { ...d, stops: tidyStops(stops) };
   }
   if (had) days.value = next;
   if (had && !quiet) say('Back on the wishlist', { label: 'Undo', run: undo });
@@ -348,98 +332,106 @@ export function unboard(thingId, { quiet } = {}) {
 /** Take one stop off one day. */
 export function removeStop(date, stopId) {
   const undo = snapshot();
-  patchDays(date, (d) => {
-    d.stops = d.stops.filter((s) => s.id !== stopId);
-    if (d.branch) d.branch.stops = d.branch.stops.filter((s) => s.id !== stopId);
-    return d;
-  });
+  patchDays(date, (d) => ({ ...d, stops: d.stops.filter((s) => s.id !== stopId) }));
   say('Taken off the line', { label: 'Undo', run: undo });
 }
 
+/**
+ * One place earlier or later: along its path if it's on a split, else along
+ * the line, where a whole split counts as one place.
+ */
 export function moveStop(date, stopId, dir) {
   patchDays(date, (d) => {
-    const list = listOf(d, stopId);
-    const i = list.findIndex((s) => s.id === stopId);
+    const s = d.stops.find((x) => x.id === stopId);
+    if (!s) return d;
+    if (s.split) {
+      const mates = d.stops.filter((x) => x.split === s.split && x.path === s.path);
+      const o = mates[mates.indexOf(s) + dir];
+      if (!o) return d;
+      const i = d.stops.indexOf(s);
+      const j = d.stops.indexOf(o);
+      [d.stops[i], d.stops[j]] = [d.stops[j], d.stops[i]];
+      return d;
+    }
+    const st = steps(d.stops);
+    const i = st.findIndex((x) => x.stop?.id === stopId);
     const j = i + dir;
-    if (i < 0 || j < 0 || j >= list.length) return d;
-    [list[i], list[j]] = [list[j], list[i]];
-    return d;
+    if (i < 0 || j < 0 || j >= st.length) return d;
+    [st[i], st[j]] = [st[j], st[i]];
+    return { ...d, stops: st.flatMap((x) => (x.stop ? [x.stop] : x.paths.flat())) };
   });
 }
 
+/** Can a stop move earlier (-1) or later (1)? */
+export function canMove(date, stopId, dir) {
+  const list = days.value[date]?.stops || [];
+  const s = list.find((x) => x.id === stopId);
+  if (!s) return false;
+  if (s.split) {
+    const mates = list.filter((x) => x.split === s.split && x.path === s.path);
+    return Boolean(mates[mates.indexOf(s) + dir]);
+  }
+  const st = steps(list);
+  return Boolean(st[st.findIndex((x) => x.stop?.id === stopId) + dir]);
+}
+
 export function patchStop(date, stopId, patch) {
-  patchDays(date, (d) => {
-    const map = (s) => (s.id === stopId ? clean({ ...s, ...patch }) : s);
-    d.stops = d.stops.map(map);
-    if (d.branch) d.branch.stops = d.branch.stops.map(map);
-    return d;
-  });
+  patchDays(date, (d) => ({ ...d, stops: d.stops.map((s) => (s.id === stopId ? clean({ ...s, ...patch }) : s)) }));
 }
 
 export const patchDay = (date, patch) => patchDays(date, (d) => clean({ ...d, ...patch }));
 
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 
-// ---------- Plan B ----------
+// ---------- side by side ----------
 
 /**
- * Branch off after a stop, or from home (FROM_HOME) before the first one. By
- * default it rejoins two stops on, so it stands in for one.
+ * Move a stop before or after another (in line with it, on its path if it's on
+ * one), or beside it: the two run side by side, or it takes a new path on the
+ * split the other is on. Dropping a card does this; so do the stop's buttons.
  */
-export function makeBranch(date, fromStopId) {
-  patchDays(date, (d) => {
-    const i = forkIndex(d.stops, fromStopId);
-    if (i == null) return d;
-    d.branch = { name: 'Plan B', from: fromStopId, rejoin: d.stops[i + 2]?.id || null, stops: [] };
-    return d;
-  });
-}
-
-/**
- * Move a stop across between the line and its Plan B, keeping its settings.
- * Onto Plan B it goes last; back onto the line, it goes just before the rejoin.
- */
-export function crossOver(date, stopId) {
-  patchDays(date, (d) => {
-    if (!d.branch) return d;
-    const onB = d.branch.stops.findIndex((s) => s.id === stopId);
-    if (onB >= 0) {
-      const [s] = d.branch.stops.splice(onB, 1);
-      const ri = d.branch.rejoin ? d.stops.findIndex((x) => x.id === d.branch.rejoin) : -1;
-      d.stops.splice(ri < 0 ? d.stops.length : ri, 0, s);
-      return d;
-    }
-    const i = d.stops.findIndex((s) => s.id === stopId);
-    if (i < 0 || stopId === d.branch.from) return d; // the fork stop stays: the branch hangs off it
-    const [s] = d.stops.splice(i, 1);
-    d.branch.stops.push(s);
-    return d;
-  });
-}
-
-export const setRejoin = (date, stopId) => patchDays(date, (d) => (d.branch ? { ...d, branch: { ...d.branch, rejoin: stopId } } : d));
-export const renameBranch = (date, name) => patchDays(date, (d) => (d.branch ? { ...d, branch: { ...d.branch, name: name || 'Plan B' } } : d));
-
-export function dropBranch(date) {
+export function placeStop(date, stopId, targetId, where) {
+  if (stopId === targetId) return;
   const undo = snapshot();
+  const list = days.value[date]?.stops || [];
+  const name = (id) => things.value[list.find((x) => x.id === id)?.thing]?.title;
   patchDays(date, (d) => {
-    const { branch: _, ...rest } = d;
-    return rest;
+    const s = d.stops.find((x) => x.id === stopId);
+    return s ? { ...d, stops: placeIn(d.stops, s, targetId, where) } : d;
   });
-  say('Plan B dropped', { label: 'Undo', run: undo });
+  const what = where === 'beside' ? `${name(stopId)} runs beside ${name(targetId)}` : `${name(stopId)} goes ${where} ${name(targetId)}`;
+  say(what, { label: 'Undo', run: undo });
 }
 
-/** Throw the points: Plan B becomes the line, and the stops it replaced become the branch. */
-export function switchPlans(date) {
-  const d = days.value[date];
-  const route = branchRoute(d);
-  if (!route) return;
-  const from = route.fork >= 0 ? d.stops[route.fork].id : FROM_HOME;
-  const rejoin = route.rejoin != null ? d.stops[route.rejoin].id : null;
-  days.value = {
-    ...days.value,
-    [date]: { ...d, stops: route.stops, branch: { ...d.branch, from, rejoin, stops: route.skipped, flipped: !d.branch.flipped } },
-  };
+/** Onto path k of the split a stop is on (k past the last: a new path), at its end. */
+export function toPath(date, stopId, k) {
+  patchDays(date, (d) => {
+    const s = d.stops.find((x) => x.id === stopId);
+    if (!s?.split || s.path === k) return d;
+    const last = d.stops.filter((x) => x.split === s.split && x.path === k && x.id !== stopId).at(-1);
+    if (last) return { ...d, stops: placeIn(d.stops, s, last.id, 'after') };
+    return { ...d, stops: d.stops.map((x) => (x.id === stopId ? { ...x, path: k } : x)) };
+  });
+}
+
+/** Off its path and back on the line, just after the split: where the paths meet. */
+export function toLine(date, stopId) {
+  patchDays(date, (d) => {
+    const s = d.stops.find((x) => x.id === stopId);
+    if (!s?.split) return d;
+    const { split: _s, path: _p, ...plain } = s;
+    const list = d.stops.filter((x) => x.id !== stopId);
+    const last = list.findLastIndex((x) => x.split === s.split);
+    list.splice(last < 0 ? list.length : last + 1, 0, plain);
+    return { ...d, stops: list };
+  });
+}
+
+/** Undo a split: its stops go back on the line, one after another, path A first. */
+export function unsplit(date, splitId) {
+  const undo = snapshot();
+  patchDays(date, (d) => ({ ...d, stops: d.stops.map(({ split, path, ...s }) => (split === splitId ? s : { split, path, ...s })) }));
+  say('Back to one line', { label: 'Undo', run: undo });
 }
 
 // ---------- days ----------
@@ -487,7 +479,7 @@ export function importJson(text) {
   const undo = snapshot();
   batch(() => {
     things.value = j.things;
-    days.value = j.days;
+    days.value = migrateDays(j.days);
     extraDays.value = j.extraDays || [];
     if (j.settings) settings.value = { ...settings.value, ...j.settings };
   });
@@ -516,8 +508,8 @@ export function loadDemo() {
     for (const [date, day] of Object.entries(d.days)) {
       const mine = next[date];
       const own = (mine?.stops || []).filter((s) => !d.things[s.thing]);
-      // a day with nothing of yours on it takes the demo's whole, Plan B and all
-      next[date] = own.length ? { ...day, ...mine, stops: [...own, ...day.stops] } : day;
+      // a day with nothing of yours on it takes the demo's whole, splits and all
+      next[date] = own.length ? { ...day, ...mine, stops: tidyStops([...own, ...day.stops]) } : day;
     }
     days.value = next;
     extraDays.value = [...new Set([...extraDays.value, ...d.extraDays])].sort();
@@ -542,9 +534,7 @@ function stripDemo() {
     for (const [date, day] of Object.entries(days.value)) {
       const stops = (day.stops || []).filter((s) => !demoIds.has(s.thing));
       if (!stops.length && meta.days.includes(date)) continue;
-      const out = { ...day, stops };
-      if (day.branch) out.branch = { ...day.branch, stops: (day.branch.stops || []).filter((s) => !demoIds.has(s.thing)) };
-      next[date] = tidy(out);
+      next[date] = { ...day, stops: tidyStops(stops) };
     }
     days.value = next;
     extraDays.value = extraDays.value.filter((x) => !meta.extraDays.includes(x) || next[x]?.stops?.length);

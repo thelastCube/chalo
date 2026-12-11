@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planDay, branchRoute } from './timeline.js';
+import { planDay } from './timeline.js';
 import { buildModel, layoutBranches, layoutSchematic, legPoints, elbow, resample, HOME_KEY, CELL } from './diagram.js';
 
 const home = { lat: 28.6045, lng: 77.2894, name: 'Mayur Vihar Phase 1' };
@@ -11,52 +11,48 @@ const T = {
   x: { id: 'x', title: 'No pin yet', kind: 'other' },
 };
 const get = (id) => T[id];
+// Lodhi, then Khan Market beside Triveni (with an unpinned stop on A), meeting at the IHC
 const day = {
   date: '2026-12-12',
   stops: [
     { id: 's1', thing: 'a' },
-    { id: 's2', thing: 'b' },
-    { id: 's3', thing: 'x' },
+    { id: 's2', thing: 'b', split: 'x', path: 0 },
+    { id: 's3', thing: 'x', split: 'x', path: 0 },
+    { id: 'b1', thing: 'd', split: 'x', path: 1 },
     { id: 's4', thing: 'c' },
   ],
-  branch: { name: 'If it rains', from: 's1', rejoin: 's4', stops: [{ id: 'b1', thing: 'd' }] },
 };
 
-function plansFor(d) {
-  const p = planDay(d, get, { home });
-  const route = branchRoute(d);
-  const alt = planDay({ ...d, stops: route.stops }, get, { home });
-  const a = alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === 's1');
-  const z = alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === 's4');
-  p.branch = { rows: alt.rows.slice(a + 1, z), forkStop: p.stops[0], mainRejoin: p.stops[3], plan: alt };
-  return { [d.date]: p };
-}
-
 describe('map diagram', () => {
-  const plans = plansFor(day);
+  const plans = { [day.date]: planDay(day, get, { home }) };
   const m = buildModel({ dates: [day.date], plans, home, wishlist: [T.d, T.x] });
+  const K = (id) => `2026-12-12|${id}`;
 
-  it('joins home and the located stops, with Plan B forking off and rejoining', () => {
-    expect(m.nodes.filter((n) => n.kind === 'stop').map((n) => n.key)).toEqual(['2026-12-12|m|s1', '2026-12-12|m|s2', '2026-12-12|m|s4', '2026-12-12|b|b1']);
+  it('joins home and the located stops, the paths of a split each leaving and meeting the line', () => {
+    expect(m.nodes.filter((n) => n.kind === 'stop').map((n) => n.key)).toEqual([K('s1'), K('s2'), K('b1'), K('s4')]);
     expect(m.unpinned.map((t) => t.id)).toEqual(['x']);
-    expect(m.legs.map((l) => [l.a, l.b, l.lane])).toEqual([
-      [HOME_KEY, '2026-12-12|m|s1', 'm'],
-      ['2026-12-12|m|s1', '2026-12-12|m|s2', 'm'],
-      ['2026-12-12|m|s2', '2026-12-12|m|s4', 'm'],
-      ['2026-12-12|m|s1', '2026-12-12|b|b1', 'b'],
-      ['2026-12-12|b|b1', '2026-12-12|m|s4', 'b'],
+    expect(m.legs.filter((l) => !l.back).map((l) => [l.a, l.b])).toEqual([
+      [HOME_KEY, K('s1')],
+      [K('s1'), K('s2')],
+      [K('s1'), K('b1')],
+      [K('s2'), K('s4')],
+      [K('b1'), K('s4')],
     ]);
+    expect(m.legs.filter((l) => l.back).map((l) => [l.a, l.b])).toEqual([[K('s4'), HOME_KEY]]);
+    expect(m.shapes.get(day.date)).toEqual([K('s1'), { paths: [[K('s2')], [K('b1')]] }, K('s4')]);
     expect(m.nodes.filter((n) => n.kind === 'wish').map((n) => n.thing.id)).toEqual(['d']); // no pin, no place on the map
   });
 
-  it('lays out branches: one row per day, Plan B beside it, room before the rejoin', () => {
+  it('lays out branches: one row per day, path B beside path A, the meeting stop after both', () => {
     const L = layoutBranches(m);
-    const [, y1] = L.pos.get('2026-12-12|m|s1');
-    const [bx, by] = L.pos.get('2026-12-12|b|b1');
-    const [rx] = L.pos.get('2026-12-12|m|s4');
+    const [ax, ay] = L.pos.get(K('s2'));
+    const [bx, by] = L.pos.get(K('b1'));
+    const [rx, ry] = L.pos.get(K('s4'));
     expect(L.pos.get(HOME_KEY)).toEqual([0, 0]);
-    expect(by).not.toBe(y1);
-    expect(bx).toBeLessThan(rx);
+    expect(bx).toBe(ax);
+    expect(by).not.toBe(ay);
+    expect(ry).toBe(ay);
+    expect(rx).toBeGreaterThan(bx);
     expect(L.siding?.label).toBe('Wishlist');
   });
 
