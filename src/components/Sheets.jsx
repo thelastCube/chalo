@@ -1,4 +1,6 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { sync, signIn, signOut, syncNow } from '../sync.js';
+import { SYNC_EMAIL } from '../lib/syncConfig.js';
 import {
   sheet, toast, things, days, plans, platform, placement, boardableDays, settings, setSettings, today, view, picking, pickedWeekend, weekends, weekend, extraDays, mapDay,
   routes, metroVersion, board, unboard, removeStop, moveStop, patchStop, setVisited, exportJson, importJson, say, fitsDay, hasDemo, loadDemo, clearDemo,
@@ -490,6 +492,66 @@ export function WeekendLine({ onPick }) {
   );
 }
 
+const ago = (t) => {
+  if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
+};
+
+/** Signing in to sync between your devices. */
+function SyncCtl() {
+  const s = sync.value;
+  const [email, setEmail] = useState(SYNC_EMAIL);
+  const [pw, setPw] = useState('');
+  if (s.status === 'off') return null;
+  if (!s.email)
+    return (
+      <div class="ctl wrap">
+        <h3>Sync</h3>
+        <form
+          class="sync-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (await signIn(email.trim(), pw)) setPw('');
+          }}
+        >
+          {SYNC_EMAIL ? (
+            <input type="email" value={SYNC_EMAIL} autoComplete="username" hidden readOnly />
+          ) : (
+            <input type="email" value={email} onInput={(e) => setEmail(e.currentTarget.value)} placeholder="Email" autoComplete="username" required />
+          )}
+          <input type="password" value={pw} onInput={(e) => setPw(e.currentTarget.value)} placeholder="Password" autoComplete="current-password" required />
+          <button class="key" disabled={s.status === 'busy' || s.status === 'starting'}>
+            {s.status === 'busy' ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+        <p class={`hint ${s.msg ? 'warn' : ''}`}>{s.msg || 'Sign in to keep your plans in step across your phone and laptop.'}</p>
+      </div>
+    );
+  const line = {
+    busy: 'Syncing…',
+    synced: `Synced ${ago(s.at)}`,
+    offline: 'Offline: it’ll save when you’re back',
+    error: `Couldn’t sync: ${s.msg}`,
+    starting: 'Starting…',
+  }[s.status];
+  return (
+    <div class="ctl wrap">
+      <h3>Sync</h3>
+      <span class={`sync-state ${s.status}`}>
+        <span class="lamp" /> {line}
+      </span>
+      <button class="key" disabled={s.status === 'busy'} onClick={() => syncNow()}>
+        Sync now
+      </button>
+      <button class="link" onClick={() => signOut()}>
+        Sign out
+      </button>
+      <p class="hint">Signed in as {s.email}. Changes save a couple of seconds after you make them.</p>
+    </div>
+  );
+}
+
 function MenuSheet() {
   const s = settings.value;
   const download = () => {
@@ -603,6 +665,7 @@ function MenuSheet() {
           </button>
         )}
       </div>
+      <SyncCtl />
       <div class="ctl wrap">
         <h3>Backup</h3>
         <button class="key" onClick={download}>
@@ -612,11 +675,10 @@ function MenuSheet() {
           Load a backup
           <input type="file" accept="application/json,.json" onChange={load} hidden />
         </label>
-        <p class="hint">Everything lives in this browser only. Keep a backup if you switch phones.</p>
+        <p class="hint">{sync.value.email ? 'A file of everything, in case sync ever lets you down.' : 'Everything lives in this browser only. Keep a backup if you switch phones.'}</p>
       </div>
       <p class="colophon">
-        Lines after The Pudding’s <a href="https://pudding.cool/2023/09/invisible-epidemic/">24 hours in an invisible epidemic</a>; “In which I go to…” after{' '}
-        <a href="https://pudding.cool/2025/10/walk/">Walkachusetts</a>. Metro network and routes from OpenStreetMap (ODbL).
+        Lines after The Pudding’s <a href="https://pudding.cool/2023/09/invisible-epidemic/">24 hours in an invisible epidemic</a>. Metro network and routes from OpenStreetMap (ODbL).
       </p>
     </div>
   );

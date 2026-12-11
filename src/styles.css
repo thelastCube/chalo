@@ -2473,6 +2473,53 @@ main {
   width: 100%;
   margin-bottom: 0;
 }
+/* sync */
+.sync-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.sync-form input {
+  flex: 1 1 160px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  font: 500 15px var(--f-mono);
+}
+.sync-form input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+.ctl .hint.warn {
+  color: var(--warn);
+}
+.sync-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13.5px var(--f-mono);
+}
+.sync-state .lamp {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-3);
+}
+.sync-state.synced .lamp {
+  background: var(--ok);
+  box-shadow: 0 0 6px var(--ok);
+}
+.sync-state.busy .lamp {
+  background: var(--led);
+  animation: chev 0.9s steps(1) infinite;
+}
+.sync-state.error .lamp,
+.sync-state.offline .lamp {
+  background: var(--warn);
+}
 .ctl .keys {
   display: inline-flex;
 }

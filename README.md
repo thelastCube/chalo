@@ -40,7 +40,7 @@ stops, and Chalo does the arithmetic (travel, gaps, clashes).
 
 ## Demo plans
 
-On the very first visit Chalo fills the next two weekends with made-up Delhi plans
+On the very first visit Chalo fills the next three weekends with made-up Delhi plans
 (src/lib/demo.js), dated from today. A note on the Lines and Itinerary views, and Settings → Demo,
 clear them. Clearing takes out every demo ticket, its stops and the days the demo made; anything
 you added, or any demo ticket you edited, stays. Settings → Demo can bring the demo back.
@@ -50,7 +50,35 @@ you added, or any demo ticket you edited, stays. Settings → Demo can bring the
 Everything is stored in this browser's localStorage (`chalo:v1`). Settings → Backup downloads it
 as JSON and can load it back. The only things sent anywhere: map tiles (OpenFreeMap), and place
 search text you type (Photon / OpenStreetMap), and the pairs of stops whose walking and road
-routes are fetched (OSRM). The leg from home is never routed, so your home pin never leaves the browser.
+routes are fetched (OSRM), including the legs from home and back, so the routing server sees your
+home pin. If you turn on sync, your plans and settings (home included) go to your Supabase row.
+
+## Sync between devices (optional, Supabase)
+
+Off until configured; without it everything lives in the browser. With it,
+your whole plan is one row in a Supabase table, saved a couple of seconds
+after each change and fetched when the app opens or comes back into view.
+The newest save wins; a device's first sync takes what's saved (with an undo).
+
+1. Create a Supabase project. In **SQL Editor**, run `supabase/schema.sql`
+   (the `plans` table and its row-level security: you read and write only
+   your own row).
+2. **Authentication → Sign In / Providers**: turn off "Allow new users to
+   sign up". **Authentication → Users → Add user**: your email and password,
+   auto-confirmed.
+3. Fill in `src/lib/syncConfig.js`: the project URL, the anon public key
+   (Project Settings → API) and, to type only the password, your email. None
+   of these are secret.
+4. Sign in from **Settings → Sync**.
+
+The password is weak on purpose and guessable by anyone who tries; that's
+accepted (see the note in `syncConfig.js`). Keep a backup now and then.
+
+## Deploying
+
+GitHub Pages, by `.github/workflows/deploy.yml`: every push to `main` runs
+the tests, builds with base `/chalo/`, and publishes `dist/`. One-time: repo
+Settings → Pages → Source: GitHub Actions.
 
 ## Design references (The Pudding)
 
