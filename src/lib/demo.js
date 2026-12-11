@@ -1,11 +1,12 @@
 import { addDays, weekendOf } from './dates.js';
+import { FROM_HOME } from './timeline.js';
 
 /**
  * A made-up but plausible Delhi fortnight, dated from today so it always lands
  * on the coming weekends. Everything carries `demo: true` (things) or lives in
  * the returned `days` / `extraDays`, so it can all be cleared later.
  */
-export const DEMO_VERSION = 2;
+export const DEMO_VERSION = 3;
 
 export function buildDemo(today) {
   let sat = weekendOf(today);
@@ -92,10 +93,10 @@ export function buildDemo(today) {
       stops: stops(['humayun', 'sunder', 'karim']),
       branch: { name: 'If friends come', from: 'demo-s-humayun', rejoin: 'demo-s-karim', stops: alt(['zoo', 'qila']) },
     },
-    // forks right after the first stop
+    // forks at home: two ways to start the day, meeting for the qawwali
     [sun3]: {
       stops: stops(['coffee', 'knma', 'qawwali']),
-      branch: { name: 'Lodhi instead', from: 'demo-s-coffee', rejoin: 'demo-s-qawwali', stops: alt(['lodhi', 'murals']) },
+      branch: { name: 'Lodhi instead', from: FROM_HOME, rejoin: 'demo-s-qawwali', stops: alt(['lodhi', 'murals']) },
     },
   };
   return { things, days, extraDays: [fri2] };

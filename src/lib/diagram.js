@@ -46,9 +46,9 @@ export function buildModel({ dates, plans, home, wishlist = [] }) {
     const main = run(p.rows, 'm', hasHome ? HOME_KEY : null, hasHome && p.back ? HOME_KEY : null, p.back);
     const b = p.branch;
     if (b) {
-      const forkKey = `${date}|m|${b.forkStop.stop.id}`;
+      const forkKey = b.forkStop ? `${date}|m|${b.forkStop.stop.id}` : HOME_KEY;
       const rejoinKey = b.mainRejoin && hasLoc(b.mainRejoin.thing) ? `${date}|m|${b.mainRejoin.stop.id}` : null;
-      const hasFork = main.includes(forkKey);
+      const hasFork = b.forkStop ? main.includes(forkKey) : hasHome;
       run(b.rows, 'b', hasFork ? forkKey : null, rejoinKey);
     }
   });
@@ -80,14 +80,15 @@ export function layoutBranches(model) {
     const by = y + dir * STEP_Y * 0.62;
     const lbl = dir < 0 && n > 1 ? 'above' : 'below';
     // columns: Plan B pushes the rejoin and what follows to the right, so it has room
-    const forkKey = model.legs.find((l) => l.date === list[0].date && l.lane === 'b' && l.a.includes('|m|'))?.a;
+    const forkKey = model.legs.find((l) => l.date === list[0].date && l.lane === 'b' && (l.a.includes('|m|') || l.a === HOME_KEY))?.a;
     const rejoinKey = model.legs.find((l) => l.date === list[0].date && l.lane === 'b' && l.b.includes('|m|'))?.b;
     // a Plan B that only skips stops runs straight along the line, and the
     // stops it skips drop down onto the siding instead
     const skip = !alt.length && forkKey && rejoinKey;
     let col = 0;
-    let fcol = null;
-    let between = false;
+    // a Plan B from home parts before the first column
+    let fcol = forkKey === HOME_KEY ? -1 : null;
+    let between = forkKey === HOME_KEY;
     for (const nd of main) {
       if (nd.key === rejoinKey) between = false;
       if (nd.key === rejoinKey && fcol != null) col = Math.max(col, fcol + alt.length + 1);

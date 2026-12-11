@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildDemo } from './demo.js';
-import { planDay } from './timeline.js';
+import { planDay, FROM_HOME } from './timeline.js';
 import { weekendOf } from './dates.js';
 
 describe('demo data', () => {
@@ -21,6 +21,7 @@ describe('demo data', () => {
     expect(bs.some((b) => !b.rejoin)).toBe(true); // never comes back
     expect(bs.some((b) => b.flipped)).toBe(true); // already switched
     expect(bs.some((b) => b.stops.length > 1)).toBe(true); // the long way round
+    expect(bs.some((b) => b.from === FROM_HOME)).toBe(true); // two ways out of the door
   });
   it('plans without warnings, so it shows the app at its best', () => {
     const d = buildDemo('2026-12-10');

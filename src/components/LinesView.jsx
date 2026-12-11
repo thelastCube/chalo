@@ -367,7 +367,8 @@ const TAIL = 34; // track after the last leg, so Done never sits on a card
 /** Where the branch sits in the day's rows: the fork, the rejoin, and the live plan's rows between. */
 function branchSpan(p) {
   const b = p.branch;
-  const fi = p.rows.findIndex((r) => r.type === 'stop' && r.stop.id === b.forkStop.stop.id);
+  // from home, the branch parts before the first row (the way out of the door)
+  const fi = b.forkStop ? p.rows.findIndex((r) => r.type === 'stop' && r.stop.id === b.forkStop.stop.id) : -1;
   const ri = b.mainRejoin ? p.rows.indexOf(b.mainRejoin) : p.rows.length;
   return { fi, ri, mid: p.rows.slice(fi + 1, ri) };
 }
@@ -634,7 +635,8 @@ function DayRow({ date }) {
   const [stripRef, laneW] = useElWidth(1000); // the strip's inner width: its lanes
   const b = p.branch;
   const end = Math.max(p.end, b?.plan.end ?? 0);
-  const t0 = Math.floor((p.leave - 20) / 60) * 60;
+  const leave = Math.min(p.leave, b?.plan.leave ?? Infinity); // Plan B from home may set off earlier
+  const t0 = Math.floor((leave - 20) / 60) * 60;
   const t1 = Math.max(t0 + 240, Math.ceil((end + 20) / 60) * 60);
   const X = (t) => ((t - t0) / (t1 - t0)) * 100;
   const pct = (t) => `${X(t)}%`;
@@ -668,7 +670,7 @@ function DayRow({ date }) {
   let sw = null;
   if (b) {
     // the points sit a little way into the track after the fork stop
-    const xF = U(b.forkStop.end);
+    const xF = U(b.forkStop ? b.forkStop.end : leave);
     const after = top.slice(top.indexOf(b.forkStop) + 1).find((r) => r.type === 'stop');
     const xN = after ? U(after.start) : U(p.end);
     const xK = Math.min(xF + GAP, (xF + xN) / 2);

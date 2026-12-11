@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { weekendOf, weekendDays, upcomingWeekends, fmtTime, fmtDur, fmtRange, parseTime } from './dates.js';
 import { capDigits } from '../components/WhenPickers.jsx';
-import { planDay, availableOn, inWhich } from './timeline.js';
+import { planDay, availableOn, inWhich, branchRoute, FROM_HOME } from './timeline.js';
 import { parseCoords, travel, gmapsRoute } from './geo.js';
 
 describe('dates', () => {
@@ -129,5 +129,18 @@ describe('the time field', () => {
     expect(capDigits('19:305')).toBe('19:30');
     expect(capDigits('7.30pm')).toBe('7.30pm');
     expect(capDigits('7x3')).toBe('73');
+  });
+});
+
+describe('a Plan B from home', () => {
+  const day = { stops: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], branch: { from: FROM_HOME, rejoin: 'c', stops: [{ id: 'x' }] } };
+  it('parts before the first stop and stands in for the ones it skips', () => {
+    const r = branchRoute(day);
+    expect(r.fork).toBe(-1);
+    expect(r.stops.map((s) => s.id)).toEqual(['x', 'c']);
+    expect(r.skipped.map((s) => s.id)).toEqual(['a', 'b']);
+  });
+  it('without a rejoin it is a whole other day', () => {
+    expect(branchRoute({ ...day, branch: { ...day.branch, rejoin: null } }).stops.map((s) => s.id)).toEqual(['x']);
   });
 });

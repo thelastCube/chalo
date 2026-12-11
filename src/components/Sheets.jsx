@@ -4,7 +4,7 @@ import { SYNC_EMAIL } from '../lib/syncConfig.js';
 import {
   sheet, toast, things, days, plans, platform, placement, boardableDays, settings, setSettings, today, view, picking, pickedWeekend, weekends, weekend, extraDays, mapDay,
   routes, metroVersion, board, unboard, removeStop, moveStop, patchStop, setVisited, exportJson, importJson, say, fitsDay, hasDemo, loadDemo, clearDemo,
-  makeBranch, dropBranch, setRejoin, renameBranch, lineOf, lineStyle, DEFAULT_HOME,
+  makeBranch, dropBranch, setRejoin, renameBranch, crossOver, lineOf, lineStyle, DEFAULT_HOME, FROM_HOME,
 } from '../state.js';
 import { fmtDay, fmtTime, fmtDur, weekendOf, weekendDays, weekendLabel, fmtRange, parse } from '../lib/dates.js';
 import { whenText, stayMins } from '../lib/timeline.js';
@@ -82,7 +82,8 @@ export function StopPanel({ date, stopId }) {
   const others = (placement.value.get(t.id) || []).filter((x) => x.date !== date);
   const day = days.value[date] || {};
   const b = p.branch;
-  const isFork = b && b.forkStop.stop.id === stopId;
+  // a Plan B from home is looked after from the first stop on the line
+  const isFork = b && !onB && (b.forkStop ? b.forkStop.stop.id === stopId : i === 0);
   const later = p.stops.slice(i + 1);
   const canBranch = !onB && !b && date >= today.value;
   // where Plan B can come back to: any stop on the line after the fork
@@ -196,9 +197,16 @@ export function StopPanel({ date, stopId }) {
       <div class="sec">
         <h3>Plan B</h3>
         {canBranch && (
-          <button class="key wide" onClick={() => makeBranch(date, stopId)}>
-            <Ico name="branch" /> Branch off after this stop
-          </button>
+          <div class="row-btns">
+            <button class="key wide" onClick={() => makeBranch(date, stopId)}>
+              <Ico name="branch" /> Branch off after this stop
+            </button>
+            {i === 0 && (
+              <button class="key wide" onClick={() => makeBranch(date, FROM_HOME)}>
+                <Ico name="home" /> Branch from home, before it
+              </button>
+            )}
+          </div>
         )}
         {(isFork || onB) && (
           <div class="branch-ctl">
@@ -228,7 +236,7 @@ export function StopPanel({ date, stopId }) {
           </div>
         )}
         {onB && <p class="hint">On {b.name}. Throw the switch on the line to make it the plan.</p>}
-        {!canBranch && !isFork && !onB && b && <p class="hint">This day already has a Plan B, after {b.forkStop.thing.title}.</p>}
+        {!canBranch && !isFork && !onB && b && <p class="hint">This day already has a Plan B, {b.forkStop ? `after ${b.forkStop.thing.title}` : 'from home'}.</p>}
       </div>
 
       <div class="sec">
@@ -317,19 +325,27 @@ function ModePicker({ date, stop, from, to, current }) {
 function BoardSheet({ thingId }) {
   const t = things.value[thingId];
   if (!t) return null;
-  const on = new Set((placement.value.get(thingId) || []).map((x) => x.date));
+  const where = placement.value.get(thingId) || [];
+  const on = new Set(where.filter((x) => !x.branch).map((x) => x.date));
+  const onB = new Set(where.filter((x) => x.branch).map((x) => x.date));
   const byWeekend = new Map();
   for (const d of boardableDays.value) {
     const w = weekendOf(d);
     if (!byWeekend.has(w)) byWeekend.set(w, []);
     byWeekend.get(w).push(d);
   }
+  const stopOn = (d, inB) => (inB ? days.value[d]?.branch?.stops : days.value[d]?.stops)?.find((s) => s.thing === thingId)?.id;
+  // onto a day's Plan B: off it again, across from the line if it's there, or aboard fresh
+  const goB = (d) => {
+    const name = days.value[d].branch.name || 'Plan B';
+    if (onB.has(d)) return removeStop(d, stopOn(d, true));
+    if (on.has(d)) crossOver(d, stopOn(d, false));
+    else board(thingId, d, { branch: true });
+    say(`On ${name} · ${fmtDay(d)}`);
+  };
   const go = (d) => {
-    if (on.has(d)) {
-      const id = findStopId(d, thingId);
-      if (id) removeStop(d, id);
-      return;
-    }
+    if (on.has(d)) return removeStop(d, stopOn(d, false));
+    if (onB.has(d)) return crossOver(d, stopOn(d, true)); // from Plan B onto the line
     board(thingId, d);
     say(`All aboard the ${lineOf(d).name} line · ${fmtDay(d)}`, {
       label: 'Show',
@@ -353,12 +369,21 @@ function BoardSheet({ thingId }) {
             {ds.map((d) => {
               const fit = fitsDay(t, d);
               const n = days.value[d]?.stops?.length || 0;
+              const br = days.value[d]?.branch;
+              const fixed = br && [br.from, br.rejoin].includes(stopOn(d, false)); // the fork and rejoin stay on the line
               return (
-                <button key={d} class={`day-ticket ${fit ? '' : 'nofit'} ${on.has(d) ? 'on' : ''}`} style={lineStyle(d)} aria-pressed={on.has(d)} onClick={() => go(d)}>
-                  <span class="dt-line">{lineOf(d).name}</span>
-                  <b>{fmtDay(d)}</b>
-                  <span class="dt-meta">{on.has(d) ? 'on this line ✓' : fit ? (n ? `${n} stop${n > 1 ? 's' : ''} so far` : 'empty line') : 'not on, by its dates'}</span>
-                </button>
+                <div key={d} class="dt-wrap">
+                  <button class={`day-ticket ${fit ? '' : 'nofit'} ${on.has(d) ? 'on' : ''}`} style={lineStyle(d)} aria-pressed={on.has(d)} onClick={() => go(d)}>
+                    <span class="dt-line">{lineOf(d).name}</span>
+                    <b>{fmtDay(d)}</b>
+                    <span class="dt-meta">{on.has(d) ? 'on this line ✓' : onB.has(d) ? `on ${br?.name || 'Plan B'}` : fit ? (n ? `${n} stop${n > 1 ? 's' : ''} so far` : 'empty line') : 'not on, by its dates'}</span>
+                  </button>
+                  {br && !fixed && (
+                    <button class={`dt-b ${onB.has(d) ? 'on' : ''}`} style={lineStyle(d)} aria-pressed={onB.has(d)} onClick={() => goB(d)}>
+                      <Ico name="branch" /> {onB.has(d) ? `on ${br.name || 'Plan B'} ✓` : `${on.has(d) ? 'move to' : 'or'} ${br.name || 'Plan B'}`}
+                    </button>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -392,6 +417,15 @@ function AddStopSheet({ date, branch }) {
     </li>
   );
   const b = plans.value[date]?.branch;
+  // stops already on this day, on the other plan: move them across (not the fork or the rejoin)
+  const dayB = days.value[date]?.branch;
+  const across = !dayB
+    ? []
+    : (branch ? days.value[date].stops : dayB.stops).filter((s) => s.id !== dayB.from && s.id !== dayB.rejoin).map((s) => ({ s, t: things.value[s.thing] })).filter((x) => x.t);
+  const move = (stopId) => {
+    crossOver(date, stopId);
+    sheet.value = null;
+  };
   return (
     <div style={lineStyle(date)}>
       <h2 class="sheet-title">
@@ -401,6 +435,25 @@ function AddStopSheet({ date, branch }) {
       <button class="new-stop" onClick={() => (sheet.value = { type: 'thing', draft: { title: '', kind: 'event' }, boardTo: date, branch })}>
         <Ico name="plus" /> Something new
       </button>
+      {across.length > 0 && (
+        <>
+          <h3 class="group-title">{branch ? `On the line · move to ${b?.name || 'Plan B'}` : `On ${b?.name || 'Plan B'} · move to the line`}</h3>
+          <ul class="picks">
+            {across.map(({ s, t }) => (
+              <li key={s.id}>
+                <button class="pick" onClick={() => move(s.id)}>
+                  <KindIcon thing={t} />
+                  <span>
+                    <b>{t.title}</b>
+                    <span class="muted">{branch ? 'leaves the line for the branch' : `leaves ${b?.name || 'Plan B'} for the line`}</span>
+                  </span>
+                  <Ico name="branch" class="plus" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {fit.length > 0 && (
         <>
           <h3 class="group-title">From the wishlist</h3>
@@ -431,7 +484,7 @@ function AddStopSheet({ date, branch }) {
           </ul>
         </>
       )}
-      {!waiting.length && !elsewhere.length && <p class="muted">Nothing on the wishlist. Add something new.</p>}
+      {!waiting.length && !elsewhere.length && !across.length && <p class="muted">Nothing on the wishlist. Add something new.</p>}
     </div>
   );
 }

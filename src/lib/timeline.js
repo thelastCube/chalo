@@ -102,12 +102,22 @@ export function planDay(day, getThing, { home, leg } = {}) {
  * rejoins it at a later one (`rejoin`), or runs to the end of the day.
  * Returns the stop list as it would run on Plan B, plus what it skips.
  */
+/** A Plan B with this as its `from` parts from the line at home, before the first stop. */
+export const FROM_HOME = '@home';
+
+/** Where a Plan B parts from the line: a stop's index, -1 for home, or null if its stop has gone. */
+export function forkIndex(stops, from) {
+  if (from === FROM_HOME) return -1;
+  const i = stops.findIndex((s) => s.id === from);
+  return i < 0 ? null : i;
+}
+
 export function branchRoute(day) {
   const b = day?.branch;
   const main = day?.stops || [];
   if (!b) return null;
-  const fi = main.findIndex((s) => s.id === b.from);
-  if (fi < 0) return null;
+  const fi = forkIndex(main, b.from);
+  if (fi == null) return null;
   let ri = b.rejoin ? main.findIndex((s) => s.id === b.rejoin) : -1;
   if (ri <= fi) ri = -1;
   const end = ri < 0 ? main.length : ri;

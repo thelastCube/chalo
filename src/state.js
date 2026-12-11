@@ -1,6 +1,7 @@
 import { signal, computed, effect, batch } from '@preact/signals';
 import { todayIso, upcomingWeekends, weekendDays, weekendOf, nowMin, toMin, dow } from './lib/dates.js';
-import { planDay, availableOn, branchRoute } from './lib/timeline.js';
+import { planDay, availableOn, branchRoute, forkIndex, FROM_HOME } from './lib/timeline.js';
+export { FROM_HOME };
 import { kindOf, PALETTE, DEFAULT_LINE } from './lib/kinds.js';
 import { buildDemo, DEMO_VERSION } from './lib/demo.js';
 import { loadMetro } from './lib/metro.js';
@@ -200,8 +201,9 @@ export const plans = computed(() => {
     if (route) {
       const alt = planDay({ ...day, stops: route.stops }, get, { home, leg: legFn });
       const ids = route.ids;
-      const fid = day.stops[route.fork].id;
-      const a = alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === fid);
+      // from home (fork -1) the branch's rows start with its own way out of the door
+      const fid = route.fork >= 0 ? day.stops[route.fork].id : null;
+      const a = fid ? alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === fid) : -1;
       const rid = route.rejoin != null ? day.stops[route.rejoin].id : null;
       const b = rid ? alt.rows.findIndex((r) => r.type === 'stop' && r.stop.id === rid) : alt.rows.length;
       p.branch = {
@@ -211,7 +213,8 @@ export const plans = computed(() => {
         plan: alt,
         rows: alt.rows.slice(a + 1, b), // legs, waits and stops between the fork and the rejoin
         stops: alt.stops.filter((r) => ids.has(r.stop.id)),
-        forkStop: p.stops[route.fork],
+        fromHome: route.fork < 0,
+        forkStop: route.fork >= 0 ? p.stops[route.fork] : null,
         rejoinStop: rid ? alt.stops.find((r) => r.stop.id === rid) : null,
         mainRejoin: rid ? p.stops.find((r) => r.stop.id === rid) : null,
       };
@@ -278,8 +281,8 @@ export function deleteThing(id) {
 function tidy(d) {
   const b = d.branch;
   if (!b) return d;
-  const fi = d.stops.findIndex((s) => s.id === b.from);
-  if (fi < 0) {
+  const fi = forkIndex(d.stops, b.from);
+  if (fi == null) {
     const { branch: _, ...rest } = d;
     return rest;
   }
@@ -379,12 +382,37 @@ const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !=
 
 // ---------- Plan B ----------
 
-/** Branch off after a stop. By default it rejoins two stops on, so it stands in for one. */
+/**
+ * Branch off after a stop, or from home (FROM_HOME) before the first one. By
+ * default it rejoins two stops on, so it stands in for one.
+ */
 export function makeBranch(date, fromStopId) {
   patchDays(date, (d) => {
-    const i = d.stops.findIndex((s) => s.id === fromStopId);
-    if (i < 0) return d;
+    const i = forkIndex(d.stops, fromStopId);
+    if (i == null) return d;
     d.branch = { name: 'Plan B', from: fromStopId, rejoin: d.stops[i + 2]?.id || null, stops: [] };
+    return d;
+  });
+}
+
+/**
+ * Move a stop across between the line and its Plan B, keeping its settings.
+ * Onto Plan B it goes last; back onto the line, it goes just before the rejoin.
+ */
+export function crossOver(date, stopId) {
+  patchDays(date, (d) => {
+    if (!d.branch) return d;
+    const onB = d.branch.stops.findIndex((s) => s.id === stopId);
+    if (onB >= 0) {
+      const [s] = d.branch.stops.splice(onB, 1);
+      const ri = d.branch.rejoin ? d.stops.findIndex((x) => x.id === d.branch.rejoin) : -1;
+      d.stops.splice(ri < 0 ? d.stops.length : ri, 0, s);
+      return d;
+    }
+    const i = d.stops.findIndex((s) => s.id === stopId);
+    if (i < 0 || stopId === d.branch.from) return d; // the fork stop stays: the branch hangs off it
+    const [s] = d.stops.splice(i, 1);
+    d.branch.stops.push(s);
     return d;
   });
 }
@@ -406,11 +434,11 @@ export function switchPlans(date) {
   const d = days.value[date];
   const route = branchRoute(d);
   if (!route) return;
-  const fromStop = d.stops[route.fork];
+  const from = route.fork >= 0 ? d.stops[route.fork].id : FROM_HOME;
   const rejoin = route.rejoin != null ? d.stops[route.rejoin].id : null;
   days.value = {
     ...days.value,
-    [date]: { ...d, stops: route.stops, branch: { ...d.branch, from: fromStop.id, rejoin, stops: route.skipped, flipped: !d.branch.flipped } },
+    [date]: { ...d, stops: route.stops, branch: { ...d.branch, from, rejoin, stops: route.skipped, flipped: !d.branch.flipped } },
   };
 }
 
